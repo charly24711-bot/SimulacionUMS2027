@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Load .env.local without extra dependencies
+// Load .env.local without extra dependencies (.env.local takes precedence over stale shell env)
 const envPath = path.resolve(process.cwd(), '.env.local');
 if (fs.existsSync(envPath)) {
   for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
@@ -12,7 +12,7 @@ if (fs.existsSync(envPath)) {
     if (eq > 0) {
       const key = trimmed.slice(0, eq).trim();
       const val = trimmed.slice(eq + 1).trim();
-      if (!process.env[key]) process.env[key] = val;
+      process.env[key] = val;
     }
   }
 }
@@ -94,7 +94,6 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta estructura exacta (sin markdown
   "matchedQuestionId": "ID de la clave si corresponde o null"
 }`;
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key=${encodeURIComponent(API_KEY)}`;
   const payload = {
     system_instruction: { parts: [{ text: systemPrompt }] },
     contents: [
@@ -113,15 +112,31 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta estructura exacta (sin markdown
     },
   };
 
-  const apiResp = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  const chatModels = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+  let apiResp = null;
+  let usedModel = chatModels[0];
+  let lastErrText = '';
 
-  if (!apiResp.ok) {
-    const errText = await apiResp.text();
-    return sendJson(res, apiResp.status, { error: 'Gemini chat error', detail: errText.slice(0, 260) });
+  for (const model of chatModels) {
+    usedModel = model;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(API_KEY)}`;
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (resp.ok) {
+      apiResp = resp;
+      break;
+    }
+    lastErrText = await resp.text();
+    if (resp.status !== 503 && resp.status !== 429) {
+      return sendJson(res, resp.status, { error: 'Gemini chat error', model, detail: lastErrText.slice(0, 260) });
+    }
+  }
+
+  if (!apiResp) {
+    return sendJson(res, 503, { error: 'All Gemini chat models busy', detail: lastErrText.slice(0, 260) });
   }
 
   const json = await apiResp.json();
@@ -141,7 +156,7 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta estructura exacta (sin markdown
     replyText: parsed.replyText,
     clinicalClue: parsed.clinicalClue || '',
     matchedQuestionId: parsed.matchedQuestionId || undefined,
-    provider: 'gemini-4-hydrogen',
+    provider: usedModel,
   });
 }
 
