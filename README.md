@@ -2,6 +2,9 @@
 
 Plataforma institucional de simulación clínica, entrenamiento médico interactivo y debriefing automatizado bajo estándar **INACSL / PEARLS** para la **Universidad Privada María Serrana (UPMS)**.
 
+> **Documento Rector (leer primero):** [docs/00-CONCEPTO-GUIA-PROYECTO.md](docs/00-CONCEPTO-GUIA-PROYECTO.md) — define el **Ecosistema de Bucle Cerrado UPMS** (Cabina Kiosco → Backend centralizado TrueNAS → Tablero Docente en tiempo real al cierre de clase + Refuerzo personalizado FSRS).  
+> **Especificación Integral:** [docs/04-PROYECTO-INTEGRAL-ESTACION-SIMULACION-UPMS.md](docs/04-PROYECTO-INTEGRAL-ESTACION-SIMULACION-UPMS.md)
+
 ## Módulos Incluidos (Fase 1)
 - **Portada Editorial Inmersiva UPMS:** Scroll suave (`Lenis`), identidad institucional UPMS (`#07170e`, `#0d2e1c`, `#1b5e38`, `#c5a059`) y acento clínico de emergencia (`#ff2e3b`) reservado para *Sala Roja*.
 - **Cátedra Piloto `MED303` Primeros Auxilios / SVB:** 11 unidades oficiales de UPMS (`#teoria`), casos clínicos razonados (`#casos`), repetición espaciada FSRS vinculada a errores de simulación (`#flashcards`) y evaluación oficial con escala UPMS 1–5 (mínimo 60%).
