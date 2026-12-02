@@ -138,7 +138,46 @@ export function PatientVideoStage({
     );
   }
 
-  // Sleek fallback stage for units whose Gemini Omni video hasn't been generated yet
+  // Photorealistic living still (when HD MP4 has not been generated yet)
+  if (scene.posterUrl) {
+    return (
+      <div className="relative flex aspect-video w-full flex-col justify-between overflow-hidden bg-black">
+        <img
+          src={scene.posterUrl}
+          alt={`Escena clínica realista — ${scene.patientName}`}
+          className={`h-full w-full object-cover transition-transform duration-[4000ms] ease-in-out ${
+            isSpeakingFallback ? 'scale-[1.04]' : 'scale-100'
+          }`}
+        />
+
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07170e]/90 via-transparent to-[#07170e]/40" />
+
+        <div className="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 border border-[#c5a059]/70 bg-[#07170e]/85 px-2.5 py-1 font-mono-tech text-[10px] tracking-[0.16em] text-[#e2c275] uppercase backdrop-blur-sm">
+            <Sparkles className="h-3 w-3" /> ESCENA CLÍNICA FOTORREALISTA · UPMS
+          </span>
+          <span
+            className={`border px-2.5 py-1 font-mono-tech text-[10px] tracking-wider uppercase backdrop-blur-sm ${
+              isCritical
+                ? 'border-[#ff2e3b]/80 bg-[#7a000a]/85 text-white'
+                : 'border-emerald-400/60 bg-[#0d2e1c]/85 text-emerald-200'
+            }`}
+          >
+            {scene.focalLabel}
+          </span>
+        </div>
+
+        {isSpeakingFallback && (
+          <div className="pointer-events-none absolute right-3 bottom-3 flex items-center gap-1.5 border border-emerald-400/60 bg-[#07170e]/85 px-3 py-1 font-mono-tech text-[10px] tracking-wider text-emerald-300 uppercase backdrop-blur-sm">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+            Paciente hablando en español...
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Sleek fallback stage for units without generated media yet
   return (
     <div className="clinical-dot-grid relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#0d2e1c] via-[#07170e] to-black p-8 text-center">
       <div
