@@ -4,17 +4,17 @@ Branch: `feat/upms-simulacion-fase1`
 
 ## Specs
 - S1: Editorial immersive web platform inspired by `https://dramonserathvillarreal.com/` ("ANALIZA ESTO QUIERO HACER UN PROYECTO UMS CON ESTAS CARACTERISTICAS PARA LA UNIVERSIDAD"), adapted to the official UPMS Branding System (`#07170e`, `#0d2e1c`, `#1b5e38`, `#c5a059`, `#e2c275`, `#ff2e3b` reserved for clinical alerts/ECG/Sala Roja) with Lenis smooth scroll, persistent header, section rail, and academic disclaimer bar.
-- S2: Multi-course clinical simulation portal oriented exclusively to Medicine ("portal de simulación clínica multi-cátedra para toda la Facultad en UPMS", "Siempre orientado a Medicina el proyecto"), loading the verified official UPMS curriculum from `data/malla-medicina-upms.json` with default view on the Nueva Malla 2026 por Competencias and toggle to Plan Vigente (`MED101`–`MED1106`, 10,448 hours).
-- S3: Pilot course `MED303` / Primeros Auxilios y Soporte Vital Básico driven by the verified 11-unit official UPMS syllabus (`data/programa-med303-primeros-auxilios.json`), providing structured `#teoria`, `#casos`, `#flashcards` (FSRS spaced repetition linked to simulation mistakes), and `#evaluacion` (UPMS 60% pass rule).
-- S4: Elevated clinical simulation suite ("BUSCA OTRAS EXPERIENCIAS EN EL AMBITO PARA MEJORAR EL PROYECTO Y LLEVARLO A UN NIVEL SUPERIOR"): `Sala Roja` real-time dynamic physiological engine (live Canvas ECG/SpO2/EtCO2 waveforms, Web Audio alerts, hemodynamic response to time and interventions across 3 critical scenarios) + `Simulador MARCH / XABCDE` trauma protocol simulator.
+- S2: Multi-course clinical simulation portal oriented exclusively to Medicine ("portal de simulación clínica multi-cátedra para toda la Facultad en UPMS", "Siempre orientado a Medicina el proyecto"), loading the verified official UPMS curriculum from `data/malla-medicina-upms.json` with default view on the Nueva Malla 2026 por Competencias (exact CSV hours/credits/ANEAES breakdown + 1st/2nd semester syllabi) and toggle to Plan Vigente (`MED101`–`MED1106`, 10,448 hours).
+- S3: Pilot course `MED303` / Primeros Auxilios y Soporte Vital Básico driven by the verified 11-unit official UPMS syllabus (`data/programa-med303-primeros-auxilios.json`), providing structured `#teoria`, `#casos`, `#flashcards` (FSRS spaced repetition linked to simulation mistakes), and `#evaluacion` (UPMS 60% pass rule & 1–5 scale).
+- S4: Elevated clinical simulation suite ("BUSCA OTRAS EXPERIENCIAS EN EL AMBITO PARA MEJORAR EL PROYECTO Y LLEVARLO A UN NIVEL SUPERIOR"): `Sala Roja` real-time dynamic physiological engine (live Canvas ECG/SpO2 waveforms, Web Audio alerts, hemodynamic response to time and interventions across 3 critical scenarios) + `Simulador MARCH / XABCDE` trauma protocol simulator.
 - S5: Automated INACSL / PEARLS clinical debriefing with second-by-second decision timeline, critical action scoring, error-to-FSRS flashcard push, and printable UPMS Acta PDF with official UPMS emblem (`escudo_upms.png`), plus contextual virtual clinical assistant drawer.
 
 ## Tasks
-- [ ] T1 | S1, S2 | Route: inline (bootstrap config + styles + git baseline) | Commit: pending
-- [ ] T2 | S3, S4, S5 | Route: inline (TDD domain engines: physiology, scenario runner, debriefing, FSRS + Vitest tests) | Commit: pending
-- [ ] T3 | S2, S3, S4 | Route: inline (verified clinical data packs: Sala Roja scenarios, MARCH scenarios, MED303 11-unit content) | Commit: pending
-- [ ] T4 | S1, S2, S3 | Route: inline (editorial landing, UPMS dual-malla explorer, MED303 workspace, virtual assistant drawer) | Commit: pending
-- [ ] T5 | S4, S5 | Route: inline (Sala Roja live monitor + Web Audio, MARCH/XABCDE simulator, INACSL/PEARLS debriefing + UPMS PDF Acta + full verification) | Commit: pending
+- [x] T1 | S1, S2 | Route: inline (bootstrap config + styles + git baseline) | Commit: ee04529
+- [x] T2 | S3, S4, S5 | Route: inline (TDD domain engines: physiology, scenario runner, debriefing, FSRS + Vitest tests) | Commit: ee04529
+- [x] T3 | S2, S3, S4 | Route: inline (verified clinical data packs: Sala Roja scenarios, MARCH scenarios, MED303 11-unit content + 14 sem1-2 syllabi) | Commit: ee04529
+- [x] T4 | S1, S2, S3 | Route: inline (editorial landing, UPMS dual-malla explorer, MED303 workspace, virtual assistant drawer) | Commit: 700c724
+- [x] T5 | S4, S5 | Route: inline (Sala Roja live monitor + Web Audio, MARCH/XABCDE simulator, INACSL/PEARLS debriefing + UPMS PDF Acta + full verification) | Commit: 700c724
 
 ## Log
 - L1: "https://dramonserathvillarreal.com/ ANALIZA ESTO QUIERO HACER UN PROYECTO UMS CON ESTAS CARACTERISTICAS PARA LA UNIVERSIDAD"
@@ -24,3 +24,4 @@ Branch: `feat/upms-simulacion-fase1`
 - L5: "guarda todo esto en la carpeta del proyecto y decime trae la info que necesitas para la construccion o necesitas el contenido de la maya"
 - L6: "\\192.168.3.4\Academica\Pedagogica\lromero\UMS-2026 busca aqui la maya curricular" — extracted official Malla Curricular 2026 por Competencias, complete Plan Vigente MED101-MED1106 (10,448h), and official 11-unit MED303 syllabus from TrueNAS.
 - L7: "si arranquemos" — authorized Phase 1 MVP construction.
+- L8: User supplied official CSV of Malla 2026 (exact hours, HTD/HTI/HTTA, credits, ANEAES breakdown, Pediatría I/II/III) + 1º and 2º semester syllabus ZIP packs (14 PDFs extracted and indexed in `data/programas-sem1-sem2-2026.json`).
