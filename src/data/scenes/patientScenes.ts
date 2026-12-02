@@ -36,7 +36,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
       {
         id: 'u1-q2',
         label: '¿Siente falta de aire o dolor al inspirar?',
-        keywords: ['aire', 'respir', 'pecho', 'dolor', 'disnea'],
+        keywords: ['aire', 'respir', 'pecho', 'dolor', 'duel', 'disnea'],
         patientReply:
           'Sí, respiro muy rápido y corto, siento una puntada fuerte en el costado derecho del pecho.',
         clinicalClue: 'FR 32 rpm (> 30 rpm en START) → Prioridad ROJA (atención inmediata).',

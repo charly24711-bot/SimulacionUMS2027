@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
+  Loader2,
   Mic,
   MicOff,
   Send,
@@ -10,10 +11,11 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import type { PatientSceneSpec } from '../../domain/dialogue/patientDialogue';
 import {
-  autonomousDialogueProvider,
-  type PatientSceneSpec,
-} from '../../domain/dialogue/patientDialogue';
+  askPatientWithGemini,
+  synthesizeGeminiPatientVoice,
+} from '../../application/geminiDialogueClient';
 import { PatientVideoStage } from './PatientVideoStage';
 
 interface PatientEncounterModalProps {
@@ -36,6 +38,7 @@ export function PatientEncounterModal({
 }: PatientEncounterModalProps) {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [thinking, setThinking] = useState(false);
   const [listening, setListening] = useState(false);
   const [input, setInput] = useState('');
   const [subtitle, setSubtitle] = useState(scene.initialSpeech);
@@ -131,27 +134,80 @@ export function PatientEncounterModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene.unitNumber, scene.videoUrl, scene.introAudioUrl]);
 
+  const audioUrlRef = useRef<string | null>(null);
+
+  const playAudioUrl = (url: string, revokeOnEnd = false) => {
+    stopSpeech();
+    try {
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      if (revokeOnEnd) audioUrlRef.current = url;
+      audio.onplay = () => setIsSpeaking(true);
+      audio.onended = () => {
+        setIsSpeaking(false);
+        if (revokeOnEnd && audioUrlRef.current === url) {
+          URL.revokeObjectURL(url);
+          audioUrlRef.current = null;
+        }
+      };
+      audio.onerror = () => setIsSpeaking(false);
+      void audio.play().catch(() => setIsSpeaking(false));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const speakWithGeminiVoice = async (text: string) => {
+    stopSpeech();
+    setSubtitle(text);
+    if (!voiceEnabled) return;
+
+    const wavUrl = await synthesizeGeminiPatientVoice(
+      text,
+      scene.sex,
+      scene.respiratoryRate >= 26,
+    );
+    if (wavUrl) {
+      playAudioUrl(wavUrl, true);
+      return;
+    }
+    // Only fall back to browser speech if proxy is unreachable
+    speakText(text);
+  };
+
   const handleAskDoctor = async (questionText: string) => {
     const clean = questionText.trim();
-    if (!clean) return;
+    if (!clean || thinking) return;
 
-    const res = await autonomousDialogueProvider.ask(scene, clean);
-    if (res.matchedQuestionId && !askedIds.includes(res.matchedQuestionId)) {
-      setAskedIds((prev) => [...prev, res.matchedQuestionId!]);
-    }
-
-    setTurns((prev) => [
-      ...prev,
-      { id: `d-${Date.now()}`, speaker: 'doctor', text: clean },
-      {
-        id: `p-${Date.now() + 1}`,
-        speaker: 'patient',
-        text: res.replyText,
-        clue: res.clinicalClue,
-      },
-    ]);
+    setThinking(true);
     setInput('');
-    speakText(res.replyText);
+    setTurns((prev) => [...prev, { id: `d-${Date.now()}`, speaker: 'doctor', text: clean }]);
+
+    try {
+      const res = await askPatientWithGemini(
+        scene,
+        clean,
+        turns.map((t) => ({ speaker: t.speaker, text: t.text })),
+      );
+      if (res.matchedQuestionId && !askedIds.includes(res.matchedQuestionId)) {
+        setAskedIds((prev) => [...prev, res.matchedQuestionId!]);
+      }
+
+      setTurns((prev) => [
+        ...prev,
+        {
+          id: `p-${Date.now() + 1}`,
+          speaker: 'patient',
+          text: res.replyText,
+          clue: res.clinicalClue,
+        },
+      ]);
+      setThinking(false);
+      await speakWithGeminiVoice(res.replyText);
+    } finally {
+      setThinking(false);
+    }
   };
 
   const handleVoiceMic = () => {
@@ -378,8 +434,16 @@ export function PatientEncounterModal({
                   placeholder="Escriba o hable su pregunta al paciente..."
                   className="flex-1 border border-white/20 bg-[#07170e] px-3 py-2 text-xs text-white placeholder-[#a1b2a8] focus:border-[#c5a059] focus:outline-none"
                 />
-                <button type="submit" className="btn-editorial btn-editorial-gold !px-3 !py-2">
-                  <Send className="h-3.5 w-3.5" />
+                <button
+                  type="submit"
+                  disabled={thinking}
+                  className="btn-editorial btn-editorial-gold !px-3 !py-2 disabled:opacity-60"
+                >
+                  {thinking ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Send className="h-3.5 w-3.5" />
+                  )}
                 </button>
               </form>
 
