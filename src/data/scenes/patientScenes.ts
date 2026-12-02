@@ -20,6 +20,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
     bpText: '92/60 mmHg',
     perfusionState: 'pale',
     posterUrl: '/assets/images/u01_paciente_carlos_frame.jpg',
+    introAudioUrl: '/assets/audio/u01_paciente_carlos.wav',
     scenarioMode: 'march',
     scenarioId: 'march-moto-trauma',
     questions: [

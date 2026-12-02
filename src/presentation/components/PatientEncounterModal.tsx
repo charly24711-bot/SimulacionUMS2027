@@ -50,16 +50,40 @@ export function PatientEncounterModal({
   ]);
 
   const speakTimerRef = useRef<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const stopSpeech = () => {
     if (speakTimerRef.current) {
       window.clearTimeout(speakTimerRef.current);
       speakTimerRef.current = null;
     }
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
     setIsSpeaking(false);
+  };
+
+  const playStudioIntroAudio = () => {
+    if (!scene.introAudioUrl || !voiceEnabled) return false;
+    stopSpeech();
+    setSubtitle(scene.initialSpeech);
+    try {
+      const audio = new Audio(scene.introAudioUrl);
+      audioRef.current = audio;
+      audio.onplay = () => setIsSpeaking(true);
+      audio.onended = () => setIsSpeaking(false);
+      audio.onerror = () => setIsSpeaking(false);
+      void audio.play().catch(() => {
+        setIsSpeaking(false);
+      });
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const speakText = (text: string) => {
@@ -97,13 +121,15 @@ export function PatientEncounterModal({
   };
 
   useEffect(() => {
-    // Only synthesize intro voice if there is no native Gemini video audio
     if (!scene.videoUrl) {
-      speakText(scene.initialSpeech);
+      const playedStudio = playStudioIntroAudio();
+      if (!playedStudio) {
+        speakText(scene.initialSpeech);
+      }
     }
     return () => stopSpeech();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene.unitNumber, scene.videoUrl]);
+  }, [scene.unitNumber, scene.videoUrl, scene.introAudioUrl]);
 
   const handleAskDoctor = async (questionText: string) => {
     const clean = questionText.trim();
@@ -231,25 +257,36 @@ export function PatientEncounterModal({
                     />
                     RELATO DEL PACIENTE AL ESTUDIANTE
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = !voiceEnabled;
-                      setVoiceEnabled(next);
-                      if (!next) stopSpeech();
-                    }}
-                    className="inline-flex items-center gap-1 border border-white/20 px-2 py-1 font-mono-tech text-[10px] text-[#a1b2a8] hover:border-[#c5a059] hover:text-white"
-                  >
-                    {voiceEnabled ? (
-                      <>
-                        <Volume2 className="h-3 w-3 text-emerald-400" /> Voz respuestas ON
-                      </>
-                    ) : (
-                      <>
-                        <VolumeX className="h-3 w-3" /> Voz respuestas OFF
-                      </>
+                  <div className="flex items-center gap-1.5">
+                    {scene.introAudioUrl && (
+                      <button
+                        type="button"
+                        onClick={() => playStudioIntroAudio()}
+                        className="inline-flex items-center gap-1 border border-[#c5a059]/60 bg-[#07170e] px-2.5 py-1 font-mono-tech text-[10px] text-[#e2c275] hover:bg-[#c5a059] hover:text-[#07170e]"
+                      >
+                        Repetir voz Gemini
+                      </button>
                     )}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !voiceEnabled;
+                        setVoiceEnabled(next);
+                        if (!next) stopSpeech();
+                      }}
+                      className="inline-flex items-center gap-1 border border-white/20 px-2 py-1 font-mono-tech text-[10px] text-[#a1b2a8] hover:border-[#c5a059] hover:text-white"
+                    >
+                      {voiceEnabled ? (
+                        <>
+                          <Volume2 className="h-3 w-3 text-emerald-400" /> Voz ON
+                        </>
+                      ) : (
+                        <>
+                          <VolumeX className="h-3 w-3" /> Voz OFF
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-white italic">
                   “{subtitle}”
