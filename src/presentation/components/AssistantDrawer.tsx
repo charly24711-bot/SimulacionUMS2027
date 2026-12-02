@@ -47,10 +47,10 @@ const KNOWLEDGE_BASE: { keywords: string[]; answer: string; citation: string }[]
     citation: 'MED303 Unidad 9 · WAO 2024 / ERC 2025',
   },
   {
-    keywords: ['malla', 'semestre', 'plan', 'creditos', 'nota', 'escala', 'upms'],
+    keywords: ['nota', 'escala', 'aprob', 'evaluacion'],
     answer:
-      'La Carrera de Medicina UPMS cuenta con la Nueva Malla 2026 por Competencias (6.964 hs docentes / 18.394 hs HTTA / 613,13 créditos) y el Plan Vigente en transición (MED101–MED1106, 10.448 hs). Escala de notas UPMS: 0–59 (1), 60–69 (2), 70–79 (3), 80–90 (4), 91–100 (5). Aprobación mínima: 60%.',
-    citation: 'Reglamento Académico Medicina UPMS · Malla 2026',
+      'La evaluación clínica aplica el umbral institucional mínimo del 60% y la escala oficial UPMS de 1 a 5: 0–59 (1 UNO), 60–69 (2 DOS), 70–79 (3 TRES), 80–90 (4 CUATRO) y 91–100 (5 CINCO).',
+    citation: 'Evaluación Académica · Carrera de Medicina UPMS',
   },
 ];
 
@@ -58,7 +58,7 @@ const QUICK_PROMPTS = [
   '¿Cómo funciona el protocolo MARCH / XABCDE?',
   '¿Cómo se calcula el Índice de Shock?',
   '¿Cuáles son los parámetros de RCP de alta calidad?',
-  '¿Cuál es la escala de notas y la Malla 2026 UPMS?',
+  '¿Cuál es la primera línea en anafilaxia severa?',
 ];
 
 export function AssistantDrawer({
@@ -72,7 +72,7 @@ export function AssistantDrawer({
     {
       id: 'welcome',
       role: 'assistant',
-      text: 'Bienvenido al Tutor Clínico Académico de la Carrera de Medicina (UPMS · Filial CDE). Consulte guías clínicas (AHA/ILCOR/ERC/ATLS/WAO), unidades de MED303 o la estructura de la Malla Curricular 2026.',
+      text: 'Bienvenido al Tutor Clínico Académico de la Carrera de Medicina (UPMS · Filial CDE). Consulte guías clínicas (AHA/ILCOR/ERC/ATLS/WAO), protocolos de Sala Roja, MARCH/XABCDE o dudas sobre los casos clínicos.',
       citation: 'Base Académica UPMS · Estándar INACSL',
     },
   ]);
@@ -121,7 +121,7 @@ export function AssistantDrawer({
                 TUTOR CLÍNICO UPMS
               </h2>
               <p className="font-mono-tech text-[10px] text-[#a1b2a8]">
-                GUÍAS AHA · ILCOR · ATLS · MALLA 2026
+                GUÍAS AHA · ILCOR · ATLS · WAO
               </p>
             </div>
           </div>

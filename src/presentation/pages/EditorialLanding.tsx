@@ -6,12 +6,10 @@ import {
   ArrowUpRight,
   BookOpen,
   ClipboardCheck,
-  GraduationCap,
   HeartPulse,
   ShieldAlert,
 } from 'lucide-react';
 import type { AppRoute } from '../components/GlobalHeader';
-import mallaData from '../../../data/malla-medicina-upms.json';
 import { SALA_ROJA_SCENARIOS } from '../../data/scenarios/salaRojaScenarios';
 
 interface EditorialLandingProps {
@@ -42,7 +40,7 @@ const SIMULATOR_INDEX = [
     desc: 'Shock distributivo y estridor laríngeo: adrenalina IM de primera línea y soporte hemodinámico.',
     mode: 'sala-roja' as const,
     scenarioId: 'sr-anafilaxia',
-    badge: 'WAO 2024 · MED303 U9',
+    badge: 'WAO 2024 · EMERGENCIAS',
   },
   {
     num: '04',
@@ -50,21 +48,30 @@ const SIMULATOR_INDEX = [
     desc: 'Secuencia estricta de trauma de alta energía con hemorragia masiva y neumotórax a tensión.',
     mode: 'march' as const,
     scenarioId: 'march-moto-trauma',
-    badge: 'PHTLS 10ª ED. · MED303',
+    badge: 'PHTLS 10ª ED. · TRAUMA',
   },
+];
+
+const CLINICAL_PILLARS = [
+  { num: '01', title: 'RCP Y USO DEL DEA', sub: 'Soporte Vital Básico, compresiones 100–120/min y ritmos desfibrilables.', tab: 'teoria' },
+  { num: '02', title: 'OVACE Y VÍA AÉREA', sub: 'Obstrucción aguda de vía aérea y tracción mandibular con control cervical.', tab: 'teoria' },
+  { num: '03', title: 'CONTROL DE HEMORRAGIAS', sub: 'Presión directa, torniquete proximal, reanimación hemostática y Shock.', tab: 'teoria' },
+  { num: '04', title: 'TRAUMA Y PROTOCOLO MARCH', sub: 'Energía cinética, neumotórax a tensión, TEC e inmovilización cervical.', tab: 'casos' },
+  { num: '05', title: 'ANAFILAXIA E INTOXICACIONES', sub: 'Adrenalina IM de primera línea, tóxicos corrosivos y envenenamientos.', tab: 'casos' },
+  { num: '06', title: 'QUEMADURAS, PARTO Y APGAR', sub: 'Lesión térmica por inhalación, atención inicial del recién nacido y traslado.', tab: 'flashcards' },
 ];
 
 const SECTIONS = [
   { id: 'inicio', label: 'INICIO' },
   { id: 'manifiesto', label: 'MÉTODO' },
-  { id: 'med303', label: 'MED303' },
+  { id: 'modulos', label: 'MÓDULOS' },
   { id: 'simulacion', label: 'SALA ROJA' },
-  { id: 'malla', label: 'MALLA 2026' },
-  { id: 'comunidad', label: 'ACCESOS' },
+  { id: 'comunidad', label: 'PRÁCTICA' },
 ];
 
 export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLandingProps) {
   const [activeSimIndex, setActiveSimIndex] = useState(0);
+  const [activeModuleIndex, setActiveModuleIndex] = useState(2);
 
   useEffect(() => {
     const lenis = new Lenis({
@@ -96,7 +103,7 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
   };
 
   const activeSim = SIMULATOR_INDEX[activeSimIndex];
-  const aneaes = mallaData.plan2026Competencias.aneaesSummary;
+  const activeMod = CLINICAL_PILLARS[activeModuleIndex];
 
   return (
     <main className="relative bg-[#07170e] pb-20 text-white">
@@ -123,7 +130,6 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
         id="inicio"
         className="clinical-dot-grid relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 pt-24 pb-16 text-center"
       >
-        {/* Subtle Clinical ECG Background Line */}
         <svg
           viewBox="0 0 1200 220"
           className="pointer-events-none absolute top-1/2 left-0 w-full -translate-y-1/2 opacity-20"
@@ -151,7 +157,7 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
           </h1>
 
           <p className="font-mono-tech mx-auto mt-6 max-w-2xl text-xs tracking-[0.2em] text-[#a1b2a8] uppercase sm:text-sm">
-            PORTAL MULTI-CÁTEDRA DE LA CARRERA DE MEDICINA · ESTÁNDAR INACSL / PEARLS · MALLA 2026 POR COMPETENCIAS
+            PLATAFORMA ACADÉMICA DE ENTRENAMIENTO MÉDICO · CARRERA DE MEDICINA · ESTÁNDAR INACSL / PEARLS
           </p>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
@@ -164,17 +170,17 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('malla')}
+              onClick={() => onNavigate('med303', 'teoria')}
               className="btn-editorial btn-editorial-gold"
             >
-              <GraduationCap className="h-4 w-4" /> Explorar Malla 2026
+              <BookOpen className="h-4 w-4" /> Módulos Clínicos
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('med303')}
+              onClick={() => onNavigate('march')}
               className="btn-editorial"
             >
-              <BookOpen className="h-4 w-4" /> Cátedra MED303
+              <ShieldAlert className="h-4 w-4" /> Simulador MARCH
             </button>
           </div>
 
@@ -202,7 +208,7 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
               CADA SEGUNDO CUENTA
             </h2>
             <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-[#a1b2a8] sm:text-base">
-              Motor fisiológico dinámico en tiempo real, trazado ECG y pletismografía en vivo, toma de decisiones bajo reloj y debriefing estructurado PEARLS con calificación oficial UPMS.
+              Motor fisiológico dinámico en tiempo real, trazado ECG y pletismografía en vivo, decisiones críticas bajo reloj y debriefing estructurado PEARLS con Acta PDF institucional UPMS.
             </p>
           </div>
 
@@ -238,67 +244,93 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
         </div>
       </section>
 
-      {/* SECTION 3: FEATURED PILOT COURSE (MED303) */}
-      <section id="med303" className="mx-auto max-w-6xl px-4 py-28 sm:px-8">
-        <div className="grid items-center gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <p className="font-mono-tech text-xs tracking-[0.22em] text-[#c5a059] uppercase">
-              CÁTEDRA PILOTO DISPONIBLE · PROGRAMA OFICIAL UPMS (11 UNIDADES)
-            </p>
-            <h2 className="font-display mt-3 text-[clamp(44px,6.5vw,92px)] leading-[0.9] text-white">
-              PRIMEROS AUXILIOS Y SOPORTE VITAL
-            </h2>
-            <p className="font-mono-tech mt-4 text-xs tracking-[0.18em] text-[#e2c275] uppercase">
-              MED303 · AHA/ARC 2024 · ILCOR 2025 · ERC 2025 · ATLS 10ª ED.
-            </p>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#a1b2a8]">
-              Desarrollado directamente sobre las 11 unidades del programa analítico oficial de la UPMS: desde Cadena de Socorro, Triage START y Energía Cinética hasta OVACE, Control de Hemorragias, RCP/DEA, Shock, Quemaduras, Anafilaxia y Transporte Cervical.
-            </p>
+      {/* SECTION 3: INTERACTIVE CLINICAL MODULES SHOWCASE */}
+      <section id="modulos" className="mx-auto max-w-6xl px-4 py-28 sm:px-8">
+        <div className="mb-10">
+          <p className="font-mono-tech text-xs tracking-[0.22em] text-[#c5a059] uppercase">
+            CAPÍTULO 02 · UN MÉTODO · SEIS EJES CLÍNICOS
+          </p>
+          <h2 className="font-display mt-2 text-[clamp(44px,6.5vw,92px)] leading-[0.9] text-white">
+            PRIMEROS AUXILIOS Y SOPORTE VITAL
+          </h2>
+          <p className="font-mono-tech mt-3 text-xs tracking-[0.18em] text-[#e2c275] uppercase">
+            AHA/ARC 2024 · ILCOR 2025 · ERC 2025 · ATLS 10ª ED. · PHTLS
+          </p>
+        </div>
+
+        <div className="grid gap-8 lg:grid-cols-12">
+          <div className="upms-vip-card flex flex-col justify-between p-8 lg:col-span-6">
+            <div>
+              <span className="font-mono-tech text-xs font-bold tracking-[0.2em] text-[#c5a059]">
+                EJE {activeMod.num} / 06
+              </span>
+              <h3 className="font-display mt-4 text-4xl text-white sm:text-5xl">
+                {activeMod.title}
+              </h3>
+              <p className="mt-4 text-sm leading-relaxed text-[#a1b2a8]">{activeMod.sub}</p>
+
+              <div className="mt-6 grid grid-cols-2 gap-2 border-t border-white/10 pt-5">
+                {[
+                  { tab: 'teoria', label: 'TEORÍA Y GUÍAS' },
+                  { tab: 'casos', label: 'CASOS CLÍNICOS' },
+                  { tab: 'flashcards', label: 'FLASHCARDS FSRS' },
+                  { tab: 'evaluacion', label: 'EVALUACIÓN UPMS' },
+                ].map((lnk) => (
+                  <button
+                    key={lnk.tab}
+                    type="button"
+                    onClick={() => onNavigate('med303', lnk.tab)}
+                    className="flex items-center justify-between border border-white/15 bg-[#07170e]/70 px-3 py-2.5 font-editorial text-xs font-bold tracking-[0.14em] text-white hover:border-[#c5a059] hover:text-[#e2c275]"
+                  >
+                    <span>{lnk.label}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#c5a059]" />
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="mt-8 flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => onNavigate('med303', 'teoria')}
+                onClick={() => onNavigate('med303', activeMod.tab)}
                 className="btn-editorial btn-editorial-gold"
               >
-                Abrir Cátedra MED303 <ArrowUpRight className="h-4 w-4" />
+                Abrir Módulo Completo <ArrowUpRight className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => onLaunchScenario('sala-roja', SALA_ROJA_SCENARIOS[0].id)}
                 className="btn-editorial btn-editorial-red"
               >
-                Practicar Hemorragias en Vivo
+                Simular en Vivo
               </button>
             </div>
           </div>
 
-          <div className="upms-vip-card p-6 lg:col-span-5">
-            <p className="font-mono-tech text-[11px] tracking-[0.2em] text-[#c5a059] uppercase">
-              ACCESOS DIRECTOS DEL MÓDULO
-            </p>
-            <div className="mt-4 divide-y divide-white/10">
-              {[
-                { tab: 'teoria', title: 'TEORÍA Y GUÍAS (11 UNIDADES)', meta: 'Programa Oficial MED303' },
-                { tab: 'casos', title: 'CASOS CLÍNICOS RAZONADOS', meta: 'Feedback con evidencia' },
-                { tab: 'flashcards', title: 'FLASHCARDS FSRS', meta: 'Conectadas a Sala Roja' },
-                { tab: 'evaluacion', title: 'EVALUACIÓN OFICIAL UPMS', meta: 'Mínimo 60% · Escala 1 a 5' },
-              ].map((link) => (
+          <div className="divide-y divide-white/10 border border-white/12 bg-[#0d2e1c]/45 lg:col-span-6">
+            {CLINICAL_PILLARS.map((item, idx) => {
+              const selected = idx === activeModuleIndex;
+              return (
                 <button
-                  key={link.tab}
+                  key={item.num}
                   type="button"
-                  onClick={() => onNavigate('med303', link.tab)}
-                  className="group flex w-full items-center justify-between py-4 text-left transition-all hover:pl-2"
+                  onClick={() => setActiveModuleIndex(idx)}
+                  className={`flex w-full items-center justify-between px-5 py-4 text-left transition-all ${
+                    selected
+                      ? 'bg-[#c5a059]/18 pl-7 text-[#e2c275]'
+                      : 'text-[#a1b2a8] hover:bg-white/5 hover:pl-6 hover:text-white'
+                  }`}
                 >
                   <div>
-                    <p className="font-editorial text-xl font-bold tracking-[0.1em] text-white group-hover:text-[#e2c275]">
-                      {link.title}
-                    </p>
-                    <p className="font-mono-tech text-[11px] text-[#a1b2a8]">{link.meta}</p>
+                    <span className="font-mono-tech mr-3 text-xs text-[#c5a059]">{item.num}</span>
+                    <span className="font-editorial text-sm font-bold tracking-[0.18em]">
+                      {item.title}
+                    </span>
                   </div>
-                  <ArrowUpRight className="h-5 w-5 text-[#c5a059]" />
+                  <ArrowUpRight className="h-4 w-4 shrink-0" />
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -379,92 +411,27 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
         </div>
       </section>
 
-      {/* SECTION 5: OFFICIAL MALLA CURRICULAR 2026 PREVIEW */}
-      <section id="malla" className="mx-auto max-w-6xl px-4 py-28 sm:px-8">
-        <div className="grid items-center gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <p className="font-mono-tech text-xs tracking-[0.22em] text-[#c5a059] uppercase">
-              ARQUITECTURA MULTI-CÁTEDRA · CARRERA DE MEDICINA
-            </p>
-            <h2 className="font-display mt-2 text-[clamp(40px,6vw,82px)] leading-[0.92] text-white">
-              MALLA OFICIAL <span className="text-stroke-gold">2026</span>
-            </h2>
-            <p className="mt-4 text-sm leading-relaxed text-[#a1b2a8]">
-              Integración completa de la <strong>Nueva Malla Curricular 2026 por Competencias</strong> (con los 14 programas oficiales de 1º y 2º semestre) y el <strong>Plan Vigente en Transición (`MED101`–`MED1106`)</strong>.
-            </p>
-
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <div className="border border-[#c5a059]/30 bg-[#0d2e1c]/70 p-4">
-                <p className="font-mono-tech text-2xl font-bold text-[#e2c275]">
-                  {aneaes.totalDocentHours.toLocaleString('es-PY')}
-                </p>
-                <p className="mt-1 font-mono-tech text-[10px] tracking-wider text-[#a1b2a8] uppercase">
-                  Horas Docentes (ANEAES ≥ 5.500)
-                </p>
-              </div>
-              <div className="border border-[#c5a059]/30 bg-[#0d2e1c]/70 p-4">
-                <p className="font-mono-tech text-2xl font-bold text-white">
-                  {aneaes.totalHoursHTTA.toLocaleString('es-PY')}
-                </p>
-                <p className="mt-1 font-mono-tech text-[10px] tracking-wider text-[#a1b2a8] uppercase">
-                  Horas Totales (HTTA)
-                </p>
-              </div>
-              <div className="col-span-2 border border-[#c5a059]/30 bg-[#0d2e1c]/70 p-4 sm:col-span-1">
-                <p className="font-mono-tech text-2xl font-bold text-[#e2c275]">
-                  {aneaes.totalCredits}
-                </p>
-                <p className="mt-1 font-mono-tech text-[10px] tracking-wider text-[#a1b2a8] uppercase">
-                  Créditos Totales
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('malla')}
-              className="btn-editorial btn-editorial-gold mt-8"
-            >
-              Explorar 6 Años y 12 Semestres <ArrowUpRight className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="lg:col-span-6">
-            <div className="upms-vip-card overflow-hidden p-3">
-              <img
-                src="/assets/images/malla_curricular_2026.jpeg"
-                alt="Malla Curricular Oficial 2026 Carrera de Medicina UPMS"
-                className="w-full border border-white/10 object-cover"
-              />
-              <p className="mt-2.5 text-center font-mono-tech text-[10px] tracking-[0.16em] text-[#a1b2a8] uppercase">
-                MALLA CURRICULAR 2026 · FACULTAD DE CIENCIAS DE LA SALUD · UPMS
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 6: MEGA-LINKS FOOTER */}
+      {/* SECTION 5: MEGA-LINKS PRACTICE & FOOTER */}
       <section
         id="comunidad"
-        className="border-t border-white/10 bg-[#0d2e1c]/50 px-4 py-24 sm:px-8"
+        className="bg-[#0d2e1c]/40 px-4 py-24 sm:px-8"
       >
         <div className="mx-auto max-w-6xl">
           <p className="font-mono-tech text-xs tracking-[0.24em] text-[#c5a059] uppercase">
-            ACCESO RÁPIDO · PLATAFORMA ACADÉMICA
+            PRÁCTICA CLÍNICA · ACCESO DIRECTO
           </p>
           <div className="mt-6 flex flex-col items-start gap-2">
             {[
               { label: 'SALA ROJA EN VIVO', route: 'sala-roja' as AppRoute, red: true },
               { label: 'SIMULADOR MARCH / XABCDE', route: 'march' as AppRoute },
-              { label: 'MALLA MEDICINA 2026', route: 'malla' as AppRoute },
-              { label: 'CÁTEDRA MED303 · 11 UNIDADES', route: 'med303' as AppRoute },
+              { label: 'CASOS CLÍNICOS RAZONADOS', route: 'med303' as AppRoute, tab: 'casos' },
+              { label: 'FLASHCARDS FSRS', route: 'med303' as AppRoute, tab: 'flashcards' },
               { label: 'ACTAS DE DEBRIEFING INACSL', route: 'debriefing' as AppRoute },
             ].map((item) => (
               <button
                 key={item.label}
                 type="button"
-                onClick={() => onNavigate(item.route)}
+                onClick={() => onNavigate(item.route, item.tab)}
                 className={`font-display text-left text-[clamp(32px,5.2vw,76px)] leading-[1.02] transition-all hover:translate-x-3 ${
                   item.red ? 'text-[#ff2e3b] hover:text-[#ff5a64]' : 'text-white hover:text-[#e2c275]'
                 }`}
@@ -476,7 +443,7 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
 
           <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-8 font-mono-tech text-[11px] tracking-[0.14em] text-[#a1b2a8] uppercase">
             <span>UNIVERSIDAD PRIVADA MARÍA SERRANA • FILIAL CIUDAD DEL ESTE</span>
-            <span>© 2026–2027 · FACULTAD DE CIENCIAS DE LA SALUD · MEDICINA</span>
+            <span>© 2026–2027 · FACULTAD DE CIENCIAS DE LA SALUD · CARRERA DE MEDICINA</span>
           </footer>
         </div>
       </section>

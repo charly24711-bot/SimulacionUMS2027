@@ -13,7 +13,6 @@ import { enqueueSimulationErrorCards, type FsrsDeckState } from './domain/study/
 import { GlobalHeader, type AppRoute } from './presentation/components/GlobalHeader';
 import { AssistantDrawer } from './presentation/components/AssistantDrawer';
 import { EditorialLanding } from './presentation/pages/EditorialLanding';
-import { MallaExplorer } from './presentation/pages/MallaExplorer';
 import { Med303Workspace, type Med303Tab } from './presentation/pages/Med303Workspace';
 import { ClinicalSimulatorPage } from './presentation/pages/ClinicalSimulatorPage';
 import { DebriefingPage } from './presentation/pages/DebriefingPage';
@@ -93,8 +92,6 @@ export function App() {
           onLaunchScenario={handleLaunchScenario}
         />
       )}
-
-      {route === 'malla' && <MallaExplorer onNavigate={handleNavigate} />}
 
       {route === 'med303' && (
         <Med303Workspace

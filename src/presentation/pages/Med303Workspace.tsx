@@ -95,7 +95,7 @@ export function Med303Workspace({
             {MED303_SYLLABUS.code}
           </span>
           <span className="font-mono-tech text-xs text-[#a1b2a8]">
-            {MED303_SYLLABUS.hours.total} HS ({MED303_SYLLABUS.hours.theory}T / {MED303_SYLLABUS.hours.practice}P) · 11 UNIDADES OFICIALES
+            11 UNIDADES CLÍNICAS · AHA/ARC 2024 · ILCOR 2025 · ERC 2025 · ATLS
           </span>
         </div>
         <h1 className="font-display mt-3 text-5xl text-white sm:text-7xl">

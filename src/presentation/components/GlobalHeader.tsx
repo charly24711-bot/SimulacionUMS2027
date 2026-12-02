@@ -3,7 +3,6 @@ import { Activity, BookOpen, Compass, FileText, Menu, ShieldAlert, Sparkles, X }
 
 export type AppRoute =
   | 'landing'
-  | 'malla'
   | 'med303'
   | 'sala-roja'
   | 'march'
@@ -28,8 +27,7 @@ export function GlobalHeader({
 
   const navItems: { id: AppRoute; label: string; accent?: 'red' | 'gold' }[] = [
     { id: 'landing', label: 'Inicio' },
-    { id: 'malla', label: 'Malla 2026', accent: 'gold' },
-    { id: 'med303', label: 'MED303' },
+    { id: 'med303', label: 'Módulos', accent: 'gold' },
     { id: 'march', label: 'MARCH' },
     { id: 'sala-roja', label: 'Sala Roja', accent: 'red' },
     { id: 'debriefing', label: `Actas (${reportsCount})` },
@@ -59,7 +57,7 @@ export function GlobalHeader({
                 UPMS <span className="text-[#c5a059]">·</span> SIMULACIÓN CLÍNICA
               </p>
               <p className="font-mono-tech text-[10px] tracking-[0.16em] text-[#a1b2a8] uppercase">
-                Medicina · Filial Ciudad del Este
+                Carrera de Medicina · Filial Ciudad del Este
               </p>
             </div>
           </button>
@@ -139,21 +137,14 @@ export function GlobalHeader({
               onClick={() => handleGo('landing')}
               className="flex w-full items-center gap-3 border-b border-white/10 py-3 font-display text-3xl text-white"
             >
-              <Compass className="h-6 w-6 text-[#c5a059]" /> Portada
-            </button>
-            <button
-              type="button"
-              onClick={() => handleGo('malla')}
-              className="flex w-full items-center gap-3 border-b border-white/10 py-3 font-display text-3xl text-[#e2c275]"
-            >
-              <BookOpen className="h-6 w-6 text-[#c5a059]" /> Malla Medicina 2026
+              <Compass className="h-6 w-6 text-[#c5a059]" /> Inicio
             </button>
             <button
               type="button"
               onClick={() => handleGo('med303')}
-              className="flex w-full items-center gap-3 border-b border-white/10 py-3 font-display text-3xl text-white"
+              className="flex w-full items-center gap-3 border-b border-white/10 py-3 font-display text-3xl text-[#e2c275]"
             >
-              <BookOpen className="h-6 w-6 text-[#1b5e38]" /> MED303 · Primeros Auxilios
+              <BookOpen className="h-6 w-6 text-[#c5a059]" /> Módulos Clínicos
             </button>
             <button
               type="button"
