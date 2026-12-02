@@ -178,7 +178,7 @@ export function Med303Workspace({
                   onClick={() => setActiveSceneUnit(unit.unitNumber)}
                   className="inline-flex items-center gap-1.5 border border-[#c5a059] bg-[#c5a059]/18 px-3 py-1.5 font-editorial text-xs font-bold tracking-[0.14em] text-[#e2c275] transition-colors hover:bg-[#c5a059] hover:text-[#07170e]"
                 >
-                  <Box className="h-3.5 w-3.5" /> ABRIR ESCENA 3D DEL PACIENTE
+                  <Box className="h-3.5 w-3.5" /> VER ESCENA DEL PACIENTE (IA)
                 </button>
                 <button
                   type="button"

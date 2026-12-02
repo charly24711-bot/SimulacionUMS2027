@@ -35,6 +35,8 @@ export interface PatientSceneSpec {
   spo2: number;
   bpText: string;
   perfusionState: 'normal' | 'pale' | 'cyanotic';
+  videoUrl?: string;
+  posterUrl?: string;
   scenarioMode: 'sala-roja' | 'march';
   scenarioId: string;
   questions: PatientQuestionOption[];

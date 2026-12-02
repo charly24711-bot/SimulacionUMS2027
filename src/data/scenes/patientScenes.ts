@@ -19,6 +19,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
     spo2: 90,
     bpText: '92/60 mmHg',
     perfusionState: 'pale',
+    videoUrl: '/assets/videos/u01_triaje_paciente.mp4',
     scenarioMode: 'march',
     scenarioId: 'march-moto-trauma',
     questions: [
