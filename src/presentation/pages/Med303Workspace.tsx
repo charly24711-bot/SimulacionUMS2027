@@ -3,6 +3,7 @@ import {
   Activity,
   Award,
   BookOpen,
+  Box,
   CheckCircle2,
   ClipboardList,
   Layers,
@@ -17,6 +18,7 @@ import {
   MED303_SYLLABUS,
   MED303_THEORY_UNITS,
 } from '../../data/courses/med303Content';
+import { getPatientSceneForUnit } from '../../data/scenes/patientScenes';
 import {
   createDefaultCardState,
   scheduleCard,
@@ -25,6 +27,7 @@ import {
 } from '../../domain/study/fsrsEngine';
 import { toUpmsGrade } from '../../domain/debriefing/debriefingEngine';
 import type { AppRoute } from '../components/GlobalHeader';
+import { PatientEncounterModal } from '../components/PatientEncounterModal';
 
 export type Med303Tab = 'teoria' | 'casos' | 'flashcards' | 'evaluacion';
 
@@ -34,6 +37,7 @@ interface Med303WorkspaceProps {
   onUpdateFsrsDeck: (next: FsrsDeckState) => void;
   onEnqueueErrorCard: (cardId: string) => void;
   onNavigate: (route: AppRoute) => void;
+  onLaunchScenario: (mode: 'sala-roja' | 'march', scenarioId: string) => void;
 }
 
 export function Med303Workspace({
@@ -42,8 +46,10 @@ export function Med303Workspace({
   onUpdateFsrsDeck,
   onEnqueueErrorCard,
   onNavigate,
+  onLaunchScenario,
 }: Med303WorkspaceProps) {
   const [tab, setTab] = useState<Med303Tab>(initialTab);
+  const [activeSceneUnit, setActiveSceneUnit] = useState<number | null>(null);
   const [caseAnswers, setCaseAnswers] = useState<Record<string, number>>({});
   const [cardIndex, setCardIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -166,7 +172,14 @@ export function Med303Workspace({
                 </ul>
               </div>
 
-              <div className="mt-5 flex justify-end border-t border-white/10 pt-3">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveSceneUnit(unit.unitNumber)}
+                  className="inline-flex items-center gap-1.5 border border-[#c5a059] bg-[#c5a059]/18 px-3 py-1.5 font-editorial text-xs font-bold tracking-[0.14em] text-[#e2c275] transition-colors hover:bg-[#c5a059] hover:text-[#07170e]"
+                >
+                  <Box className="h-3.5 w-3.5" /> ABRIR ESCENA 3D DEL PACIENTE
+                </button>
                 <button
                   type="button"
                   onClick={() =>
@@ -432,6 +445,13 @@ export function Med303Workspace({
             )}
           </div>
         </div>
+      )}
+      {activeSceneUnit !== null && (
+        <PatientEncounterModal
+          scene={getPatientSceneForUnit(activeSceneUnit)}
+          onClose={() => setActiveSceneUnit(null)}
+          onLaunchSimulator={onLaunchScenario}
+        />
       )}
     </main>
   );

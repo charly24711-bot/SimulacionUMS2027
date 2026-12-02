@@ -101,6 +101,7 @@ export function App() {
           onUpdateFsrsDeck={updateFsrsDeck}
           onEnqueueErrorCard={(id) => handleEnqueueErrorCards([id])}
           onNavigate={handleNavigate}
+          onLaunchScenario={handleLaunchScenario}
         />
       )}
 
