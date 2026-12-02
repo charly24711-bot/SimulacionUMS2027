@@ -1,0 +1,94 @@
+{
+  "code": "MED303",
+  "name": "Primeros Auxilios / Primeros Auxilios y Soporte Vital Básico",
+  "institution": "Universidad Privada María Serrana — Filial Ciudad del Este",
+  "faculty": "Facultad de Ciencias de la Salud",
+  "program": "Medicina",
+  "hours": { "weekly": 3, "total": 60, "theory": 24, "practice": 36 },
+  "evaluationPolicy": {
+    "processWeight": 0.4,
+    "finalExamWeight": 0.6,
+    "minimumPassPercent": 60,
+    "minimumAttendancePercent": 80
+  },
+  "source": "\\\\192.168.3.4\\Academica\\Coordinacion_Academica\\nruiz\\UMSDOCS\\UMS1\\Programas materias Fred\\3° SEMESTRE\\PROGRAMA DE PRIMEROS AUXILIOS-OK.docx",
+  "units": [
+    {
+      "id": "u01",
+      "number": 1,
+      "title": "Introducción al Soporte Básico de Vida",
+      "topics": ["Ciclo de los eventos adversos", "Cadena de Socorro", "Tipos de Triage", "Reconocimiento de muerte"],
+      "simulatorLink": "triaje"
+    },
+    {
+      "id": "u02",
+      "number": 2,
+      "title": "Energía Cinética",
+      "topics": ["Energía cinética y cavitación", "Trauma cerrado", "Colisiones vehiculares", "Cinturones de seguridad", "Accidentes de motocicleta"],
+      "simulatorLink": "march"
+    },
+    {
+      "id": "u03",
+      "number": 3,
+      "title": "Escenario de Acción",
+      "topics": ["Seguridad de escena", "Aspectos legales de la atención prehospitalaria", "Derechos de la víctima"],
+      "simulatorLink": "march"
+    },
+    {
+      "id": "u04",
+      "number": 4,
+      "title": "Acercamiento: OVACE y Control de Hemorragias",
+      "topics": ["Obstrucción de la vía aérea por cuerpo extraño (OVACE)", "Control de hemorragias", "Metodología y conducta de emergencia"],
+      "simulatorLink": "sala-roja"
+    },
+    {
+      "id": "u05",
+      "number": 5,
+      "title": "Evaluación Inicial y Paro Cardiorrespiratorio",
+      "topics": ["Anatomofisiología cardiorrespiratoria básica", "Manejo de vía aérea", "Paro respiratorio", "Paro cardiorrespiratorio (RCP y DEA)"],
+      "simulatorLink": "sala-roja"
+    },
+    {
+      "id": "u06",
+      "number": 6,
+      "title": "Condiciones de Alto Riesgo",
+      "topics": ["Neumotórax a tensión", "Tórax inestable", "Hemotórax", "Taponamiento cardíaco", "Estado de Shock", "Lesiones craneanas y TEC (mini examen neurológico)"],
+      "simulatorLink": "sala-roja"
+    },
+    {
+      "id": "u07",
+      "number": 7,
+      "title": "Evaluación Secundaria y Traumatismos",
+      "topics": ["Signos vitales y examen físico regional", "Heridas y contusiones", "Esguinces, luxaciones y fracturas", "Trauma ocular, torácico y abdominal", "Politraumatismo y TEC"],
+      "simulatorLink": "march"
+    },
+    {
+      "id": "u08",
+      "number": 8,
+      "title": "Quemaduras",
+      "topics": ["Grado y extensión de quemaduras", "Gravedad y complicaciones", "Lesiones térmicas por inhalación", "Quemaduras químicas y especiales"],
+      "simulatorLink": "sala-roja"
+    },
+    {
+      "id": "u09",
+      "number": 9,
+      "title": "Intoxicaciones y Envenenamientos",
+      "topics": ["Tóxicos ingeridos (corrosivos y no corrosivos)", "Intoxicación por monóxido de carbono (CO)", "Reacción anafiláctica", "Mordeduras de serpientes y picaduras"],
+      "simulatorLink": "sala-roja"
+    },
+    {
+      "id": "u10",
+      "number": 10,
+      "title": "Parto, Recién Nacido y Traumatismo en el Embarazo",
+      "topics": ["Progreso y períodos del parto", "Valoración del recién nacido (APGAR)", "Cuidados iniciales del recién nacido", "Trauma y embarazo"],
+      "simulatorLink": "sala-roja"
+    },
+    {
+      "id": "u11",
+      "number": 11,
+      "title": "Transporte e Inmovilización",
+      "topics": ["Principios generales del transporte", "Transporte manual, improvisado y especializado", "Sospecha de lesión cervical"],
+      "simulatorLink": "march"
+    }
+  ]
+}

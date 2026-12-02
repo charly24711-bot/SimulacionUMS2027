@@ -1,0 +1,236 @@
+{
+  "institution": "Universidad Privada María Serrana",
+  "campus": "Filial Ciudad del Este",
+  "faculty": "Facultad de Ciencias de la Salud",
+  "program": "Medicina",
+  "plan2026Competencias": {
+    "name": "Malla Curricular 2026 (Actualizada por Competencias)",
+    "aneaesSummary": {
+      "totalDocentHours": 6964,
+      "totalHoursHTTA": 18394,
+      "aneaesMinimumHours": 5500,
+      "totalCredits": 613.13,
+      "docentCredits": 232.13,
+      "cyclesBreakdown": [
+        { "id": "basicas", "label": "Ciclo Básico", "docentHours": 1764, "totalHours": 5292, "percent": 28.77, "credits": 176.4, "aneaesMinPercent": 21 },
+        { "id": "preclinicas", "label": "Ciclo Pre-clínico", "docentHours": 1008, "totalHours": 3510, "percent": 19.08, "credits": 117.0, "aneaesMinPercent": 21 },
+        { "id": "clinicas", "label": "Ciclo Clínico", "docentHours": 2304, "totalHours": 7128, "percent": 38.75, "credits": 237.6, "aneaesMinPercent": 21 },
+        { "id": "internado", "label": "Internado Rotatorio", "docentHours": 1600, "totalHours": 1600, "percent": 8.70, "credits": 53.33, "aneaesMinPercent": 29 },
+        { "id": "complementarias", "label": "Complementarias", "docentHours": 252, "totalHours": 864, "percent": 4.70, "credits": 28.8, "aneaesMinPercent": 5 },
+        { "id": "integracion", "label": "Integración", "docentHours": 144, "totalHours": 432, "percent": 2.35, "credits": 14.4, "aneaesMinPercent": null },
+        { "id": "optativa", "label": "Optativas", "docentHours": 144, "totalHours": 432, "percent": 2.35, "credits": 14.4, "aneaesMinPercent": 5 }
+      ]
+    },
+    "areas": [
+      { "id": "basicas", "name": "Ciencias Básicas" },
+      { "id": "preclinicas", "name": "Ciencias Preclínicas" },
+      { "id": "clinicas", "name": "Ciencias Clínicas" },
+      { "id": "integracion", "name": "Integración" },
+      { "id": "complementarias", "name": "Complementarias" },
+      { "id": "optativa", "name": "Optativas" },
+      { "id": "internado", "name": "Internado Rotatorio" }
+    ],
+    "semesters": [
+      {
+        "year": 1, "semester": 1, "totalHours": 576, "totalHTTA": 1728, "credits": 57.6,
+        "subjects": [
+          { "name": "Anatomía humana: descriptiva, topográfica y funcional I", "area": "basicas", "hours": 180, "theoryWeekly": 4, "practiceWeekly": 6, "htta": 540, "credits": 18 },
+          { "name": "Histología y Biología celular I", "area": "basicas", "hours": 108, "theoryWeekly": 3, "practiceWeekly": 3, "htta": 324, "credits": 10.8 },
+          { "name": "Bioquímica clínica y laboratorial I", "area": "basicas", "hours": 108, "theoryWeekly": 3, "practiceWeekly": 3, "htta": 324, "credits": 10.8 },
+          { "name": "Embriología", "area": "basicas", "hours": 72, "theoryWeekly": 3, "practiceWeekly": 1, "htta": 216, "credits": 7.2 },
+          { "name": "Metodología del aprendizaje", "area": "complementarias", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 },
+          { "name": "Antropología y Sociología médica", "area": "basicas", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 },
+          { "name": "Comunicación oral y escrita", "area": "complementarias", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 }
+        ]
+      },
+      {
+        "year": 1, "semester": 2, "totalHours": 612, "totalHTTA": 1836, "credits": 61.2,
+        "subjects": [
+          { "name": "Anatomía humana: descriptiva, topográfica y funcional II", "area": "basicas", "hours": 180, "theoryWeekly": 4, "practiceWeekly": 6, "htta": 540, "credits": 18 },
+          { "name": "Histología y Biología celular II", "area": "basicas", "hours": 108, "theoryWeekly": 3, "practiceWeekly": 3, "htta": 324, "credits": 10.8 },
+          { "name": "Bioquímica clínica y laboratorial II", "area": "basicas", "hours": 108, "theoryWeekly": 3, "practiceWeekly": 3, "htta": 324, "credits": 10.8 },
+          { "name": "Biofísica", "area": "basicas", "hours": 72, "theoryWeekly": 3, "practiceWeekly": 1, "htta": 216, "credits": 7.2 },
+          { "name": "Genética y Biología molecular", "area": "basicas", "hours": 72, "theoryWeekly": 3, "practiceWeekly": 1, "htta": 216, "credits": 7.2 },
+          { "name": "Informática Médica y Gestión de la información en salud", "area": "complementarias", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 },
+          { "name": "Integración de Saberes I", "area": "integracion", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 }
+        ]
+      },
+      {
+        "year": 2, "semester": 3, "totalHours": 522, "totalHTTA": 1566, "credits": 52.2,
+        "subjects": [
+          { "name": "Fisiología humana I", "area": "basicas", "hours": 144, "theoryWeekly": 4, "practiceWeekly": 4, "htta": 432, "credits": 14.4 },
+          { "name": "Microbiología I", "area": "basicas", "hours": 108, "theoryWeekly": 3, "practiceWeekly": 3, "htta": 324, "credits": 10.8 },
+          { "name": "Inmunología", "area": "basicas", "hours": 72, "theoryWeekly": 3, "practiceWeekly": 1, "htta": 216, "credits": 7.2 },
+          { "name": "Bioestadística", "area": "basicas", "hours": 72, "theoryWeekly": 3, "practiceWeekly": 1, "htta": 216, "credits": 7.2 },
+          { "name": "Metodología de la Investigación", "area": "complementarias", "hours": 54, "theoryWeekly": 2, "practiceWeekly": 1, "htta": 162, "credits": 5.4 },
+          { "name": "Psicología Médica y Salud Mental", "area": "basicas", "hours": 72, "theoryWeekly": 3, "practiceWeekly": 1, "htta": 216, "credits": 7.2 }
+        ]
+      },
+      {
+        "year": 2, "semester": 4, "totalHours": 594, "totalHTTA": 1782, "credits": 59.4,
+        "subjects": [
+          { "name": "Fisiología humana II", "area": "basicas", "hours": 144, "theoryWeekly": 4, "practiceWeekly": 4, "htta": 432, "credits": 14.4 },
+          { "name": "Microbiología II", "area": "basicas", "hours": 108, "theoryWeekly": 4, "practiceWeekly": 2, "htta": 324, "credits": 10.8 },
+          { "name": "Fisiopatología I", "area": "preclinicas", "hours": 108, "theoryWeekly": 4, "practiceWeekly": 2, "htta": 324, "credits": 10.8 },
+          { "name": "Medicina Familiar y Comunitaria", "area": "preclinicas", "hours": 72, "theoryWeekly": 2, "practiceWeekly": 2, "htta": 216, "credits": 7.2 },
+          { "name": "Primeros auxilios y Soporte vital básico", "area": "preclinicas", "hours": 54, "theoryWeekly": 1, "practiceWeekly": 2, "htta": 162, "credits": 5.4, "flagship": true, "moduleRoute": "med303" },
+          { "name": "Integración de Saberes II", "area": "integracion", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6, "flagship": true },
+          { "name": "Salud Pública", "area": "preclinicas", "hours": 72, "theoryWeekly": 3, "practiceWeekly": 1, "htta": 216, "credits": 7.2 }
+        ]
+      },
+      {
+        "year": 3, "semester": 5, "totalHours": 540, "totalHTTA": 1620, "credits": 54.0,
+        "subjects": [
+          { "name": "Anatomía patológica I", "area": "preclinicas", "hours": 108, "theoryWeekly": 2, "practiceWeekly": 4, "htta": 324, "credits": 10.8 },
+          { "name": "Fisiopatología II", "area": "preclinicas", "hours": 108, "theoryWeekly": 4, "practiceWeekly": 2, "htta": 324, "credits": 10.8 },
+          { "name": "Farmacología básica", "area": "preclinicas", "hours": 108, "theoryWeekly": 4, "practiceWeekly": 2, "htta": 324, "credits": 10.8 },
+          { "name": "Psicopatología", "area": "preclinicas", "hours": 72, "theoryWeekly": 3, "practiceWeekly": 1, "htta": 216, "credits": 7.2 },
+          { "name": "Diagnóstico por imágenes", "area": "preclinicas", "hours": 72, "theoryWeekly": 3, "practiceWeekly": 1, "htta": 216, "credits": 7.2 },
+          { "name": "Inglés médico", "area": "complementarias", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 },
+          { "name": "Optativa I", "area": "optativa", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 }
+        ]
+      },
+      {
+        "year": 3, "semester": 6, "totalHours": 468, "totalHTTA": 1404, "credits": 46.8,
+        "subjects": [
+          { "name": "Anatomía patológica II", "area": "preclinicas", "hours": 108, "theoryWeekly": 4, "practiceWeekly": 2, "htta": 324, "credits": 10.8 },
+          { "name": "Farmacología clínica", "area": "preclinicas", "hours": 108, "theoryWeekly": 4, "practiceWeekly": 2, "htta": 324, "credits": 10.8 },
+          { "name": "Medicina legal y forense", "area": "clinicas", "hours": 72, "theoryWeekly": 3, "practiceWeekly": 1, "htta": 216, "credits": 7.2 },
+          { "name": "Epidemiología", "area": "preclinicas", "hours": 72, "theoryWeekly": 3, "practiceWeekly": 1, "htta": 216, "credits": 7.2 },
+          { "name": "Integración de Saberes III", "area": "integracion", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 },
+          { "name": "Guaraní médico", "area": "complementarias", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 },
+          { "name": "Optativa II", "area": "optativa", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 }
+        ]
+      },
+      {
+        "year": 4, "semester": 7, "totalHours": 504, "totalHTTA": 1512, "credits": 50.4,
+        "subjects": [
+          { "name": "Medicina Interna I", "area": "clinicas", "hours": 144, "theoryWeekly": 2, "practiceWeekly": 6, "htta": 432, "credits": 14.4, "simulatorRoute": "sala-roja" },
+          { "name": "Cirugía I", "area": "clinicas", "hours": 144, "theoryWeekly": 2, "practiceWeekly": 6, "htta": 432, "credits": 14.4, "simulatorRoute": "march" },
+          { "name": "Psiquiatría clínica", "area": "clinicas", "hours": 72, "theoryWeekly": 3, "practiceWeekly": 1, "htta": 216, "credits": 7.2 },
+          { "name": "Dermatología", "area": "clinicas", "hours": 54, "theoryWeekly": 2, "practiceWeekly": 1, "htta": 162, "credits": 5.4 },
+          { "name": "Toxicología", "area": "preclinicas", "hours": 54, "theoryWeekly": 2, "practiceWeekly": 1, "htta": 162, "credits": 5.4, "simulatorRoute": "sala-roja" },
+          { "name": "Ética médica y Bioética", "area": "clinicas", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 }
+        ]
+      },
+      {
+        "year": 4, "semester": 8, "totalHours": 648, "totalHTTA": 1944, "credits": 64.8,
+        "subjects": [
+          { "name": "Medicina Interna II", "area": "clinicas", "hours": 144, "theoryWeekly": 2, "practiceWeekly": 6, "htta": 432, "credits": 14.4, "simulatorRoute": "sala-roja" },
+          { "name": "Cirugía II", "area": "clinicas", "hours": 144, "theoryWeekly": 2, "practiceWeekly": 6, "htta": 432, "credits": 14.4, "simulatorRoute": "march" },
+          { "name": "Pediatría I", "area": "clinicas", "hours": 108, "theoryWeekly": 2, "practiceWeekly": 4, "htta": 324, "credits": 10.8 },
+          { "name": "Ginecoobstetricia I", "area": "clinicas", "hours": 108, "theoryWeekly": 2, "practiceWeekly": 4, "htta": 324, "credits": 10.8 },
+          { "name": "Medicina tropical y Enfermedades prevalentes", "area": "clinicas", "hours": 72, "theoryWeekly": 3, "practiceWeekly": 1, "htta": 216, "credits": 7.2 },
+          { "name": "Integración de Saberes IV", "area": "integracion", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 },
+          { "name": "Optativa III", "area": "optativa", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 }
+        ]
+      },
+      {
+        "year": 5, "semester": 9, "totalHours": 702, "totalHTTA": 2106, "credits": 70.2,
+        "subjects": [
+          { "name": "Medicina Interna III", "area": "clinicas", "hours": 144, "theoryWeekly": 2, "practiceWeekly": 6, "htta": 432, "credits": 14.4, "simulatorRoute": "sala-roja" },
+          { "name": "Cirugía III", "area": "clinicas", "hours": 144, "theoryWeekly": 2, "practiceWeekly": 6, "htta": 432, "credits": 14.4, "simulatorRoute": "march" },
+          { "name": "Pediatría II", "area": "clinicas", "hours": 108, "theoryWeekly": 2, "practiceWeekly": 4, "htta": 324, "credits": 10.8 },
+          { "name": "Ginecoobstetricia II", "area": "clinicas", "hours": 108, "theoryWeekly": 2, "practiceWeekly": 4, "htta": 324, "credits": 10.8 },
+          { "name": "Urología", "area": "clinicas", "hours": 54, "theoryWeekly": 2, "practiceWeekly": 1, "htta": 162, "credits": 5.4 },
+          { "name": "Traumatología", "area": "clinicas", "hours": 54, "theoryWeekly": 2, "practiceWeekly": 1, "htta": 162, "credits": 5.4, "simulatorRoute": "march" },
+          { "name": "Oftalmología", "area": "clinicas", "hours": 54, "theoryWeekly": 2, "practiceWeekly": 1, "htta": 162, "credits": 5.4 },
+          { "name": "Optativa IV", "area": "optativa", "hours": 36, "theoryWeekly": 1, "practiceWeekly": 1, "htta": 108, "credits": 3.6 }
+        ]
+      },
+      {
+        "year": 5, "semester": 10, "totalHours": 720, "totalHTTA": 2160, "credits": 72.0,
+        "subjects": [
+          { "name": "Medicina Interna IV", "area": "clinicas", "hours": 144, "theoryWeekly": 2, "practiceWeekly": 6, "htta": 432, "credits": 14.4, "simulatorRoute": "sala-roja" },
+          { "name": "Cirugía IV", "area": "clinicas", "hours": 144, "theoryWeekly": 2, "practiceWeekly": 6, "htta": 432, "credits": 14.4, "simulatorRoute": "march" },
+          { "name": "Pediatría III", "area": "clinicas", "hours": 108, "theoryWeekly": 2, "practiceWeekly": 4, "htta": 324, "credits": 10.8 },
+          { "name": "Ginecoobstetricia III", "area": "clinicas", "hours": 108, "theoryWeekly": 2, "practiceWeekly": 4, "htta": 324, "credits": 10.8 },
+          { "name": "Otorrinolaringología", "area": "clinicas", "hours": 54, "theoryWeekly": 2, "practiceWeekly": 1, "htta": 162, "credits": 5.4 },
+          { "name": "Nutrición clínica", "area": "preclinicas", "hours": 54, "theoryWeekly": 2, "practiceWeekly": 1, "htta": 162, "credits": 5.4 },
+          { "name": "Rehabilitación", "area": "clinicas", "hours": 54, "theoryWeekly": 2, "practiceWeekly": 1, "htta": 162, "credits": 5.4 },
+          { "name": "Gestión y Administración en salud", "area": "complementarias", "hours": 54, "theoryWeekly": 2, "practiceWeekly": 1, "htta": 162, "credits": 5.4 }
+        ]
+      },
+      {
+        "year": 6, "semester": 11, "label": "Internado Rotatorio (6º Año)", "totalHours": 1600, "totalHTTA": 1600, "credits": 53.33,
+        "subjects": [
+          { "name": "Medicina Interna", "area": "internado", "hours": 320, "theoryWeekly": 2, "practiceWeekly": 38, "htta": 320, "credits": 10.67, "simulatorRoute": "sala-roja" },
+          { "name": "Cirugía", "area": "internado", "hours": 320, "theoryWeekly": 2, "practiceWeekly": 38, "htta": 320, "credits": 10.67, "simulatorRoute": "march" },
+          { "name": "Pediatría", "area": "internado", "hours": 320, "theoryWeekly": 2, "practiceWeekly": 38, "htta": 320, "credits": 10.67 },
+          { "name": "Ginecoobstetricia", "area": "internado", "hours": 320, "theoryWeekly": 2, "practiceWeekly": 38, "htta": 320, "credits": 10.67 },
+          { "name": "Emergencias / Medicina Familiar y Comunitaria", "area": "internado", "hours": 320, "theoryWeekly": 2, "practiceWeekly": 38, "htta": 320, "credits": 10.67, "flagship": true, "simulatorRoute": "sala-roja" }
+        ]
+      }
+    ]
+  },
+  "planVigenteTransicion": {
+    "name": "Plan Curricular Medicina CDE (MED101–MED1106)",
+    "totalHours": 10448,
+    "subjects": [
+      { "code": "MED101", "name": "Anatomía Humana I", "year": 1, "semester": 1, "hours": 240, "theory": 72, "practice": 168 },
+      { "code": "MED102", "name": "Bioquímica I", "year": 1, "semester": 1, "hours": 80, "theory": 24, "practice": 56 },
+      { "code": "MED103", "name": "Histología-Biología I", "year": 1, "semester": 1, "hours": 200, "theory": 120, "practice": 80 },
+      { "code": "MED104", "name": "Antropología Médica", "year": 1, "semester": 1, "hours": 40, "theory": 12, "practice": 28 },
+      { "code": "MED105", "name": "Biofísica", "year": 1, "semester": 1, "hours": 80, "theory": 24, "practice": 56 },
+      { "code": "MED106", "name": "Guaraní Médico", "year": 1, "semester": 1, "hours": 40, "theory": 12, "practice": 28 },
+      { "code": "MED201", "name": "Anatomía Humana II", "year": 1, "semester": 2, "hours": 240, "theory": 72, "practice": 168 },
+      { "code": "MED202", "name": "Bioquímica II", "year": 1, "semester": 2, "hours": 80, "theory": 24, "practice": 56 },
+      { "code": "MED203", "name": "Histología-Biología II", "year": 1, "semester": 2, "hours": 200, "theory": 120, "practice": 80 },
+      { "code": "MED204", "name": "Genética", "year": 1, "semester": 2, "hours": 60, "theory": 50, "practice": 10 },
+      { "code": "MED205", "name": "Embriología", "year": 1, "semester": 2, "hours": 80, "theory": 28, "practice": 52 },
+      { "code": "MED206", "name": "Español", "year": 1, "semester": 2, "hours": 40, "theory": 12, "practice": 28 },
+      { "code": "MED301", "name": "Fisiología Humana I", "year": 2, "semester": 3, "hours": 160, "theory": 64, "practice": 96 },
+      { "code": "MED302", "name": "Microbiología-Parasitología I", "year": 2, "semester": 3, "hours": 160, "theory": 64, "practice": 96 },
+      { "code": "MED303", "name": "Primeros Auxilios", "year": 2, "semester": 3, "hours": 60, "theory": 24, "practice": 36, "flagship": true, "moduleRoute": "med303" },
+      { "code": "MED304", "name": "Bioestadística", "year": 2, "semester": 3, "hours": 40, "theory": 16, "practice": 24 },
+      { "code": "MED401", "name": "Fisiología Humana II", "year": 2, "semester": 4, "hours": 200, "theory": 80, "practice": 120 },
+      { "code": "MED402", "name": "Microbiología-Parasitología II", "year": 2, "semester": 4, "hours": 160, "theory": 64, "practice": 96 },
+      { "code": "MED403", "name": "Inmunología", "year": 2, "semester": 4, "hours": 60, "theory": 24, "practice": 36 },
+      { "code": "MED404", "name": "Epidemiología", "year": 2, "semester": 4, "hours": 80, "theory": 32, "practice": 48 },
+      { "code": "MED405", "name": "Metodología de la Investigación", "year": 2, "semester": 4, "hours": 60, "theory": 24, "practice": 36 },
+      { "code": "MED501", "name": "Patología Médica I", "year": 3, "semester": 5, "hours": 100, "theory": 50, "practice": 50 },
+      { "code": "MED502", "name": "Anatomía Patológica I", "year": 3, "semester": 5, "hours": 160, "theory": 80, "practice": 80 },
+      { "code": "MED503", "name": "Medicina Legal y Bioética", "year": 3, "semester": 5, "hours": 80, "theory": 40, "practice": 40 },
+      { "code": "MED504", "name": "Administración Hospitalaria", "year": 3, "semester": 5, "hours": 60, "theory": 30, "practice": 30 },
+      { "code": "MED505", "name": "Medicina Familiar", "year": 3, "semester": 5, "hours": 80, "theory": 40, "practice": 40 },
+      { "code": "MED506", "name": "Patología Quirúrgica I", "year": 3, "semester": 5, "hours": 100, "theory": 50, "practice": 50 },
+      { "code": "MED507", "name": "Fisiopatología I", "year": 3, "semester": 5, "hours": 140, "theory": 70, "practice": 70 },
+      { "code": "MED601", "name": "Patología Médica II", "year": 3, "semester": 6, "hours": 100, "theory": 50, "practice": 50 },
+      { "code": "MED602", "name": "Anatomía Patológica II", "year": 3, "semester": 6, "hours": 160, "theory": 80, "practice": 80 },
+      { "code": "MED603", "name": "Salud Pública", "year": 3, "semester": 6, "hours": 60, "theory": 30, "practice": 30 },
+      { "code": "MED604", "name": "Patología Quirúrgica II", "year": 3, "semester": 6, "hours": 100, "theory": 50, "practice": 50 },
+      { "code": "MED605", "name": "Farmacología I", "year": 3, "semester": 6, "hours": 160, "theory": 80, "practice": 80 },
+      { "code": "MED606", "name": "Fisiopatología II", "year": 3, "semester": 6, "hours": 140, "theory": 70, "practice": 70 },
+      { "code": "MED701", "name": "Farmacología II", "year": 4, "semester": 7, "hours": 200, "theory": 120, "practice": 80 },
+      { "code": "MED702", "name": "Semiología Quirúrgica I", "year": 4, "semester": 7, "hours": 200, "theory": 120, "practice": 80 },
+      { "code": "MED703", "name": "Semiología Médica I", "year": 4, "semester": 7, "hours": 200, "theory": 120, "practice": 80 },
+      { "code": "MED704", "name": "Urología", "year": 4, "semester": 7, "hours": 60, "theory": 36, "practice": 24 },
+      { "code": "MED705", "name": "Dermatología", "year": 4, "semester": 7, "hours": 80, "theory": 48, "practice": 32 },
+      { "code": "MED801", "name": "Toxicología", "year": 4, "semester": 8, "hours": 80, "theory": 48, "practice": 32, "simulatorRoute": "sala-roja" },
+      { "code": "MED802", "name": "Radiología", "year": 4, "semester": 8, "hours": 80, "theory": 48, "practice": 32 },
+      { "code": "MED803", "name": "Semiología Quirúrgica II", "year": 4, "semester": 8, "hours": 200, "theory": 120, "practice": 80 },
+      { "code": "MED804", "name": "Semiología Médica II", "year": 4, "semester": 8, "hours": 200, "theory": 120, "practice": 80 },
+      { "code": "MED805", "name": "Neumología", "year": 4, "semester": 8, "hours": 60, "theory": 36, "practice": 24 },
+      { "code": "MED806", "name": "Otorrinolaringología", "year": 4, "semester": 8, "hours": 80, "theory": 48, "practice": 32 },
+      { "code": "MED807", "name": "Psicología Médica", "year": 4, "semester": 8, "hours": 80, "theory": 48, "practice": 32 },
+      { "code": "MED901", "name": "Clínica Médica I", "year": 5, "semester": 9, "hours": 180, "theory": 126, "practice": 54, "flagship": true, "simulatorRoute": "sala-roja" },
+      { "code": "MED902", "name": "Clínica Quirúrgica I / Anestesiología", "year": 5, "semester": 9, "hours": 220, "theory": 154, "practice": 66, "flagship": true, "simulatorRoute": "march" },
+      { "code": "MED903", "name": "Pediatría I", "year": 5, "semester": 9, "hours": 180, "theory": 126, "practice": 54 },
+      { "code": "MED904", "name": "Ginecología y Obstetricia I", "year": 5, "semester": 9, "hours": 180, "theory": 126, "practice": 54 },
+      { "code": "MED905", "name": "Psiquiatría", "year": 5, "semester": 9, "hours": 100, "theory": 70, "practice": 30 },
+      { "code": "MED906", "name": "Traumatología", "year": 5, "semester": 9, "hours": 80, "theory": 56, "practice": 24, "simulatorRoute": "march" },
+      { "code": "MED1001", "name": "Clínica Médica II", "year": 5, "semester": 10, "hours": 180, "theory": 126, "practice": 54, "flagship": true, "simulatorRoute": "sala-roja" },
+      { "code": "MED1002", "name": "Clínica Quirúrgica II / Téc. Quirúrgica", "year": 5, "semester": 10, "hours": 220, "theory": 154, "practice": 66 },
+      { "code": "MED1003", "name": "Pediatría II", "year": 5, "semester": 10, "hours": 180, "theory": 126, "practice": 54 },
+      { "code": "MED1004", "name": "Ginecología y Obstetricia II", "year": 5, "semester": 10, "hours": 180, "theory": 126, "practice": 54 },
+      { "code": "MED1005", "name": "Oftalmología", "year": 5, "semester": 10, "hours": 80, "theory": 56, "practice": 24 },
+      { "code": "MED1006", "name": "Salud Comunitaria", "year": 5, "semester": 10, "hours": 60, "theory": 42, "practice": 18 },
+      { "code": "MED1101", "name": "Medicina Interna (Internado)", "year": 6, "semester": 11, "hours": 488, "theory": 238, "practice": 250, "simulatorRoute": "sala-roja" },
+      { "code": "MED1102", "name": "Cirugía (Internado)", "year": 6, "semester": 11, "hours": 1092, "theory": 533, "practice": 559, "simulatorRoute": "march" },
+      { "code": "MED1103", "name": "Emergencias / Urgencias (Internado)", "year": 6, "semester": 11, "hours": 488, "theory": 238, "practice": 250, "flagship": true, "simulatorRoute": "sala-roja" },
+      { "code": "MED1104", "name": "Pediatría (Internado)", "year": 6, "semester": 11, "hours": 488, "theory": 238, "practice": 250 },
+      { "code": "MED1105", "name": "Ginecología y Obstetricia (Internado)", "year": 6, "semester": 11, "hours": 488, "theory": 238, "practice": 250 },
+      { "code": "MED1106", "name": "Medicina Rural (Internado)", "year": 6, "semester": 11, "hours": 244, "theory": 119, "practice": 125 }
+    ]
+  }
+}
