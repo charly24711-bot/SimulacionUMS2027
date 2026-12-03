@@ -3,10 +3,16 @@ import {
   Activity,
   ShieldAlert,
   Sparkles,
+  Stethoscope,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
+import {
+  auscultationPlayer,
+  getExamPointsForScene,
+  type PhysicalExamPoint,
+} from '../../domain/physiology/auscultationAudio';
 import type {
   PatientQuestionOption,
   PatientSceneSpec,
@@ -37,7 +43,18 @@ export function PatientEncounterModal({
   const [subtitle, setSubtitle] = useState(scene.initialSpeech);
   const [askedIds, setAskedIds] = useState<string[]>([]);
   const [distractorIds, setDistractorIds] = useState<string[]>([]);
+  const [examinedIds, setExaminedIds] = useState<string[]>([]);
+  const [activeToolTab, setActiveToolTab] = useState<'anamnesis' | 'estetoscopio'>('anamnesis');
+  const [auscultatingId, setAuscultatingId] = useState<string | null>(null);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
+
+  const examPoints = getExamPointsForScene({
+    focalZone: scene.focalZone,
+    heartRate: scene.heartRate,
+    respiratoryRate: scene.respiratoryRate,
+    spo2: scene.spo2,
+    perfusionState: scene.perfusionState,
+  });
   const [turns, setTurns] = useState<EncounterTurn[]>([
     {
       id: 'intro',
@@ -62,6 +79,8 @@ export function PatientEncounterModal({
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    auscultationPlayer.stop();
+    setAuscultatingId(null);
     setIsSpeaking(false);
   };
 
@@ -190,6 +209,42 @@ export function PatientEncounterModal({
     } else {
       speakFallbackText(option.patientReply);
     }
+  };
+
+  const handleAuscultate = (point: PhysicalExamPoint) => {
+    stopSpeech();
+    if (!examinedIds.includes(point.id)) {
+      setExaminedIds((prev) => [...prev, point.id]);
+    }
+    setCameraPreset(
+      point.id === 'exam-airway'
+        ? 'face'
+        : point.id === 'exam-pulse'
+          ? 'focal'
+          : 'chest',
+    );
+    setAuscultatingId(point.id);
+    setTurns((prev) => [
+      ...prev,
+      {
+        id: `ex-${Date.now()}`,
+        speaker: 'doctor',
+        text: `Auscultación / Examen: ${point.label} (${point.zone})`,
+      },
+      {
+        id: `exf-${Date.now() + 1}`,
+        speaker: 'patient',
+        text: point.finding,
+        clue: point.isAbnormal
+          ? 'Hallazgo patológico prioritario para decisión terapéutica.'
+          : 'Parámetro dentro de límites esperados en este foco.',
+      },
+    ]);
+    auscultationPlayer.play(point.sound, {
+      heartRate: scene.heartRate,
+      respiratoryRate: scene.respiratoryRate,
+      onEnded: () => setAuscultatingId(null),
+    });
   };
 
   const criticalTotal = scene.questions.filter(
@@ -353,31 +408,97 @@ export function PatientEncounterModal({
             </div>
 
             <div className="border-t border-white/12 bg-[#0d2e1c]/65 p-4">
-              <p className="mb-2.5 font-mono-tech text-[10px] tracking-[0.18em] text-[#a1b2a8] uppercase">
-                SELECCIONE LAS CONDUCTAS / PREGUNTAS PRIORITARIAS:
-              </p>
-              <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto pr-1">
-                {scene.questions.map((q) => {
-                  const asked = askedIds.includes(q.id);
-                  const isUsedDistractor = distractorIds.includes(q.id);
-                  return (
-                    <button
-                      key={q.id}
-                      type="button"
-                      onClick={() => handleSelectQuestion(q)}
-                      className={`border px-2.5 py-1.5 text-left text-[11px] transition-colors ${
-                        isUsedDistractor
-                          ? 'border-amber-400/50 bg-amber-950/40 text-amber-200'
-                          : asked
-                            ? 'border-emerald-400/50 bg-emerald-950/50 text-emerald-200'
-                            : 'border-white/20 bg-[#07170e] text-white hover:border-[#c5a059] hover:text-[#e2c275]'
-                      }`}
-                    >
-                      {q.label}
-                    </button>
-                  );
-                })}
+              <div className="mb-3 flex gap-1.5 border-b border-white/10 pb-2.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveToolTab('anamnesis')}
+                  className={`flex-1 border px-3 py-1.5 font-mono-tech text-[10px] tracking-wider uppercase transition-colors ${
+                    activeToolTab === 'anamnesis'
+                      ? 'border-[#c5a059] bg-[#c5a059]/20 text-[#e2c275]'
+                      : 'border-white/15 bg-[#07170e] text-[#a1b2a8] hover:text-white'
+                  }`}
+                >
+                  Diálogo ({criticalDone}/{criticalTotal})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveToolTab('estetoscopio')}
+                  className={`inline-flex flex-1 items-center justify-center gap-1.5 border px-3 py-1.5 font-mono-tech text-[10px] tracking-wider uppercase transition-colors ${
+                    activeToolTab === 'estetoscopio'
+                      ? 'border-[#c5a059] bg-[#c5a059]/20 text-[#e2c275]'
+                      : 'border-white/15 bg-[#07170e] text-[#a1b2a8] hover:text-white'
+                  }`}
+                >
+                  <Stethoscope className="h-3.5 w-3.5" />
+                  Estetoscopio ({examinedIds.length}/{examPoints.length})
+                </button>
               </div>
+
+              {activeToolTab === 'anamnesis' ? (
+                <>
+                  <p className="mb-2 font-mono-tech text-[10px] tracking-[0.18em] text-[#a1b2a8] uppercase">
+                    SELECCIONE LAS PREGUNTAS PRIORITARIAS:
+                  </p>
+                  <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto pr-1">
+                    {scene.questions.map((q) => {
+                      const asked = askedIds.includes(q.id);
+                      const isUsedDistractor = distractorIds.includes(q.id);
+                      return (
+                        <button
+                          key={q.id}
+                          type="button"
+                          onClick={() => handleSelectQuestion(q)}
+                          className={`border px-2.5 py-1.5 text-left text-[11px] transition-colors ${
+                            isUsedDistractor
+                              ? 'border-amber-400/50 bg-amber-950/40 text-amber-200'
+                              : asked
+                                ? 'border-emerald-400/50 bg-emerald-950/50 text-emerald-200'
+                                : 'border-white/20 bg-[#07170e] text-white hover:border-[#c5a059] hover:text-[#e2c275]'
+                          }`}
+                        >
+                          {q.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="mb-2 font-mono-tech text-[10px] tracking-[0.18em] text-[#a1b2a8] uppercase">
+                    TOQUE UN FOCO ANATÓMICO PARA AUSCULTAR EN VIVO:
+                  </p>
+                  <div className="grid max-h-44 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                    {examPoints.map((pt) => {
+                      const examined = examinedIds.includes(pt.id);
+                      const listeningNow = auscultatingId === pt.id;
+                      return (
+                        <button
+                          key={pt.id}
+                          type="button"
+                          onClick={() => handleAuscultate(pt)}
+                          className={`flex items-center justify-between border px-3 py-2 text-left text-[11px] transition-colors ${
+                            listeningNow
+                              ? 'border-[#ff2e3b] bg-[#ff2e3b]/20 text-white'
+                              : examined
+                                ? pt.isAbnormal
+                                  ? 'border-amber-400/60 bg-amber-950/35 text-amber-200'
+                                  : 'border-emerald-400/50 bg-emerald-950/40 text-emerald-200'
+                                : 'border-white/20 bg-[#07170e] text-white hover:border-[#c5a059] hover:text-[#e2c275]'
+                          }`}
+                        >
+                          <div>
+                            <p className="font-semibold">{pt.label}</p>
+                            <p className="font-mono-tech text-[9px] text-[#a1b2a8]">
+                              {listeningNow ? 'AUSCULTANDO AUDIO REAL...' : pt.zone}
+                            </p>
+                          </div>
+                          <Stethoscope className="h-3.5 w-3.5 shrink-0 text-[#c5a059]" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
 
               <button
                 type="button"

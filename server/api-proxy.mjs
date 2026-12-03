@@ -19,6 +19,110 @@ if (fs.existsSync(envPath)) {
 
 const PORT = Number(process.env.API_PROXY_PORT || 5174);
 const API_KEY = process.env.GEMINI_API_KEY;
+const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
+const DB_PATH = path.join(DATA_DIR, 'upms_db.json');
+
+function ensureDb() {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(DB_PATH)) {
+    const initial = {
+      sessions: [],
+      forumPosts: [
+        {
+          id: 'fp-seed-1',
+          unitNumber: 1,
+          authorName: 'Coordinación MED303 · UPMS',
+          role: 'docente',
+          title: 'Consigna Unidad 01: ¿Por qué FR > 30 rpm define código ROJO en START?',
+          body: 'Compartan su análisis sobre el caso de Mateo Benítez: qué hallazgos al estetoscopio y en perfusión confirman la prioridad inmediata antes de trasladar.',
+          createdAtIso: new Date().toISOString(),
+          replies: [],
+        },
+      ],
+    };
+    fs.writeFileSync(DB_PATH, JSON.stringify(initial, null, 2), 'utf8');
+  }
+}
+
+function readDb() {
+  ensureDb();
+  try {
+    return JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+  } catch {
+    return { sessions: [], forumPosts: [] };
+  }
+}
+
+function writeDb(db) {
+  ensureDb();
+  const tmp = `${DB_PATH}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(db, null, 2), 'utf8');
+  fs.renameSync(tmp, DB_PATH);
+}
+
+function computeCohortAnalytics(sessions) {
+  const total = sessions.length;
+  if (total === 0) {
+    return {
+      total: 0,
+      avgScore: 0,
+      passRate: 0,
+      avgDurationSec: 0,
+      gradeDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+      topOmissions: [],
+      belowThreshold: [],
+    };
+  }
+
+  let scoreSum = 0;
+  let durSum = 0;
+  let passed = 0;
+  const grades = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  const omissionMap = new Map();
+  const belowThreshold = [];
+
+  for (const s of sessions) {
+    scoreSum += Number(s.overallScore || 0);
+    durSum += Number(s.durationSec || 0);
+    if (s.passed) passed += 1;
+    const g = s.upmsGrade?.numeric;
+    if (g >= 1 && g <= 5) grades[g] += 1;
+    if (!s.passed) {
+      belowThreshold.push({
+        actaCode: s.actaCode,
+        studentName: s.studentName,
+        scenarioTitle: s.scenarioTitle,
+        overallScore: s.overallScore,
+        generatedAtIso: s.generatedAtIso,
+      });
+    }
+    for (const m of s.criticalActionsMissed || []) {
+      const label = m.label || String(m);
+      omissionMap.set(label, (omissionMap.get(label) || 0) + 1);
+    }
+  }
+
+  const topOmissions = Array.from(omissionMap.entries())
+    .map(([item, count]) => ({
+      item,
+      count,
+      pct: Math.round((count / total) * 100),
+    }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8);
+
+  return {
+    total,
+    avgScore: Math.round(scoreSum / total),
+    passRate: Math.round((passed / total) * 100),
+    avgDurationSec: Math.round(durSum / total),
+    gradeDistribution: grades,
+    topOmissions,
+    belowThreshold,
+  };
+}
 
 function pcmToWav(pcmBuffer, sampleRate = 24000, channels = 1, bitsPerSample = 16) {
   const byteRate = (sampleRate * channels * bitsPerSample) / 8;
@@ -215,14 +319,114 @@ async function handleTts(body, res) {
 
 const server = http.createServer(async (req, res) => {
   try {
-    if (req.method === 'GET' && req.url === '/api/health') {
-      return sendJson(res, 200, { ok: true, geminiConfigured: Boolean(API_KEY) });
+    const reqUrl = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
+    const pathname = reqUrl.pathname;
+
+    if (req.method === 'GET' && pathname === '/api/health') {
+      return sendJson(res, 200, {
+        ok: true,
+        geminiConfigured: Boolean(API_KEY),
+        persistenceReady: true,
+      });
     }
-    if (req.method === 'POST' && req.url === '/api/patient/chat') {
+    if (req.method === 'GET' && pathname === '/api/sessions') {
+      const db = readDb();
+      return sendJson(res, 200, { sessions: db.sessions });
+    }
+    if (req.method === 'POST' && pathname === '/api/sessions') {
+      const report = await readJsonBody(req);
+      if (!report || !report.actaCode) {
+        return sendJson(res, 400, { error: 'Invalid session report' });
+      }
+      const db = readDb();
+      const exists = db.sessions.some((s) => s.actaCode === report.actaCode);
+      if (!exists) {
+        db.sessions = [report, ...db.sessions].slice(0, 500);
+        writeDb(db);
+      }
+      return sendJson(res, 201, { saved: true, total: db.sessions.length });
+    }
+    if (req.method === 'GET' && pathname === '/api/analytics') {
+      const db = readDb();
+      return sendJson(res, 200, computeCohortAnalytics(db.sessions));
+    }
+    if (req.method === 'GET' && pathname === '/api/analytics/csv') {
+      const db = readDb();
+      const header = 'Acta,Fecha,Estudiante,Escenario,PuntajePct,NotaUPMS,Estado,DuracionSeg,Omisiones\n';
+      const rows = db.sessions
+        .map((s) => {
+          const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+          const missed = (s.criticalActionsMissed || []).map((m) => m.label).join(' | ');
+          return [
+            esc(s.actaCode),
+            esc(s.generatedAtIso),
+            esc(s.studentName),
+            esc(s.scenarioTitle),
+            s.overallScore,
+            s.upmsGrade?.numeric ?? '',
+            esc(s.passed ? 'APROBADO' : 'REFUERZO'),
+            s.durationSec,
+            esc(missed),
+          ].join(',');
+        })
+        .join('\n');
+      const csv = '\uFEFF' + header + rows;
+      res.writeHead(200, {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="upms-simulacion-cohorte.csv"',
+      });
+      return res.end(csv);
+    }
+    if (req.method === 'GET' && pathname === '/api/forum') {
+      const db = readDb();
+      return sendJson(res, 200, { posts: db.forumPosts });
+    }
+    if (req.method === 'POST' && pathname === '/api/forum') {
+      const body = await readJsonBody(req);
+      if (!body.title || !body.body) {
+        return sendJson(res, 400, { error: 'Missing title or body' });
+      }
+      const db = readDb();
+      const post = {
+        id: `fp-${Date.now()}`,
+        unitNumber: Number(body.unitNumber || 1),
+        authorName: String(body.authorName || 'Estudiante UPMS').slice(0, 80),
+        role: body.role === 'docente' ? 'docente' : 'estudiante',
+        title: String(body.title).slice(0, 140),
+        body: String(body.body).slice(0, 1000),
+        createdAtIso: new Date().toISOString(),
+        replies: [],
+      };
+      db.forumPosts = [post, ...db.forumPosts].slice(0, 200);
+      writeDb(db);
+      return sendJson(res, 201, { post });
+    }
+    if (req.method === 'POST' && pathname === '/api/forum/reply') {
+      const body = await readJsonBody(req);
+      if (!body.postId || !body.text) {
+        return sendJson(res, 400, { error: 'Missing postId or text' });
+      }
+      const db = readDb();
+      const target = db.forumPosts.find((p) => p.id === body.postId);
+      if (!target) {
+        return sendJson(res, 404, { error: 'Post not found' });
+      }
+      const reply = {
+        id: `fr-${Date.now()}`,
+        authorName: String(body.authorName || 'Estudiante UPMS').slice(0, 80),
+        role: body.role === 'docente' ? 'docente' : 'estudiante',
+        text: String(body.text).slice(0, 600),
+        createdAtIso: new Date().toISOString(),
+      };
+      target.replies.push(reply);
+      writeDb(db);
+      return sendJson(res, 201, { reply });
+    }
+    if (req.method === 'POST' && pathname === '/api/patient/chat') {
       const body = await readJsonBody(req);
       return await handleChat(body, res);
     }
-    if (req.method === 'POST' && req.url === '/api/patient/tts') {
+    if (req.method === 'POST' && pathname === '/api/patient/tts') {
       const body = await readJsonBody(req);
       return await handleTts(body, res);
     }

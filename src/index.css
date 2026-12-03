@@ -383,6 +383,53 @@ body {
   animation: orbit-slow 38s linear infinite;
 }
 
+@keyframes doctor-float-3d {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes doctor-idle-nod {
+  0%,
+  100% {
+    transform: scale(1.04) translateY(0);
+  }
+  50% {
+    transform: scale(1.09) translateY(-1.5px);
+  }
+}
+
+@keyframes doctor-halo-pulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+.animate-doctor-float {
+  animation: doctor-float-3d 3.2s ease-in-out infinite;
+}
+
+.animate-doctor-nod {
+  animation: doctor-idle-nod 2.4s ease-in-out infinite;
+}
+
+.animate-doctor-halo {
+  animation: doctor-halo-pulse 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
 .hero-mask-line {
   display: block;
   overflow: hidden;

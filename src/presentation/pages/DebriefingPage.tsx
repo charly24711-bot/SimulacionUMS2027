@@ -22,6 +22,18 @@ interface DebriefingPageProps {
   onStartSimulation: () => void;
 }
 
+function computeActaVerificationCode(report: DebriefingReport, student: string): string {
+  const payload = `${report.actaCode}|${student}|${report.scenarioTitle}|${report.overallScore}|${report.generatedAtIso}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < payload.length; i++) {
+    const ch = payload.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ ch, 0x85ebca6b) >>> 0;
+  }
+  return `UPMS-ANEAES-${h1.toString(16).toUpperCase().padStart(8, '0')}-${h2.toString(16).toUpperCase().padStart(8, '0')}`;
+}
+
 export function DebriefingPage({
   reports,
   activeReport,
@@ -297,15 +309,27 @@ export function DebriefingPage({
           </div>
         </section>
 
-        {/* Official Signature Lines for Printed PDF */}
-        <footer className="mt-10 grid grid-cols-2 gap-8 border-t border-white/15 pt-8 text-center font-mono-tech text-[10px] text-[#a1b2a8] uppercase">
-          <div>
-            <div className="mx-auto mb-2 w-48 border-b border-white/30" />
-            Firma del Estudiante de Medicina
+        {/* Official Signature Lines + Verifiable ANEAES Seal for Printed PDF */}
+        <footer className="mt-10 space-y-6 border-t border-white/15 pt-8">
+          <div className="grid grid-cols-2 gap-8 text-center font-mono-tech text-[10px] text-[#a1b2a8] uppercase">
+            <div>
+              <div className="mx-auto mb-2 w-48 border-b border-white/30" />
+              Firma del Estudiante de Medicina
+            </div>
+            <div>
+              <div className="mx-auto mb-2 w-48 border-b border-white/30" />
+              Firma y Sello del Docente Evaluador UPMS
+            </div>
           </div>
-          <div>
-            <div className="mx-auto mb-2 w-48 border-b border-white/30" />
-            Firma y Sello del Docente Evaluador UPMS
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border border-[#c5a059]/35 bg-[#07170e]/70 px-4 py-2.5 font-mono-tech text-[10px] text-[#a1b2a8]">
+            <span>
+              SELLO DE VERIFICACIÓN ACADÉMICA (ANEAES / INACSL):{' '}
+              <strong className="text-[#e2c275]">
+                {computeActaVerificationCode(report, studentName)}
+              </strong>
+            </span>
+            <span>ESCALA OFICIAL UPMS 1–5 · MÍN. 60%</span>
           </div>
         </footer>
       </article>

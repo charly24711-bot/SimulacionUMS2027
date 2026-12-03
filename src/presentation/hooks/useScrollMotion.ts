@@ -115,7 +115,7 @@ export function useStickyProgress(ref: RefObject<HTMLElement | null>): number {
 
 /**
  * Observes all `[data-reveal]` descendants inside a container and adds `.is-visible`
- * once they enter the viewport. Respects reduced-motion automatically via CSS.
+ * once they enter (or have already passed above) the viewport.
  */
 export function useScrollReveals(containerRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -125,6 +125,17 @@ export function useScrollReveals(containerRef: RefObject<HTMLElement | null>) {
     const nodes = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]'));
     if (nodes.length === 0) return;
 
+    const revealVisibleOrPassed = () => {
+      const limit = window.innerHeight * 0.98;
+      for (const node of nodes) {
+        if (node.classList.contains('is-visible')) continue;
+        const rect = node.getBoundingClientRect();
+        if (rect.top <= limit) {
+          node.classList.add('is-visible');
+        }
+      }
+    };
+
     if (typeof IntersectionObserver === 'undefined') {
       nodes.forEach((n) => n.classList.add('is-visible'));
       return;
@@ -133,20 +144,25 @@ export function useScrollReveals(containerRef: RefObject<HTMLElement | null>) {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight) {
             entry.target.classList.add('is-visible');
             observer.unobserve(entry.target);
           }
         }
       },
       {
-        threshold: 0.14,
-        rootMargin: '0px 0px -8% 0px',
+        threshold: 0.01,
+        rootMargin: '80px 0px 80px 0px',
       },
     );
 
     nodes.forEach((node) => observer.observe(node));
+    revealVisibleOrPassed();
+    window.addEventListener('scroll', revealVisibleOrPassed, { passive: true });
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', revealVisibleOrPassed);
+    };
   }, [containerRef]);
 }

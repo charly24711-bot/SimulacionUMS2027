@@ -12,6 +12,7 @@ import type { AppRoute } from '../components/GlobalHeader';
 import { SALA_ROJA_SCENARIOS } from '../../data/scenarios/salaRojaScenarios';
 import { CardiacScene3D } from '../components/CardiacScene3D';
 import { HeroEcgStrip } from '../components/HeroEcgStrip';
+import { ClinicalAmbientStage } from '../components/ClinicalAmbientStage';
 import {
   useScrollProgress,
   useScrollReveals,
@@ -323,10 +324,17 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
       <section
         id="manifiesto"
         ref={manifestoTrackRef}
-        className="relative border-b border-white/10 bg-[#0a2115]/60 lg:min-h-[145vh]"
+        className="relative overflow-hidden border-b border-white/10 bg-[#05100a] lg:min-h-[145vh]"
       >
-        <div className="flex min-h-screen items-center px-4 py-24 sm:px-8 lg:sticky lg:top-0">
-          <div className="mx-auto w-full max-w-6xl space-y-12">
+        <div className="relative flex min-h-screen items-center overflow-hidden px-4 py-24 sm:px-8 lg:sticky lg:top-0">
+          <ClinicalAmbientStage
+            variant="crimson"
+            showCross
+            showEcg
+            watermarkText="CADA SEGUNDO"
+            scrollProgress={manifestoProgress}
+          />
+          <div className="relative z-10 mx-auto w-full max-w-6xl space-y-12">
             <div
               className="max-w-3xl will-change-transform transition-transform duration-150 ease-out"
               style={{ transform: `scale(${manifestoHeadingScale})`, transformOrigin: 'left center' }}
@@ -376,13 +384,11 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
                   desc: 'Cada error en Sala Roja o MARCH inyecta automáticamente tarjetas prioritarias de repaso espaciado.',
                   threshold: 0.48,
                 },
-              ].map((card, idx) => {
+              ].map((card) => {
                 const activeByScroll = manifestoProgress >= card.threshold;
                 return (
                   <div
                     key={card.num}
-                    data-reveal
-                    style={delayStyle(idx * 120)}
                     onMouseMove={handleCardSpotlight}
                     onMouseLeave={resetCardTilt}
                     className={`upms-vip-card group p-7 ${
@@ -418,7 +424,9 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
       </section>
 
       {/* SECTION 3: INTERACTIVE CLINICAL MODULES (MODERN CARD-GRID + STAGE) */}
-      <section id="modulos" className="mx-auto max-w-6xl px-4 py-28 sm:px-8">
+      <section id="modulos" className="relative overflow-hidden bg-[#06130c] px-4 py-28 sm:px-8">
+        <ClinicalAmbientStage variant="gold" showStreams watermarkText="MED303" />
+        <div className="relative z-10 mx-auto max-w-6xl">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <span
@@ -444,6 +452,20 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
           </p>
         </div>
 
+        {/* Editorial Index Header with Live Progress Bar */}
+        <div className="mb-4">
+          <div className="flex items-center justify-between font-mono-tech text-xs tracking-[0.2em] text-[#a1b2a8] uppercase">
+            <span>ÍNDICE</span>
+            <span className="text-[#e2c275]">0{activeModuleIndex + 1} / 06</span>
+          </div>
+          <div className="mt-2 h-[2px] w-full bg-white/10">
+            <div
+              className="h-full bg-gradient-to-r from-[#ff2e3b] to-[#e2c275] transition-all duration-500"
+              style={{ width: `${((activeModuleIndex + 1) / CLINICAL_PILLARS.length) * 100}%` }}
+            />
+          </div>
+        </div>
+
         {/* Interactive 6-axis selector grid */}
         <div
           data-reveal
@@ -463,6 +485,9 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
                 }`}
               >
                 <div className="flex items-center gap-3">
+                  {selected && (
+                    <span className="h-[2px] w-3 shrink-0 bg-[#ff2e3b]" aria-hidden="true" />
+                  )}
                   <span
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-mono-tech text-xs font-bold ${
                       selected
@@ -535,6 +560,7 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
               </button>
             ))}
           </div>
+        </div>
         </div>
       </section>
 
@@ -661,9 +687,10 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
       {/* SECTION 5: CLINICAL ACCESS HUB & FOOTER */}
       <section
         id="comunidad"
-        className="bg-[#0a2115]/55 px-4 py-24 sm:px-8"
+        className="relative overflow-hidden bg-[#05100a] px-4 py-24 sm:px-8"
       >
-        <div className="mx-auto max-w-6xl">
+        <ClinicalAmbientStage variant="emerald" showEcg watermarkText="UPMS" />
+        <div className="relative z-10 mx-auto max-w-6xl">
           <div className="mb-8">
             <span
               data-reveal
@@ -714,6 +741,24 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
                 label: 'Actas INACSL / PEARLS',
                 desc: 'Historial de debriefing y exportación PDF oficial.',
                 route: 'debriefing' as AppRoute,
+              },
+              {
+                num: '06',
+                label: 'Modo Guardia Multi-Paciente',
+                desc: 'Triaje START simultáneo bajo reloj con deterioro en vivo.',
+                route: 'guardia' as AppRoute,
+              },
+              {
+                num: '07',
+                label: 'Tablero Docente ANEAES',
+                desc: 'Mapa de brechas de cohorte y alertas < 60% en tiempo real.',
+                route: 'docente' as AppRoute,
+              },
+              {
+                num: '08',
+                label: 'Foro de Discusión MED303',
+                desc: 'Dudas clínicas, reflexiones y respuestas de cátedra.',
+                route: 'foro' as AppRoute,
               },
             ].map((item, idx) => (
               <button

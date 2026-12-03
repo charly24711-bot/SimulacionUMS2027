@@ -6,7 +6,10 @@ export type AppRoute =
   | 'med303'
   | 'sala-roja'
   | 'march'
-  | 'debriefing';
+  | 'guardia'
+  | 'foro'
+  | 'debriefing'
+  | 'docente';
 
 interface GlobalHeaderProps {
   currentRoute: AppRoute;
@@ -53,8 +56,11 @@ export function GlobalHeader({
     { id: 'landing', label: 'Inicio' },
     { id: 'med303', label: 'Módulos', accent: 'gold' },
     { id: 'march', label: 'MARCH' },
+    { id: 'guardia', label: 'Guardia' },
+    { id: 'foro', label: 'Foro' },
     { id: 'sala-roja', label: 'Sala Roja', accent: 'red' },
     { id: 'debriefing', label: `Actas (${reportsCount})` },
+    { id: 'docente', label: 'Docente', accent: 'gold' },
   ];
 
   const handleGo = (route: AppRoute, subTab?: string) => {
@@ -205,10 +211,31 @@ export function GlobalHeader({
             </button>
             <button
               type="button"
+              onClick={() => handleGo('guardia')}
+              className="flex w-full items-center gap-3 border-b border-white/10 py-3 font-display text-3xl text-white"
+            >
+              <ShieldAlert className="h-6 w-6 text-[#ff5a64]" /> Modo Guardia (Triaje)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleGo('foro')}
+              className="flex w-full items-center gap-3 border-b border-white/10 py-3 font-display text-3xl text-white"
+            >
+              <BookOpen className="h-6 w-6 text-[#c5a059]" /> Foro de Discusión
+            </button>
+            <button
+              type="button"
               onClick={() => handleGo('debriefing')}
               className="flex w-full items-center gap-3 border-b border-white/10 py-3 font-display text-3xl text-white"
             >
               <FileText className="h-6 w-6 text-[#c5a059]" /> Actas INACSL ({reportsCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => handleGo('docente')}
+              className="flex w-full items-center gap-3 border-b border-white/10 py-3 font-display text-3xl text-[#e2c275]"
+            >
+              <BookOpen className="h-6 w-6 text-[#c5a059]" /> Tablero Docente
             </button>
           </div>
           <button

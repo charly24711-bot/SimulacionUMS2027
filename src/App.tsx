@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Volume2 } from 'lucide-react';
 import {
   loadDebriefingHistory,
   loadFsrsDeck,
@@ -16,6 +16,13 @@ import { EditorialLanding } from './presentation/pages/EditorialLanding';
 import { Med303Workspace, type Med303Tab } from './presentation/pages/Med303Workspace';
 import { ClinicalSimulatorPage } from './presentation/pages/ClinicalSimulatorPage';
 import { DebriefingPage } from './presentation/pages/DebriefingPage';
+import { TriageGuardiaPage } from './presentation/pages/TriageGuardiaPage';
+import { TeacherDashboardPage } from './presentation/pages/TeacherDashboardPage';
+import { ClinicalForumPage } from './presentation/pages/ClinicalForumPage';
+import {
+  fetchBackendSessions,
+  syncSessionToBackend,
+} from './application/backendClient';
 
 export function App() {
   const [route, setRoute] = useState<AppRoute>('landing');
@@ -29,6 +36,69 @@ export function App() {
     () => loadDebriefingHistory()[0] ?? null,
   );
   const [studentName, setStudentName] = useState<string>(() => loadStudentName());
+  const [guideAutoVoice, setGuideAutoVoice] = useState(true);
+  const [isDoctorSpeaking, setIsDoctorSpeaking] = useState(false);
+  const doctorAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const GUIDE_AUDIO_BY_ROUTE: Record<AppRoute, string> = {
+    landing: '/assets/audio/guide_landing.mp3',
+    med303: '/assets/audio/guide_med303.mp3',
+    guardia: '/assets/audio/guide_guardia.mp3',
+    foro: '/assets/audio/guide_med303.mp3',
+    march: '/assets/audio/guide_march.mp3',
+    'sala-roja': '/assets/audio/guide_salaroja.mp3',
+    debriefing: '/assets/audio/guide_debriefing.mp3',
+    docente: '/assets/audio/guide_docente.mp3',
+  };
+
+  const stopDoctorVoice = () => {
+    if (doctorAudioRef.current) {
+      doctorAudioRef.current.pause();
+      doctorAudioRef.current.currentTime = 0;
+    }
+    setIsDoctorSpeaking(false);
+  };
+
+  const speakModuleGuide = (targetRoute: AppRoute) => {
+    stopDoctorVoice();
+    const url = GUIDE_AUDIO_BY_ROUTE[targetRoute];
+    if (!url) return;
+    try {
+      const audio = new Audio(url);
+      doctorAudioRef.current = audio;
+      audio.onplay = () => setIsDoctorSpeaking(true);
+      audio.onended = () => setIsDoctorSpeaking(false);
+      audio.onerror = () => setIsDoctorSpeaking(false);
+      void audio.play().catch(() => setIsDoctorSpeaking(false));
+    } catch {
+      setIsDoctorSpeaking(false);
+    }
+  };
+
+  useEffect(() => {
+    void fetchBackendSessions().then((remote) => {
+      if (remote && remote.length > 0) {
+        setReports((prev) => {
+          const seen = new Set(prev.map((r) => r.actaCode));
+          const merged = [...prev];
+          for (const r of remote) {
+            if (!seen.has(r.actaCode)) merged.push(r);
+          }
+          return merged;
+        });
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!guideAutoVoice) return;
+    // Play module audio briefing automatically when navigating between modules
+    if (route !== 'landing') {
+      speakModuleGuide(route);
+    }
+    return () => stopDoctorVoice();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route]);
 
   const priorityCardCount = useMemo(
     () =>
@@ -64,6 +134,7 @@ export function App() {
     const updatedHistory = saveDebriefingReport(report);
     setReports(updatedHistory);
     setActiveReport(report);
+    void syncSessionToBackend(report);
     if (report.recommendedFlashcardIds.length > 0) {
       handleEnqueueErrorCards(report.recommendedFlashcardIds);
     }
@@ -125,6 +196,12 @@ export function App() {
         />
       )}
 
+      {route === 'guardia' && (
+        <TriageGuardiaPage onLaunchScenario={handleLaunchScenario} />
+      )}
+
+      {route === 'foro' && <ClinicalForumPage studentName={studentName} />}
+
       {route === 'debriefing' && (
         <DebriefingPage
           reports={reports}
@@ -137,26 +214,92 @@ export function App() {
         />
       )}
 
-      {/* Floating Tutor IA FAB */}
-      <button
-        type="button"
-        onClick={() => setAssistantOpen(true)}
-        aria-label="Abrir Tutor Clínico UPMS"
-        className="no-print assistant-fab fixed right-5 bottom-12 z-40 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full text-[#07170e]"
-      >
-        <Sparkles className="h-6 w-6" />
-        {priorityCardCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ff2e3b] px-1 font-mono-tech text-[10px] font-bold text-white">
-            {priorityCardCount}
+      {route === 'docente' && (
+        <TeacherDashboardPage
+          reports={reports}
+          onOpenReport={(report) => {
+            setActiveReport(report);
+            handleNavigate('debriefing');
+          }}
+          onStartGuardia={() => handleNavigate('guardia')}
+        />
+      )}
+
+      {/* Floating Animated 3D Doctor Logical Guide FAB */}
+      <div className="no-print fixed right-5 bottom-12 z-40 flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() =>
+            isDoctorSpeaking ? stopDoctorVoice() : speakModuleGuide(route)
+          }
+          title={
+            isDoctorSpeaking
+              ? 'Silenciar explicación del doctor'
+              : 'Escuchar explicación de este módulo'
+          }
+          className={`flex h-9 items-center gap-1.5 rounded-full border px-3 font-mono-tech text-[10px] tracking-wider uppercase shadow-lg backdrop-blur-md transition-all ${
+            isDoctorSpeaking
+              ? 'border-emerald-400 bg-emerald-950/90 text-emerald-300'
+              : 'border-[#c5a059]/60 bg-[#07170e]/90 text-[#e2c275] hover:border-[#e2c275] hover:bg-[#0d2e1c]'
+          }`}
+        >
+          <Volume2 className={`h-3.5 w-3.5 ${isDoctorSpeaking ? 'animate-pulse' : ''}`} />
+          <span className="hidden sm:inline">
+            {isDoctorSpeaking ? 'Hablando...' : 'Explicar'}
           </span>
-        )}
-      </button>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setAssistantOpen(true);
+            if (!isDoctorSpeaking) {
+              speakModuleGuide(route);
+            }
+          }}
+          aria-label="Abrir Guía Clínica 3D UPMS"
+          className="animate-doctor-float group relative flex h-20 w-20 cursor-pointer items-center justify-center rounded-full border-2 border-[#e2c275]/90 bg-[#07170e] p-0 shadow-[0_14px_36px_rgba(0,0,0,0.72),0_0_28px_rgba(197,160,89,0.52)] transition-transform duration-300 hover:scale-110 sm:h-24 sm:w-24"
+        >
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 rounded-full border ${
+              isDoctorSpeaking
+                ? 'animate-ping border-emerald-400/80'
+                : 'animate-doctor-halo border-[#e2c275]/75'
+            }`}
+          />
+          <span className="h-full w-full overflow-hidden rounded-full">
+            <img
+              src="/assets/images/doctor_3d_guide.jpg"
+              alt="Tutor Clínico 3D UPMS"
+              className="animate-doctor-nod h-full w-full object-cover object-top"
+            />
+          </span>
+          {priorityCardCount > 0 && (
+            <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ff2e3b] px-1 font-mono-tech text-[10px] font-bold text-white shadow">
+              {priorityCardCount}
+            </span>
+          )}
+        </button>
+      </div>
 
       <AssistantDrawer
         open={assistantOpen}
         onClose={() => setAssistantOpen(false)}
+        currentRoute={route}
+        onNavigate={handleNavigate}
         onNavigateMed303Flashcards={() => handleNavigate('med303', 'flashcards')}
         priorityCardCount={priorityCardCount}
+        reportsCount={reports.length}
+        guideAutoVoice={guideAutoVoice}
+        onToggleGuideAutoVoice={() => {
+          const next = !guideAutoVoice;
+          setGuideAutoVoice(next);
+          if (!next) stopDoctorVoice();
+        }}
+        isDoctorSpeaking={isDoctorSpeaking}
+        onSpeakRoute={speakModuleGuide}
+        onStopDoctorVoice={stopDoctorVoice}
       />
     </div>
   );
