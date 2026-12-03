@@ -9,6 +9,8 @@ export type PatientPosture =
 
 export type FocalZone = 'chest' | 'thigh_right' | 'neck_airway' | 'head' | 'arm_left';
 
+export type QuestionCategory = 'critical' | 'secondary' | 'distractor';
+
 export interface PatientQuestionOption {
   id: string;
   label: string;
@@ -16,6 +18,8 @@ export interface PatientQuestionOption {
   patientReply: string;
   clinicalClue: string;
   cameraPreset: CameraPreset;
+  category?: QuestionCategory;
+  audioUrl?: string;
 }
 
 export interface PatientSceneSpec {
@@ -48,6 +52,8 @@ export interface PatientDialogueResponse {
   clinicalClue: string;
   cameraPreset: CameraPreset;
   matchedQuestionId?: string;
+  audioUrl?: string;
+  category?: QuestionCategory;
 }
 
 /**
@@ -72,23 +78,44 @@ export function resolveAutonomousPatientReply(
 ): PatientDialogueResponse {
   const norm = normalize(userQuestion);
 
+  let bestMatch: { option: PatientQuestionOption; score: number } | null = null;
+
   for (const option of scene.questions) {
-    if (
-      norm === normalize(option.label) ||
-      option.keywords.some((kw) => norm.includes(normalize(kw)))
-    ) {
+    if (norm === normalize(option.label)) {
       return {
         replyText: option.patientReply,
         clinicalClue: option.clinicalClue,
         cameraPreset: option.cameraPreset,
         matchedQuestionId: option.id,
+        audioUrl: option.audioUrl,
+        category: option.category ?? 'critical',
       };
     }
+
+    const hits = option.keywords.reduce(
+      (acc, kw) => (norm.includes(normalize(kw)) ? acc + 1 : acc),
+      0,
+    );
+    if (hits > 0 && (!bestMatch || hits > bestMatch.score)) {
+      bestMatch = { option, score: hits };
+    }
+  }
+
+  if (bestMatch) {
+    const { option } = bestMatch;
+    return {
+      replyText: option.patientReply,
+      clinicalClue: option.clinicalClue,
+      cameraPreset: option.cameraPreset,
+      matchedQuestionId: option.id,
+      audioUrl: option.audioUrl,
+      category: option.category ?? 'critical',
+    };
   }
 
   return {
     replyText: `Doctor, me siento muy agitado... ${scene.chiefComplaint}. Por favor revíseme pronto, no aguanto mucho tiempo así.`,
-    clinicalClue: `Enfoque la anamnesis en el motivo principal (${scene.focalLabel}) o utilice los botones de exploración clínica.`,
+    clinicalClue: `Enfoque la anamnesis en el motivo principal (${scene.focalLabel}) o utilice las preguntas clínicas prioritarias.`,
     cameraPreset: 'face',
   };
 }

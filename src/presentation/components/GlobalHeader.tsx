@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Activity, BookOpen, Compass, FileText, Menu, ShieldAlert, Sparkles, X } from 'lucide-react';
 
 export type AppRoute =
@@ -24,6 +24,30 @@ export function GlobalHeader({
   reportsCount,
 }: GlobalHeaderProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    let rafId = 0;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const y = window.scrollY || window.pageYOffset || 0;
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        setScrollProgress(Math.min(1, Math.max(0, y / max)));
+        setScrolled(y > 24);
+      });
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [currentRoute]);
 
   const navItems: { id: AppRoute; label: string; accent?: 'red' | 'gold' }[] = [
     { id: 'landing', label: 'Inicio' },
@@ -40,8 +64,17 @@ export function GlobalHeader({
 
   return (
     <>
-      <header className="no-print fixed top-0 left-0 right-0 z-50 border-b border-white/10 bg-[#07170e]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-18 max-w-[1440px] items-center justify-between px-4 sm:px-8">
+      <header
+        className={`no-print fixed top-0 left-0 right-0 z-50 border-b transition-all duration-500 ${
+          scrolled
+            ? 'border-[#c5a059]/30 bg-[#07170e]/95 shadow-[0_10px_34px_rgba(0,0,0,0.55)] backdrop-blur-xl'
+            : 'border-white/10 bg-[#07170e]/75 backdrop-blur-md'
+        }`}
+      >
+        <div
+          className="mx-auto flex max-w-[1440px] items-center justify-between px-4 transition-all duration-500 sm:px-8"
+          style={{ height: scrolled ? '64px' : '74px' }}
+        >
           <button
             type="button"
             onClick={() => handleGo('landing')}
@@ -50,7 +83,7 @@ export function GlobalHeader({
             <img
               src="/assets/images/escudo_upms.png"
               alt="Escudo Universidad Privada María Serrana"
-              className="h-10 w-10 rounded-full border border-[#c5a059]/60 bg-[#0d2e1c] object-contain p-0.5"
+              className="h-12 w-12 shrink-0 object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
             />
             <div>
               <p className="font-editorial text-sm font-bold tracking-[0.18em] text-white">
@@ -126,11 +159,21 @@ export function GlobalHeader({
             </button>
           </div>
         </div>
+        {/* Smooth Editorial Scroll Progress Bar */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] bg-white/5"
+        >
+          <div
+            className="h-full origin-left bg-gradient-to-r from-[#c5a059] via-[#e2c275] to-[#ff2e3b] transition-transform duration-100 ease-out"
+            style={{ transform: `scaleX(${scrollProgress})` }}
+          />
+        </div>
       </header>
 
       {/* Fullscreen Editorial Drawer */}
       {drawerOpen && (
-        <div className="no-print fixed inset-0 z-40 flex flex-col justify-between bg-[#07170e]/98 px-6 pt-24 pb-16 backdrop-blur-xl lg:hidden">
+        <div className="no-print animate-drawer-fade fixed inset-0 z-40 flex flex-col justify-between bg-[#07170e]/98 px-6 pt-24 pb-16 backdrop-blur-xl lg:hidden">
           <div className="space-y-4">
             <button
               type="button"

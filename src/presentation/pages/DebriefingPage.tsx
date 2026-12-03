@@ -130,7 +130,7 @@ export function DebriefingPage({
             <img
               src="/assets/images/escudo_upms.png"
               alt="Escudo UPMS"
-              className="h-16 w-16 rounded-full border border-[#c5a059] bg-[#0d2e1c] object-contain p-1"
+              className="h-20 w-20 shrink-0 object-contain drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)] sm:h-24 sm:w-24"
             />
             <div>
               <h2 className="font-heading text-lg font-bold tracking-wide text-white uppercase">

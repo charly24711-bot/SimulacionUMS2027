@@ -1,22 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
-  Loader2,
-  Mic,
-  MicOff,
-  Send,
   ShieldAlert,
   Sparkles,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
-import type { PatientSceneSpec } from '../../domain/dialogue/patientDialogue';
-import {
-  askPatientWithGemini,
-  synthesizeGeminiPatientVoice,
-} from '../../application/geminiDialogueClient';
-import { PatientVideoStage } from './PatientVideoStage';
+import type {
+  PatientQuestionOption,
+  PatientSceneSpec,
+} from '../../domain/dialogue/patientDialogue';
+import { PatientVideoStage, type CameraPreset } from './PatientVideoStage';
 
 interface PatientEncounterModalProps {
   scene: PatientSceneSpec;
@@ -29,6 +24,7 @@ interface EncounterTurn {
   speaker: 'patient' | 'doctor';
   text: string;
   clue?: string;
+  category?: 'critical' | 'secondary' | 'distractor';
 }
 
 export function PatientEncounterModal({
@@ -38,11 +34,10 @@ export function PatientEncounterModal({
 }: PatientEncounterModalProps) {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [thinking, setThinking] = useState(false);
-  const [listening, setListening] = useState(false);
-  const [input, setInput] = useState('');
   const [subtitle, setSubtitle] = useState(scene.initialSpeech);
   const [askedIds, setAskedIds] = useState<string[]>([]);
+  const [distractorIds, setDistractorIds] = useState<string[]>([]);
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
   const [turns, setTurns] = useState<EncounterTurn[]>([
     {
       id: 'intro',
@@ -70,51 +65,81 @@ export function PatientEncounterModal({
     setIsSpeaking(false);
   };
 
-  const playStudioIntroAudio = () => {
-    if (!scene.introAudioUrl || !voiceEnabled) return false;
+  const playAudioFile = (url: string) => {
     stopSpeech();
-    setSubtitle(scene.initialSpeech);
     try {
-      const audio = new Audio(scene.introAudioUrl);
+      const audio = new Audio(url);
       audioRef.current = audio;
       audio.onplay = () => setIsSpeaking(true);
       audio.onended = () => setIsSpeaking(false);
       audio.onerror = () => setIsSpeaking(false);
-      void audio.play().catch(() => {
-        setIsSpeaking(false);
-      });
+      void audio.play().catch(() => setIsSpeaking(false));
       return true;
     } catch {
       return false;
     }
   };
 
-  const speakText = (text: string) => {
+  const playStudioIntroAudio = () => {
+    if (!scene.introAudioUrl || !voiceEnabled) return false;
+    setSubtitle(scene.initialSpeech);
+    return playAudioFile(scene.introAudioUrl);
+  };
+
+  const pickSpanishVoice = (
+    sex: 'M' | 'F',
+  ): { voice?: SpeechSynthesisVoice; matchedGender: boolean } => {
+    const voices = window.speechSynthesis.getVoices();
+    const esVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('es'));
+    if (esVoices.length === 0) return { matchedGender: false };
+
+    const malePattern =
+      /tomas|tomás|alonso|alvaro|álvaro|dario|darío|jorge|pablo|raul|raúl|carlos|emilio|rodrigo|sebastian|sebastián|luis|mateo|ramon|ramón|gonzalo|juan|enrique|mario|male|hombre/i;
+    const femalePattern =
+      /elena|helena|laura|sabina|salome|salomé|paloma|monica|mónica|paulina|lucia|lucía|sofia|sofía|dalia|tania|camila|ximena|catalina|valeria|andrea|maria|maría|female|mujer/i;
+
+    const targetPattern = sex === 'M' ? malePattern : femalePattern;
+    const oppositePattern = sex === 'M' ? femalePattern : malePattern;
+
+    const ranked = esVoices.filter((v) => targetPattern.test(v.name));
+    if (ranked.length > 0) {
+      const preferred =
+        ranked.find(
+          (v) => /natural|online|google/i.test(v.name) && /ar|py|419|mx|cl|uy/i.test(v.lang),
+        ) ||
+        ranked.find((v) => /natural|online|google/i.test(v.name)) ||
+        ranked[0];
+      return { voice: preferred, matchedGender: true };
+    }
+
+    const neutral = esVoices.find((v) => !oppositePattern.test(v.name));
+    return { voice: neutral ?? esVoices[0], matchedGender: false };
+  };
+
+  const speakFallbackText = (text: string) => {
     stopSpeech();
     setSubtitle(text);
-
     if (!voiceEnabled) return;
 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'es-ES';
+        utter.lang = 'es-PY';
         utter.rate = scene.respiratoryRate >= 28 ? 1.04 : 0.98;
-        utter.pitch = scene.sex === 'F' ? 1.12 : 0.92;
-
-        const voices = window.speechSynthesis.getVoices();
-        const spanishVoice = voices.find((v) => v.lang.toLowerCase().startsWith('es'));
-        if (spanishVoice) utter.voice = spanishVoice;
-
+        const { voice, matchedGender } = pickSpanishVoice(scene.sex);
+        if (voice) {
+          utter.voice = voice;
+          utter.lang = voice.lang;
+        }
+        utter.pitch = scene.sex === 'F' ? 1.12 : matchedGender ? 0.92 : 0.72;
         utter.onstart = () => setIsSpeaking(true);
         utter.onend = () => setIsSpeaking(false);
         utter.onerror = () => setIsSpeaking(false);
-
         setIsSpeaking(true);
         window.speechSynthesis.speak(utter);
         return;
       } catch {
-        // Fallback below
+        // Silent timer fallback below
       }
     }
 
@@ -127,125 +152,53 @@ export function PatientEncounterModal({
     if (!scene.videoUrl) {
       const playedStudio = playStudioIntroAudio();
       if (!playedStudio) {
-        speakText(scene.initialSpeech);
+        speakFallbackText(scene.initialSpeech);
       }
     }
     return () => stopSpeech();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene.unitNumber, scene.videoUrl, scene.introAudioUrl]);
 
-  const audioUrlRef = useRef<string | null>(null);
-
-  const playAudioUrl = (url: string, revokeOnEnd = false) => {
-    stopSpeech();
-    try {
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      if (revokeOnEnd) audioUrlRef.current = url;
-      audio.onplay = () => setIsSpeaking(true);
-      audio.onended = () => {
-        setIsSpeaking(false);
-        if (revokeOnEnd && audioUrlRef.current === url) {
-          URL.revokeObjectURL(url);
-          audioUrlRef.current = null;
-        }
-      };
-      audio.onerror = () => setIsSpeaking(false);
-      void audio.play().catch(() => setIsSpeaking(false));
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
-  const speakWithGeminiVoice = async (text: string) => {
-    stopSpeech();
-    setSubtitle(text);
-    if (!voiceEnabled) return;
-
-    const wavUrl = await synthesizeGeminiPatientVoice(
-      text,
-      scene.sex,
-      scene.respiratoryRate >= 26,
-    );
-    if (wavUrl) {
-      playAudioUrl(wavUrl, true);
-      return;
-    }
-    // Only fall back to browser speech if proxy is unreachable
-    speakText(text);
-  };
-
-  const handleAskDoctor = async (questionText: string) => {
-    const clean = questionText.trim();
-    if (!clean || thinking) return;
-
-    setThinking(true);
-    setInput('');
-    setTurns((prev) => [...prev, { id: `d-${Date.now()}`, speaker: 'doctor', text: clean }]);
-
-    try {
-      const res = await askPatientWithGemini(
-        scene,
-        clean,
-        turns.map((t) => ({ speaker: t.speaker, text: t.text })),
-      );
-      if (res.matchedQuestionId && !askedIds.includes(res.matchedQuestionId)) {
-        setAskedIds((prev) => [...prev, res.matchedQuestionId!]);
+  const handleSelectQuestion = (option: PatientQuestionOption) => {
+    const category = option.category ?? 'critical';
+    if (category === 'distractor') {
+      if (!distractorIds.includes(option.id)) {
+        setDistractorIds((prev) => [...prev, option.id]);
       }
+    } else if (!askedIds.includes(option.id)) {
+      setAskedIds((prev) => [...prev, option.id]);
+    }
 
-      setTurns((prev) => [
-        ...prev,
-        {
-          id: `p-${Date.now() + 1}`,
-          speaker: 'patient',
-          text: res.replyText,
-          clue: res.clinicalClue,
-        },
-      ]);
-      setThinking(false);
-      await speakWithGeminiVoice(res.replyText);
-    } finally {
-      setThinking(false);
+    setCameraPreset(option.cameraPreset);
+    setSubtitle(option.patientReply);
+
+    setTurns((prev) => [
+      ...prev,
+      { id: `d-${Date.now()}`, speaker: 'doctor', text: option.label },
+      {
+        id: `p-${Date.now() + 1}`,
+        speaker: 'patient',
+        text: option.patientReply,
+        clue: option.clinicalClue,
+        category,
+      },
+    ]);
+
+    if (!voiceEnabled) return;
+    if (option.audioUrl) {
+      playAudioFile(option.audioUrl);
+    } else {
+      speakFallbackText(option.patientReply);
     }
   };
 
-  const handleVoiceMic = () => {
-    const SpeechRec =
-      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
-        .SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: new () => unknown })
-        .webkitSpeechRecognition;
-
-    if (!SpeechRec) {
-      setInput('¿Dónde siente el dolor principal?');
-      return;
-    }
-
-    try {
-      const recognition = new SpeechRec() as {
-        lang: string;
-        interimResults: boolean;
-        onstart: () => void;
-        onend: () => void;
-        onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-        start: () => void;
-      };
-      recognition.lang = 'es-PY';
-      recognition.interimResults = false;
-      recognition.onstart = () => setListening(true);
-      recognition.onend = () => setListening(false);
-      recognition.onresult = (event) => {
-        const transcript = event.results[0]?.[0]?.transcript;
-        if (transcript) {
-          void handleAskDoctor(transcript);
-        }
-      };
-      recognition.start();
-    } catch {
-      setListening(false);
-    }
-  };
+  const criticalTotal = scene.questions.filter(
+    (q) => (q.category ?? 'critical') === 'critical',
+  ).length;
+  const criticalDone = askedIds.filter((id) => {
+    const q = scene.questions.find((item) => item.id === id);
+    return (q?.category ?? 'critical') === 'critical';
+  }).length;
 
   return (
     <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-md sm:p-5">
@@ -279,14 +232,14 @@ export function PatientEncounterModal({
           </button>
         </header>
 
-        {/* Main Split: Realistic Video Stage + Clinical Anamnesis */}
+        {/* Main Split: Video Stage + Structured Body-Interact Anamnesis */}
         <div className="grid flex-1 overflow-y-auto lg:grid-cols-12">
-          {/* LEFT 7 COLS: PHOTOREALISTIC VIDEO STAGE */}
+          {/* LEFT 7 COLS: VIDEO STAGE */}
           <div className="flex flex-col border-b border-white/10 bg-black lg:col-span-7 lg:border-r lg:border-b-0">
             {/* Patient Live Vitals HUD Strip */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#07170e] px-4 py-2.5 font-mono-tech text-[11px]">
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#ff2e3b] animate-pulse" />
+                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#ff2e3b]" />
                 <strong className="text-white">
                   {scene.patientName} ({scene.age} años · {scene.sex})
                 </strong>
@@ -299,7 +252,11 @@ export function PatientEncounterModal({
               </div>
             </div>
 
-            <PatientVideoStage scene={scene} isSpeakingFallback={isSpeaking} />
+            <PatientVideoStage
+              scene={scene}
+              isSpeakingFallback={isSpeaking}
+              cameraPreset={cameraPreset}
+            />
 
             {/* Live Subtitle & Dialogue Voice Toggle */}
             <div className="flex flex-1 flex-col justify-between border-t border-[#c5a059]/30 bg-[#0d2e1c]/90 px-5 py-4">
@@ -308,7 +265,7 @@ export function PatientEncounterModal({
                   <div className="flex items-center gap-2 font-mono-tech text-[10px] tracking-[0.18em] text-[#e2c275] uppercase">
                     <span
                       className={`h-2 w-2 rounded-full ${
-                        isSpeaking ? 'bg-emerald-400 animate-ping' : 'bg-[#c5a059]'
+                        isSpeaking ? 'animate-ping bg-emerald-400' : 'bg-[#c5a059]'
                       }`}
                     />
                     RELATO DEL PACIENTE AL ESTUDIANTE
@@ -320,7 +277,7 @@ export function PatientEncounterModal({
                         onClick={() => playStudioIntroAudio()}
                         className="inline-flex items-center gap-1 border border-[#c5a059]/60 bg-[#07170e] px-2.5 py-1 font-mono-tech text-[10px] text-[#e2c275] hover:bg-[#c5a059] hover:text-[#07170e]"
                       >
-                        Repetir voz Gemini
+                        Repetir relato
                       </button>
                     )}
                     <button
@@ -351,14 +308,21 @@ export function PatientEncounterModal({
             </div>
           </div>
 
-          {/* RIGHT 5 COLS: DOCTOR-PATIENT ANAMNESIS & INTERACTION */}
+          {/* RIGHT 5 COLS: STRUCTURED CLINICAL ANAMNESIS (BODY INTERACT STYLE) */}
           <div className="flex flex-col justify-between bg-[#07170e] lg:col-span-5">
             <div className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
-              <div className="flex items-center justify-between font-mono-tech text-[10px] tracking-[0.16em] text-[#c5a059] uppercase">
-                <span>ANAMNESIS INTERACTIVA</span>
-                <span>
-                  CLAVES: {askedIds.length}/{scene.questions.length}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px] tracking-[0.16em] text-[#c5a059] uppercase">
+                <span>ANAMNESIS Y EXPLORACIÓN</span>
+                <div className="flex items-center gap-3">
+                  {distractorIds.length > 0 && (
+                    <span className="text-amber-400">
+                      DISTRACTORES: {distractorIds.length}
+                    </span>
+                  )}
+                  <span>
+                    CLAVES: {criticalDone}/{criticalTotal}
+                  </span>
+                </div>
               </div>
 
               {turns.map((turn) => (
@@ -375,7 +339,11 @@ export function PatientEncounterModal({
                   </p>
                   <p>{turn.text}</p>
                   {turn.clue && (
-                    <p className="mt-2 flex items-start gap-1.5 border-t border-white/10 pt-2 font-mono-tech text-[10px] text-[#e2c275]">
+                    <p
+                      className={`mt-2 flex items-start gap-1.5 border-t border-white/10 pt-2 font-mono-tech text-[10px] ${
+                        turn.category === 'distractor' ? 'text-amber-300' : 'text-[#e2c275]'
+                      }`}
+                    >
                       <Sparkles className="mt-0.5 h-3 w-3 shrink-0" />
                       <span>{turn.clue}</span>
                     </p>
@@ -385,21 +353,24 @@ export function PatientEncounterModal({
             </div>
 
             <div className="border-t border-white/12 bg-[#0d2e1c]/65 p-4">
-              <p className="mb-2 font-mono-tech text-[10px] tracking-[0.18em] text-[#a1b2a8] uppercase">
-                PREGUNTAS CLÍNICAS / EXPLORACIÓN:
+              <p className="mb-2.5 font-mono-tech text-[10px] tracking-[0.18em] text-[#a1b2a8] uppercase">
+                SELECCIONE LAS CONDUCTAS / PREGUNTAS PRIORITARIAS:
               </p>
-              <div className="mb-3 flex flex-wrap gap-1.5">
+              <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto pr-1">
                 {scene.questions.map((q) => {
                   const asked = askedIds.includes(q.id);
+                  const isUsedDistractor = distractorIds.includes(q.id);
                   return (
                     <button
                       key={q.id}
                       type="button"
-                      onClick={() => void handleAskDoctor(q.label)}
+                      onClick={() => handleSelectQuestion(q)}
                       className={`border px-2.5 py-1.5 text-left text-[11px] transition-colors ${
-                        asked
-                          ? 'border-emerald-400/50 bg-emerald-950/50 text-emerald-200'
-                          : 'border-white/20 bg-[#07170e] text-white hover:border-[#c5a059] hover:text-[#e2c275]'
+                        isUsedDistractor
+                          ? 'border-amber-400/50 bg-amber-950/40 text-amber-200'
+                          : asked
+                            ? 'border-emerald-400/50 bg-emerald-950/50 text-emerald-200'
+                            : 'border-white/20 bg-[#07170e] text-white hover:border-[#c5a059] hover:text-[#e2c275]'
                       }`}
                     >
                       {q.label}
@@ -407,45 +378,6 @@ export function PatientEncounterModal({
                   );
                 })}
               </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void handleAskDoctor(input);
-                }}
-                className="flex gap-2"
-              >
-                <button
-                  type="button"
-                  onClick={handleVoiceMic}
-                  title="Preguntar por micrófono al paciente"
-                  className={`border px-2.5 ${
-                    listening
-                      ? 'border-[#ff2e3b] bg-[#ff2e3b] text-white'
-                      : 'border-white/20 bg-[#07170e] text-[#e2c275] hover:border-[#c5a059]'
-                  }`}
-                >
-                  {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                </button>
-                <input
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Escriba o hable su pregunta al paciente..."
-                  className="flex-1 border border-white/20 bg-[#07170e] px-3 py-2 text-xs text-white placeholder-[#a1b2a8] focus:border-[#c5a059] focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={thinking}
-                  className="btn-editorial btn-editorial-gold !px-3 !py-2 disabled:opacity-60"
-                >
-                  {thinking ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Send className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              </form>
 
               <button
                 type="button"

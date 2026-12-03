@@ -2,18 +2,42 @@ import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { PatientSceneSpec } from '../../domain/dialogue/patientDialogue';
 
+export type CameraPreset = 'overview' | 'face' | 'chest' | 'focal';
+
 interface PatientVideoStageProps {
   scene: PatientSceneSpec;
   isSpeakingFallback: boolean;
+  cameraPreset?: CameraPreset;
 }
+
+const CAMERA_PRESET_TARGETS: Record<
+  CameraPreset,
+  { scale: number; tx: number; ty: number; label: string }
+> = {
+  overview: { scale: 1.03, tx: 0, ty: 0, label: 'PLANO GENERAL' },
+  face: { scale: 1.18, tx: 0, ty: 5.5, label: 'FOCO FACIAL · CONCIENCIA' },
+  chest: { scale: 1.16, tx: 0, ty: -4.5, label: 'FOCO TORÁCICO · MECÁNICA VENTILATORIA' },
+  focal: { scale: 1.22, tx: -2, ty: -6, label: 'INSPECCIÓN FOCAL · PERFUSIÓN' },
+};
 
 export function PatientVideoStage({
   scene,
   isSpeakingFallback,
+  cameraPreset = 'overview',
 }: PatientVideoStageProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const livingFrameRef = useRef<HTMLImageElement | null>(null);
+  const pulseOverlayRef = useRef<HTMLDivElement | null>(null);
+  const voiceBarsRef = useRef<HTMLDivElement | null>(null);
+
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
+
+  const speakingRef = useRef(isSpeakingFallback);
+  speakingRef.current = isSpeakingFallback;
+
+  const presetRef = useRef(cameraPreset);
+  presetRef.current = cameraPreset;
 
   useEffect(() => {
     const vid = videoRef.current;
@@ -32,6 +56,89 @@ export function PatientVideoStage({
         setPlaying(true);
       });
   }, [scene.videoUrl, scene.unitNumber]);
+
+  // Living clinical motion loop for photorealistic stills (respiration + pulse + handheld drift + voice)
+  useEffect(() => {
+    if (scene.videoUrl || !scene.posterUrl) return;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    let rafId = 0;
+    const start = performance.now();
+
+    const breathPeriod = 60 / Math.max(8, Math.min(45, scene.respiratoryRate));
+    const heartPeriod = 60 / Math.max(40, Math.min(180, scene.heartRate));
+    const tachypneic = scene.respiratoryRate >= 28;
+
+    let curScale = 1.03;
+    let curTx = 0;
+    let curTy = 0;
+
+    const tick = (now: number) => {
+      const t = (now - start) / 1000;
+      const target = CAMERA_PRESET_TARGETS[presetRef.current];
+
+      // Smoothly ease camera preset transitions
+      curScale += (target.scale - curScale) * 0.05;
+      curTx += (target.tx - curTx) * 0.05;
+      curTy += (target.ty - curTy) * 0.05;
+
+      // Physiological inspiration-expiration waveform (faster rise, slower fall)
+      const bPhase = (t % breathPeriod) / breathPeriod;
+      const breath =
+        bPhase < 0.38
+          ? Math.sin((bPhase / 0.38) * (Math.PI / 2))
+          : Math.cos(((bPhase - 0.38) / 0.62) * (Math.PI / 2));
+
+      const breathAmpY = tachypneic ? 1.55 : 0.75;
+      const breathAmpScale = tachypneic ? 0.016 : 0.008;
+
+      // Subtle handheld clinical camera drift
+      const driftX = Math.sin(t * 0.43) * 0.55 + Math.cos(t * 0.71) * 0.25;
+      const driftY = Math.cos(t * 0.37) * 0.45;
+      const driftRot = Math.sin(t * 0.31) * 0.35;
+
+      // Micro-motion when patient is actively speaking
+      const speakBounce = speakingRef.current
+        ? Math.sin(t * 14.5) * 0.22 + Math.sin(t * 9.2) * 0.16
+        : 0;
+      const speakScale = speakingRef.current ? 0.012 : 0;
+
+      if (livingFrameRef.current) {
+        const finalScale = curScale + breath * breathAmpScale + speakScale;
+        const finalX = curTx + driftX;
+        const finalY = curTy - breath * breathAmpY + driftY + speakBounce;
+        livingFrameRef.current.style.transform = `translate3d(${finalX.toFixed(2)}%, ${finalY.toFixed(2)}%, 0) scale(${finalScale.toFixed(4)}) rotate(${driftRot.toFixed(2)}deg)`;
+      }
+
+      // Heartbeat-synced subtle crimson/amber monitor vignette pulse
+      if (pulseOverlayRef.current) {
+        const hPhase = (t % heartPeriod) / heartPeriod;
+        const beat = Math.exp(-Math.pow((hPhase - 0.15) / 0.07, 2));
+        pulseOverlayRef.current.style.opacity = (0.14 + beat * (isCritical ? 0.28 : 0.12)).toFixed(3);
+      }
+
+      // Live voice equalizer bars when patient is speaking
+      if (voiceBarsRef.current && speakingRef.current) {
+        const bars = voiceBarsRef.current.children;
+        for (let i = 0; i < bars.length; i++) {
+          const bar = bars[i] as HTMLElement;
+          const level = 0.25 + 0.75 * Math.abs(Math.sin(t * (9 + i * 2.3) + i * 1.1));
+          bar.style.transform = `scaleY(${level.toFixed(2)})`;
+        }
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [scene.videoUrl, scene.posterUrl, scene.respiratoryRate, scene.heartRate]);
 
   const togglePlay = () => {
     const vid = videoRef.current;
@@ -85,7 +192,7 @@ export function PatientVideoStage({
         {/* Top Badges */}
         <div className="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 border border-[#c5a059]/60 bg-[#07170e]/80 px-2.5 py-1 font-mono-tech text-[10px] tracking-[0.16em] text-[#e2c275] uppercase backdrop-blur-sm">
-            <Sparkles className="h-3 w-3" /> GEMINI OMNI 1.2 FLASH · ESCENA CLÍNICA REALISTA
+            <Sparkles className="h-3 w-3" /> ESCENA CLÍNICA EN VIVO · UPMS
           </span>
           <span
             className={`border px-2.5 py-1 font-mono-tech text-[10px] tracking-wider uppercase backdrop-blur-sm ${
@@ -138,15 +245,24 @@ export function PatientVideoStage({
     );
   }
 
-  // Photorealistic living still (when HD MP4 has not been generated yet)
+  // Photorealistic living clinical stage (breathing + pulse + camera presets + voice reactive bars)
   if (scene.posterUrl) {
     return (
       <div className="relative flex aspect-video w-full flex-col justify-between overflow-hidden bg-black">
         <img
+          ref={livingFrameRef}
           src={scene.posterUrl}
           alt={`Escena clínica realista — ${scene.patientName}`}
-          className={`h-full w-full object-cover transition-transform duration-[4000ms] ease-in-out ${
-            isSpeakingFallback ? 'scale-[1.04]' : 'scale-100'
+          className="h-full w-full object-cover will-change-transform"
+        />
+
+        {/* Heartbeat-synced subtle clinical vignette */}
+        <div
+          ref={pulseOverlayRef}
+          className={`pointer-events-none absolute inset-0 ${
+            isCritical
+              ? 'bg-[radial-gradient(circle_at_center,transparent_45%,rgba(255,46,59,0.38)_100%)]'
+              : 'bg-[radial-gradient(circle_at_center,transparent_50%,rgba(13,46,28,0.5)_100%)]'
           }`}
         />
 
@@ -154,7 +270,7 @@ export function PatientVideoStage({
 
         <div className="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 border border-[#c5a059]/70 bg-[#07170e]/85 px-2.5 py-1 font-mono-tech text-[10px] tracking-[0.16em] text-[#e2c275] uppercase backdrop-blur-sm">
-            <Sparkles className="h-3 w-3" /> ESCENA CLÍNICA FOTORREALISTA · UPMS
+            <Sparkles className="h-3 w-3" /> ESCENA CLÍNICA VIVA · FR {scene.respiratoryRate} RPM
           </span>
           <span
             className={`border px-2.5 py-1 font-mono-tech text-[10px] tracking-wider uppercase backdrop-blur-sm ${
@@ -167,12 +283,26 @@ export function PatientVideoStage({
           </span>
         </div>
 
-        {isSpeakingFallback && (
-          <div className="pointer-events-none absolute right-3 bottom-3 flex items-center gap-1.5 border border-emerald-400/60 bg-[#07170e]/85 px-3 py-1 font-mono-tech text-[10px] tracking-wider text-emerald-300 uppercase backdrop-blur-sm">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
-            Paciente hablando en español...
-          </div>
-        )}
+        {/* Bottom HUD: Camera focus indicator + live voice equalizer */}
+        <div className="pointer-events-none absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2">
+          <span className="border border-white/15 bg-[#07170e]/75 px-2.5 py-1 font-mono-tech text-[10px] tracking-wider text-[#a1b2a8] uppercase backdrop-blur-sm">
+            CÁMARA: <strong className="text-[#e2c275]">{CAMERA_PRESET_TARGETS[cameraPreset].label}</strong>
+          </span>
+
+          {isSpeakingFallback && (
+            <div className="flex items-center gap-2 border border-emerald-400/60 bg-[#07170e]/85 px-3 py-1.5 font-mono-tech text-[10px] tracking-wider text-emerald-300 uppercase backdrop-blur-sm">
+              <div ref={voiceBarsRef} className="flex h-3.5 items-end gap-0.5" aria-hidden="true">
+                {[0, 1, 2, 3, 4].map((barIdx) => (
+                  <span
+                    key={barIdx}
+                    className="h-full w-1 origin-bottom rounded-full bg-emerald-400"
+                  />
+                ))}
+              </div>
+              <span>Paciente hablando...</span>
+            </div>
+          )}
+        </div>
       </div>
     );
   }

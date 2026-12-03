@@ -14,6 +14,12 @@ export async function askPatientWithGemini(
   question: string,
   history: HistoryTurn[],
 ): Promise<PatientDialogueResponse & { usedAi: boolean }> {
+  // Always resolve against the local curated bank first if it has a pre-recorded voice audioUrl
+  const localMatch = resolveAutonomousPatientReply(scene, question);
+  if (localMatch.matchedQuestionId && localMatch.audioUrl) {
+    return { ...localMatch, usedAi: false };
+  }
+
   try {
     const resp = await fetch('/api/patient/chat', {
       method: 'POST',
@@ -27,16 +33,18 @@ export async function askPatientWithGemini(
       matchedQuestionId?: string;
     };
     if (!data.replyText) throw new Error('Empty replyText');
+    const matchedOption = scene.questions.find((q) => q.id === data.matchedQuestionId);
     return {
       replyText: data.replyText,
       clinicalClue: data.clinicalClue || '',
-      cameraPreset: 'face',
+      cameraPreset: matchedOption?.cameraPreset ?? 'face',
       matchedQuestionId: data.matchedQuestionId,
+      audioUrl: matchedOption?.audioUrl,
+      category: matchedOption?.category,
       usedAi: true,
     };
   } catch {
-    const fallback = resolveAutonomousPatientReply(scene, question);
-    return { ...fallback, usedAi: false };
+    return { ...localMatch, usedAi: false };
   }
 }
 
