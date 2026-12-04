@@ -14,12 +14,27 @@ export type QuestionCategory = 'critical' | 'secondary' | 'distractor';
 export interface PatientQuestionOption {
   id: string;
   label: string;
+  /** Optional natural spoken phrasing for the treating physician if different from the button label. */
+  doctorSpeech?: string;
   keywords: string[];
   patientReply: string;
   clinicalClue: string;
   cameraPreset: CameraPreset;
   category?: QuestionCategory;
   audioUrl?: string;
+  /** Optional lip-synced response video clip (e.g. from Google Flow) played when patient answers. */
+  responseVideoUrl?: string;
+  /** Whether responseVideoUrl already carries the patient's spoken voice track (default true). */
+  responseVideoHasAudio?: boolean;
+  doctorAudioUrlMale?: string;
+  doctorAudioUrlFemale?: string;
+}
+
+export function resolveDoctorAudioUrl(
+  option: PatientQuestionOption,
+  studentSex: 'M' | 'F',
+): string | undefined {
+  return studentSex === 'F' ? option.doctorAudioUrlFemale : option.doctorAudioUrlMale;
 }
 
 export interface PatientSceneSpec {

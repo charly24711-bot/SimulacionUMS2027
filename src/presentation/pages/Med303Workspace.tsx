@@ -28,12 +28,16 @@ import {
 import { toUpmsGrade } from '../../domain/debriefing/debriefingEngine';
 import type { AppRoute } from '../components/GlobalHeader';
 import { PatientEncounterModal } from '../components/PatientEncounterModal';
+import type { StudentProfile, StudentSex } from '../../application/storage';
 
 export type Med303Tab = 'teoria' | 'casos' | 'flashcards' | 'evaluacion';
 
 interface Med303WorkspaceProps {
   initialTab?: Med303Tab;
   fsrsDeck: FsrsDeckState;
+  studentProfile: StudentProfile;
+  onChangeStudentSex: (sex: StudentSex) => void;
+  onOpenStudentModal: () => void;
   onUpdateFsrsDeck: (next: FsrsDeckState) => void;
   onEnqueueErrorCard: (cardId: string) => void;
   onNavigate: (route: AppRoute) => void;
@@ -43,6 +47,9 @@ interface Med303WorkspaceProps {
 export function Med303Workspace({
   initialTab = 'teoria',
   fsrsDeck,
+  studentProfile,
+  onChangeStudentSex,
+  onOpenStudentModal,
   onUpdateFsrsDeck,
   onEnqueueErrorCard,
   onNavigate,
@@ -449,6 +456,9 @@ export function Med303Workspace({
       {activeSceneUnit !== null && (
         <PatientEncounterModal
           scene={getPatientSceneForUnit(activeSceneUnit)}
+          studentProfile={studentProfile}
+          onChangeStudentSex={onChangeStudentSex}
+          onOpenStudentModal={onOpenStudentModal}
           onClose={() => setActiveSceneUnit(null)}
           onLaunchSimulator={onLaunchScenario}
         />

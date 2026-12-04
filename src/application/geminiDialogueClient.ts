@@ -52,12 +52,13 @@ export async function synthesizeGeminiPatientVoice(
   text: string,
   sex: 'M' | 'F',
   urgent: boolean,
+  role: 'patient' | 'doctor' = 'patient',
 ): Promise<string | null> {
   try {
     const resp = await fetch('/api/patient/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, sex, urgent }),
+      body: JSON.stringify({ text, sex, urgent, role }),
     });
     if (!resp.ok) return null;
     const blob = await resp.blob();

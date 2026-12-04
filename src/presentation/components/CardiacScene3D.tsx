@@ -269,8 +269,8 @@ export function CardiacScene3D({ scrollProgress = 0 }: CardiacScene3DProps) {
 
       // Sync photorealistic 3D heart image with the exact same 3D perspective & lub-dub pulse
       if (heartLayerRef.current) {
-        // No fake 3D rotation of a flat image: only physiological beat, gentle float and parallax drift
-        const s = 1 + beat * 0.035;
+        // Subtle float & parallax drift; the video already carries the anatomical contraction
+        const s = 1 + beat * 0.008;
         const tx = (currentPtr.x * 8).toFixed(1);
         const ty = (-sp * 24 + Math.sin(elapsed * 0.9) * 5 + currentPtr.y * 6).toFixed(1);
         heartLayerRef.current.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${s.toFixed(4)})`;
@@ -358,6 +358,7 @@ export function CardiacScene3D({ scrollProgress = 0 }: CardiacScene3DProps) {
         <LumaKeyedMedia
           imageSrc="/assets/images/heart_hologram_3d.jpg"
           videoSrc="/assets/videos/heart_loop.mp4"
+          fit="cover"
           className="h-full w-full object-contain drop-shadow-[0_0_28px_rgba(255,46,59,0.4)]"
         />
       </div>

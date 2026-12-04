@@ -3,11 +3,14 @@ import { Volume2 } from 'lucide-react';
 import {
   loadDebriefingHistory,
   loadFsrsDeck,
-  loadStudentName,
+  loadStudentProfile,
   saveDebriefingReport,
   saveFsrsDeck,
-  saveStudentName,
+  saveStudentProfile,
+  type StudentProfile,
+  type StudentSex,
 } from './application/storage';
+import { StudentRegistrationModal } from './presentation/components/StudentRegistrationModal';
 import type { DebriefingReport } from './domain/debriefing/debriefingEngine';
 import { enqueueSimulationErrorCards, type FsrsDeckState } from './domain/study/fsrsEngine';
 import { GlobalHeader, type AppRoute } from './presentation/components/GlobalHeader';
@@ -36,7 +39,9 @@ export function App() {
   const [activeReport, setActiveReport] = useState<DebriefingReport | null>(
     () => loadDebriefingHistory()[0] ?? null,
   );
-  const [studentName, setStudentName] = useState<string>(() => loadStudentName());
+  const [studentProfile, setStudentProfile] = useState<StudentProfile>(() => loadStudentProfile());
+  const [studentModalOpen, setStudentModalOpen] = useState(false);
+  const studentName = studentProfile.name;
   const [guideAutoVoice, setGuideAutoVoice] = useState(true);
   const [isDoctorSpeaking, setIsDoctorSpeaking] = useState(false);
   const doctorAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -151,9 +156,17 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSaveStudentProfile = (next: StudentProfile) => {
+    const saved = saveStudentProfile(next);
+    setStudentProfile(saved);
+  };
+
   const handleChangeStudentName = (name: string) => {
-    setStudentName(name);
-    saveStudentName(name);
+    handleSaveStudentProfile({ ...studentProfile, name });
+  };
+
+  const handleChangeStudentSex = (sex: StudentSex) => {
+    handleSaveStudentProfile({ ...studentProfile, sex, registered: true });
   };
 
   return (
@@ -162,6 +175,8 @@ export function App() {
         currentRoute={route}
         onNavigate={handleNavigate}
         onOpenAssistant={() => setAssistantOpen(true)}
+        studentProfile={studentProfile}
+        onOpenStudentModal={() => setStudentModalOpen(true)}
         priorityCardCount={priorityCardCount}
         reportsCount={reports.length}
       />
@@ -178,6 +193,9 @@ export function App() {
           key={med303Tab}
           initialTab={med303Tab}
           fsrsDeck={fsrsDeck}
+          studentProfile={studentProfile}
+          onChangeStudentSex={handleChangeStudentSex}
+          onOpenStudentModal={() => setStudentModalOpen(true)}
           onUpdateFsrsDeck={updateFsrsDeck}
           onEnqueueErrorCard={(id) => handleEnqueueErrorCards([id])}
           onNavigate={handleNavigate}
@@ -303,6 +321,13 @@ export function App() {
         isDoctorSpeaking={isDoctorSpeaking}
         onSpeakRoute={speakModuleGuide}
         onStopDoctorVoice={stopDoctorVoice}
+      />
+      <StudentRegistrationModal
+        key={studentModalOpen ? `${studentProfile.name}-${studentProfile.sex}` : 'closed'}
+        open={studentModalOpen}
+        profile={studentProfile}
+        onSave={handleSaveStudentProfile}
+        onClose={() => setStudentModalOpen(false)}
       />
     </div>
   );

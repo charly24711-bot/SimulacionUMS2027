@@ -10,6 +10,16 @@ interface PatientVideoStageProps {
   isSpeakingFallback: boolean;
   cameraPreset?: CameraPreset;
   clipPhase?: VideoClipPhase;
+  /** Optional per-question response video clip (with synchronized lip-sync) played once, then returns to idle. */
+  overrideVideoUrl?: string | null;
+  /** When true, the override video itself plays unmuted (if voice is enabled) as the patient's voice. */
+  overrideVideoHasAudio?: boolean;
+  onOverrideVideoEnded?: () => void;
+  onOverrideVideoError?: () => void;
+  /** Forces the <video> track muted whenever dubbed doctor/patient audio or auscultation is active. */
+  forceMuted?: boolean;
+  /** Notifies parent to stop any dubbed dialogue audio if the user explicitly plays/unmutes video audio. */
+  onVideoAudioStart?: () => void;
   onClipPhaseChange?: (phase: VideoClipPhase) => void;
 }
 
@@ -28,6 +38,12 @@ export function PatientVideoStage({
   isSpeakingFallback,
   cameraPreset = 'overview',
   clipPhase = 'intro',
+  overrideVideoUrl = null,
+  overrideVideoHasAudio = true,
+  onOverrideVideoEnded,
+  onOverrideVideoError,
+  forceMuted = false,
+  onVideoAudioStart,
   onClipPhaseChange,
 }: PatientVideoStageProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -45,21 +61,26 @@ export function PatientVideoStage({
   const presetRef = useRef(cameraPreset);
   presetRef.current = cameraPreset;
 
-  const activeVideoSrc =
-    clipPhase === 'reaction' && scene.reactionVideoUrl
+  const isOverrideActive = Boolean(overrideVideoUrl);
+
+  const activeVideoSrc = isOverrideActive
+    ? (overrideVideoUrl ?? undefined)
+    : clipPhase === 'reaction' && scene.reactionVideoUrl
       ? scene.reactionVideoUrl
       : clipPhase === 'idle' && scene.idleVideoUrl
         ? scene.idleVideoUrl
         : scene.videoUrl;
 
-  const isLoopingIdle = clipPhase === 'idle' && Boolean(scene.idleVideoUrl);
+  const isLoopingIdle = !isOverrideActive && clipPhase === 'idle' && Boolean(scene.idleVideoUrl);
 
   useEffect(() => {
     setVideoError(false);
     const vid = videoRef.current;
     if (!vid || !activeVideoSrc) return;
     vid.currentTime = 0;
-    const shouldMute = isLoopingIdle || clipPhase === 'reaction';
+    const shouldMute = isOverrideActive
+      ? forceMuted || !overrideVideoHasAudio
+      : forceMuted || isLoopingIdle || clipPhase === 'reaction';
     vid.muted = shouldMute;
     setMuted(shouldMute);
     vid
@@ -71,7 +92,25 @@ export function PatientVideoStage({
         setMuted(true);
         vid.play().catch(() => setPlaying(false));
       });
-  }, [activeVideoSrc, isLoopingIdle, clipPhase, scene.unitNumber]);
+  }, [
+    activeVideoSrc,
+    isOverrideActive,
+    overrideVideoHasAudio,
+    isLoopingIdle,
+    clipPhase,
+    scene.unitNumber,
+    forceMuted,
+  ]);
+
+  // Immediately silence the <video> audio track whenever dubbed dialogue or auscultation starts
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (forceMuted) {
+      vid.muted = true;
+      setMuted(true);
+    }
+  }, [forceMuted]);
 
   // Living clinical motion loop for photorealistic stills (respiration + pulse + handheld drift + voice)
   useEffect(() => {
@@ -171,6 +210,10 @@ export function PatientVideoStage({
   const replay = () => {
     const vid = videoRef.current;
     if (!vid) return;
+    onVideoAudioStart?.();
+    if (clipPhase !== 'intro') {
+      onClipPhaseChange?.('intro');
+    }
     vid.currentTime = 0;
     vid.muted = false;
     setMuted(false);
@@ -182,6 +225,9 @@ export function PatientVideoStage({
     const vid = videoRef.current;
     if (!vid) return;
     const next = !muted;
+    if (!next) {
+      onVideoAudioStart?.();
+    }
     vid.muted = next;
     setMuted(next);
   };
@@ -200,7 +246,12 @@ export function PatientVideoStage({
           loop={isLoopingIdle}
           playsInline
           onEnded={() => {
-            if (clipPhase === 'intro' && scene.idleVideoUrl) {
+            if (isOverrideActive) {
+              onOverrideVideoEnded?.();
+              if (scene.idleVideoUrl) {
+                onClipPhaseChange?.('idle');
+              }
+            } else if (clipPhase === 'intro' && scene.idleVideoUrl) {
               onClipPhaseChange?.('idle');
             } else if (clipPhase === 'reaction' && scene.idleVideoUrl) {
               onClipPhaseChange?.('idle');
@@ -210,7 +261,13 @@ export function PatientVideoStage({
           }}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
-          onError={() => setVideoError(true)}
+          onError={() => {
+            if (isOverrideActive) {
+              onOverrideVideoError?.();
+            } else {
+              setVideoError(true);
+            }
+          }}
           className="h-full w-full object-cover"
         />
 

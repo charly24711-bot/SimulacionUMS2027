@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Activity, BookOpen, Compass, FileText, Menu, ShieldAlert, Sparkles, X } from 'lucide-react';
+import { Activity, BookOpen, Compass, FileText, Menu, ShieldAlert, Sparkles, UserCheck, X } from 'lucide-react';
+import type { StudentProfile } from '../../application/storage';
 
 export type AppRoute =
   | 'landing'
@@ -15,6 +16,8 @@ interface GlobalHeaderProps {
   currentRoute: AppRoute;
   onNavigate: (route: AppRoute, subTab?: string) => void;
   onOpenAssistant: () => void;
+  studentProfile: StudentProfile;
+  onOpenStudentModal: () => void;
   priorityCardCount: number;
   reportsCount: number;
 }
@@ -23,6 +26,8 @@ export function GlobalHeader({
   currentRoute,
   onNavigate,
   onOpenAssistant,
+  studentProfile,
+  onOpenStudentModal,
   priorityCardCount,
   reportsCount,
 }: GlobalHeaderProps) {
@@ -130,6 +135,16 @@ export function GlobalHeader({
                 </button>
               );
             })}
+
+            <button
+              type="button"
+              onClick={onOpenStudentModal}
+              title="Cambiar perfil del estudiante y voz del médico tratante"
+              className="inline-flex cursor-pointer items-center gap-1.5 border border-[#c5a059]/45 bg-[#0d2e1c] px-2.5 py-1.5 font-mono-tech text-[10px] tracking-wider text-[#e2c275] uppercase transition-colors hover:border-[#e2c275] hover:bg-[#123d25]"
+            >
+              <UserCheck className="h-3.5 w-3.5 shrink-0" />
+              <span>{studentProfile.sex === 'F' ? 'Alumna · F' : 'Alumno · M'}</span>
+            </button>
 
             <button
               type="button"

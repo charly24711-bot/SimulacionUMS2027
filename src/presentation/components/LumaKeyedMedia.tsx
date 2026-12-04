@@ -4,6 +4,8 @@ interface LumaKeyedMediaProps {
   imageSrc: string;
   /** Optional looping video (e.g. exported from Google Flow / Veo). Falls back to imageSrc if missing. */
   videoSrc?: string;
+  /** How to fit the source inside the square luma-keyed canvas ('cover' crops black sidebars of 16:9 renders). */
+  fit?: 'contain' | 'cover';
   className?: string;
 }
 
@@ -12,7 +14,12 @@ interface LumaKeyedMediaProps {
  * transparency (luma key with un-premultiplied color). This avoids relying on
  * mix-blend-mode, which breaks inside transformed/isolated stacking contexts.
  */
-export function LumaKeyedMedia({ imageSrc, videoSrc, className }: LumaKeyedMediaProps) {
+export function LumaKeyedMedia({
+  imageSrc,
+  videoSrc,
+  fit = 'contain',
+  className,
+}: LumaKeyedMediaProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -29,7 +36,8 @@ export function LumaKeyedMedia({ imageSrc, videoSrc, className }: LumaKeyedMedia
 
     const keyFrame = (source: CanvasImageSource, sw: number, sh: number) => {
       ctx.clearRect(0, 0, SIZE, SIZE);
-      const scale = Math.min(SIZE / sw, SIZE / sh);
+      const scale =
+        fit === 'cover' ? Math.max(SIZE / sw, SIZE / sh) : Math.min(SIZE / sw, SIZE / sh);
       const dw = sw * scale;
       const dh = sh * scale;
       ctx.drawImage(source, (SIZE - dw) / 2, (SIZE - dh) / 2, dw, dh);
@@ -106,7 +114,7 @@ export function LumaKeyedMedia({ imageSrc, videoSrc, className }: LumaKeyedMedia
       video.removeAttribute('src');
       video.load();
     };
-  }, [imageSrc, videoSrc]);
+  }, [imageSrc, videoSrc, fit]);
 
   return <canvas ref={canvasRef} className={className} />;
 }

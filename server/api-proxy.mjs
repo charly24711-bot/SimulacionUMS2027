@@ -269,13 +269,23 @@ async function handleTts(body, res) {
     return sendJson(res, 500, { error: 'GEMINI_API_KEY not configured on server' });
   }
 
-  const { text, sex = 'M', urgent = true } = body;
+  const { text, sex = 'M', urgent = true, role = 'patient' } = body;
   if (!text) return sendJson(res, 400, { error: 'Missing text' });
 
-  const voiceName = sex === 'F' ? 'Aoede' : 'Orus';
-  const stylePrefix = urgent
-    ? 'Say urgently, slightly breathless and realistic in natural Latin American Spanish (Paraguay/Rioplatense neutral): '
-    : 'Say calmly and naturally in Latin American Spanish: ';
+  const voiceName =
+    role === 'doctor'
+      ? sex === 'F'
+        ? 'Aoede'
+        : 'Charon'
+      : sex === 'F'
+        ? 'Aoede'
+        : 'Orus';
+  const stylePrefix =
+    role === 'doctor'
+      ? `Say calmly, clearly, and empathetically as a ${sex === 'F' ? 'female' : 'male'} Latin American emergency physician in Spanish (Paraguay/Rioplatense neutral): `
+      : urgent
+        ? 'Say urgently, slightly breathless and realistic in natural Latin American Spanish (Paraguay/Rioplatense neutral): '
+        : 'Say calmly and naturally in Latin American Spanish: ';
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(API_KEY)}`;
   const payload = {
