@@ -13,6 +13,7 @@ import { SALA_ROJA_SCENARIOS } from '../../data/scenarios/salaRojaScenarios';
 import { CardiacScene3D } from '../components/CardiacScene3D';
 import { HeroEcgStrip } from '../components/HeroEcgStrip';
 import { ClinicalAmbientStage } from '../components/ClinicalAmbientStage';
+import { BioWaveMesh3D } from '../components/BioWaveMesh3D';
 import {
   useScrollProgress,
   useScrollReveals,
@@ -423,9 +424,9 @@ export function EditorialLanding({ onNavigate, onLaunchScenario }: EditorialLand
         </div>
       </section>
 
-      {/* SECTION 3: INTERACTIVE CLINICAL MODULES (MODERN CARD-GRID + STAGE) */}
-      <section id="modulos" className="relative overflow-hidden bg-[#06130c] px-4 py-28 sm:px-8">
-        <ClinicalAmbientStage variant="gold" showStreams watermarkText="MED303" />
+      {/* SECTION 3: INTERACTIVE CLINICAL MODULES (MODERN CARD-GRID + 3D BIO-WAVE MESH) */}
+      <section id="modulos" className="relative overflow-hidden bg-[#05100a] px-4 py-28 sm:px-8">
+        <BioWaveMesh3D accentIndex={activeModuleIndex} />
         <div className="relative z-10 mx-auto max-w-6xl">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>

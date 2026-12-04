@@ -260,9 +260,14 @@ export function GlobalHeader({
               SIMULACIÓN ACADÉMICA · NO UTILIZAR PARA DECISIONES CLÍNICAS REALES
             </span>
           </div>
-          <span className="hidden text-[#c5a059] sm:inline">
-            UNIVERSIDAD PRIVADA MARÍA SERRANA • FILIAL CIUDAD DEL ESTE
-          </span>
+          <div className="hidden items-center gap-3 sm:flex">
+            <span className="text-[#c5a059]">
+              UNIVERSIDAD PRIVADA MARÍA SERRANA • FILIAL CIUDAD DEL ESTE
+            </span>
+            <span className="border border-[#c5a059]/45 bg-[#0d2e1c] px-1.5 py-0.5 text-[9px] font-bold text-[#e2c275]">
+              v1.4.0
+            </span>
+          </div>
         </div>
       </div>
     </>

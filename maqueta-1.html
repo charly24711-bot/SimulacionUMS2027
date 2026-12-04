@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maqueta 1</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #141619;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stage {
+      width: 100vw;
+      height: 56.25vw;
+      max-height: 100vh;
+      max-width: 177.7778vh;
+      position: relative;
+      overflow: hidden;
+      background: #cfd5dc;
+    }
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <script type="module">
+    import * as THREE from './node_modules/three/build/three.module.js';
+
+    const DURATION = 8.0;
+    const FPS = 24;
+    const TOTAL_FRAMES = DURATION * FPS; // 192
+
+    const stage = document.getElementById('stage');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    stage.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xd5dae0);
+    scene.fog = new THREE.Fog(0xd5dae0, 32, 78);
+
+    const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 160);
+
+    function resize() {
+      const w = stage.clientWidth || 1280;
+      const h = stage.clientHeight || 720;
+      renderer.setSize(w, h, false);
+      camera.aspect = 16 / 9;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ---- Clay Materials (gray base + selective color accents) ----
+    const clayLight = new THREE.MeshStandardMaterial({ color: 0xd8dce1, roughness: 0.88, metalness: 0.02 });
+    const clayMid = new THREE.MeshStandardMaterial({ color: 0xb7bdc6, roughness: 0.9, metalness: 0.02 });
+    const clayDark = new THREE.MeshStandardMaterial({ color: 0x8d949e, roughness: 0.92, metalness: 0.02 });
+    const clayRoad = new THREE.MeshStandardMaterial({ color: 0x767d87, roughness: 0.95, metalness: 0.0 });
+    const clayFloorIn = new THREE.MeshStandardMaterial({ color: 0xc9ced4, roughness: 0.85, metalness: 0.02 });
+    const clayWallIn = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, roughness: 0.88, metalness: 0.0 });
+    const clayGlass = new THREE.MeshStandardMaterial({
+      color: 0xaec4d4,
+      roughness: 0.22,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+    });
+    const windshieldMat = new THREE.MeshPhysicalMaterial({
+      color: 0xdbe9f4,
+      roughness: 0.1,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.22,
+      depthWrite: false,
+    });
+
+    // Color accents ONLY for important elements
+    const accentAmbWhite = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.72, metalness: 0.05 });
+    const accentRed = new THREE.MeshStandardMaterial({ color: 0xd63636, roughness: 0.65, metalness: 0.05 });
+    const accentCanopyRed = new THREE.MeshStandardMaterial({ color: 0xc43c3c, roughness: 0.78, metalness: 0.04 });
+    const accentBeaconRed = new THREE.MeshStandardMaterial({
+      color: 0xff3b3b,
+      emissive: 0xff2222,
+      emissiveIntensity: 1.6,
+      roughness: 0.3,
+    });
+    const accentBeaconBlue = new THREE.MeshStandardMaterial({
+      color: 0x2f7bff,
+      emissive: 0x1e66ff,
+      emissiveIntensity: 1.6,
+      roughness: 0.3,
+    });
+    const accentTealBed = new THREE.MeshStandardMaterial({ color: 0x2f8f7b, roughness: 0.78, metalness: 0.04 });
+    const accentDoctor = new THREE.MeshStandardMaterial({ color: 0x1d6f63, roughness: 0.82, metalness: 0.02 });
+    const accentPatient1 = new THREE.MeshStandardMaterial({ color: 0xd97a29, roughness: 0.82, metalness: 0.02 });
+    const accentPatient2 = new THREE.MeshStandardMaterial({ color: 0x3b78d8, roughness: 0.82, metalness: 0.02 });
+    const accentPatient3 = new THREE.MeshStandardMaterial({ color: 0x7c5cc4, roughness: 0.82, metalness: 0.02 });
+    const ceilingLightMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xf4f7fb,
+      emissiveIntensity: 0.9,
+      roughness: 0.4,
+    });
+
+    function addBox(parent, w, h, d, x, y, z, mat, cast = true, receive = true) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = cast;
+      mesh.receiveShadow = receive;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    // ---- Lighting (soft studio clay illumination + interior fill) ----
+    const hemi = new THREE.HemisphereLight(0xf6f8fb, 0x8e959f, 1.15);
+    scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xfff8ee, 1.45);
+    sun.position.set(18, 28, 24);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 2;
+    sun.shadow.camera.far = 90;
+    sun.shadow.camera.left = -32;
+    sun.shadow.camera.right = 32;
+    sun.shadow.camera.top = 32;
+    sun.shadow.camera.bottom = -32;
+    sun.shadow.bias = -0.0005;
+    scene.add(sun);
+
+    const corridorLight1 = new THREE.PointLight(0xf7fbff, 1.8, 14, 1.4);
+    corridorLight1.position.set(0, 3.0, 1.5);
+    scene.add(corridorLight1);
+
+    const corridorLight2 = new THREE.PointLight(0xf7fbff, 1.8, 14, 1.4);
+    corridorLight2.position.set(0, 3.0, -4.5);
+    scene.add(corridorLight2);
+
+    const clinicLight = new THREE.PointLight(0xfffaf2, 2.4, 18, 1.2);
+    clinicLight.position.set(0, 3.3, -13.2);
+    scene.add(clinicLight);
+
+    // ---- Ground & Two-Lane Avenue ----
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // Base ground slab
+    addBox(world, 90, 0.4, 80, 0, -0.2, 8, clayLight, false, true);
+
+    // Avenue asphalt (2 lanes: z = 12 to z = 22)
+    addBox(world, 80, 0.06, 10.4, 0, 0.03, 17.0, clayRoad, false, true);
+
+    // Raised median curb separating the 2 lanes (no painted lines)
+    addBox(world, 22, 0.14, 0.65, -20, 0.08, 17.0, clayMid, true, true);
+    addBox(world, 22, 0.14, 0.65, 20, 0.08, 17.0, clayMid, true, true);
+
+    // Sidewalks along both sides of the avenue
+    addBox(world, 80, 0.14, 2.6, 0, 0.07, 23.5, clayLight, false, true);
+    addBox(world, 30, 0.14, 2.2, -25, 0.07, 10.7, clayLight, false, true);
+    addBox(world, 30, 0.14, 2.2, 25, 0.07, 10.7, clayLight, false, true);
+
+    // Emergency arrival apron connecting near lane to hospital canopy
+    addBox(world, 18, 0.07, 6.2, -1.5, 0.035, 9.0, clayRoad, false, true);
+
+    // ---- Varied Clay Buildings along the Avenue (distinct silhouettes) ----
+    // Opposite side of the avenue (z = 26..34)
+    // 1. Stepped tower
+    addBox(world, 7.5, 11.0, 6.5, -20, 5.5, 29, clayMid);
+    addBox(world, 5.2, 3.8, 4.8, -20, 12.9, 29, clayLight);
+    // 2. Wide horizontal modern block with recessed upper floor
+    addBox(world, 11.0, 6.4, 6.0, -9, 3.2, 28.5, clayLight);
+    addBox(world, 9.0, 2.4, 4.6, -9, 7.6, 28.5, clayMid);
+    // 3. Tall slender cylindrical-corner block
+    addBox(world, 6.2, 13.5, 6.2, 3.5, 6.75, 29.2, clayMid);
+    const roofDrum = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 2.0, 20), clayLight);
+    roofDrum.position.set(3.5, 14.5, 29.2);
+    roofDrum.castShadow = true;
+    world.add(roofDrum);
+    // 4. Pitched-roof building
+    addBox(world, 8.2, 6.8, 6.4, 14.0, 3.4, 28.8, clayLight);
+    const roofPrism = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.8, 4), clayDark);
+    roofPrism.position.set(14.0, 8.2, 28.8);
+    roofPrism.rotation.y = Math.PI / 4;
+    roofPrism.castShadow = true;
+    world.add(roofPrism);
+    // 5. Flanking buildings on hospital side (left & right of hospital)
+    addBox(world, 8.0, 9.5, 8.0, -19.5, 4.75, 4.0, clayMid);
+    addBox(world, 6.0, 3.0, 5.5, -19.5, 11.0, 4.0, clayLight);
+    addBox(world, 9.0, 8.2, 7.5, 19.5, 4.1, 4.2, clayLight);
+    addBox(world, 7.2, 4.2, 5.8, 19.5, 10.3, 4.2, clayMid);
+
+    // Simple clay street trees (rounded spheres vs cones for variety)
+    [-26, -15, 15, 25].forEach((tx, idx) => {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.5, 10), clayDark);
+      trunk.position.set(tx, 0.85, 23.2);
+      trunk.castShadow = true;
+      world.add(trunk);
+      const crown =
+        idx % 2 === 0
+          ? new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 14), clayMid)
+          : new THREE.Mesh(new THREE.ConeGeometry(1.0, 2.3, 14), clayMid);
+      crown.position.set(tx, idx % 2 === 0 ? 2.1 : 2.35, 23.2);
+      crown.castShadow = true;
+      world.add(crown);
+    });
+
+    // ---- Cars on the Two-Lane Avenue (distinct shapes) ----
+    function buildCar(variant) {
+      const g = new THREE.Group();
+      const bodyMat = variant === 'suv' ? clayMid : clayDark;
+      if (variant === 'sedan') {
+        addBox(g, 3.8, 0.72, 1.65, 0, 0.52, 0, bodyMat);
+        addBox(g, 1.9, 0.62, 1.48, -0.1, 1.15, 0, clayLight);
+      } else if (variant === 'hatch') {
+        addBox(g, 3.0, 0.7, 1.58, 0, 0.5, 0, bodyMat);
+        addBox(g, 1.85, 0.68, 1.44, -0.35, 1.14, 0, clayLight);
+      } else {
+        // boxy SUV
+        addBox(g, 4.1, 0.82, 1.78, 0, 0.58, 0, bodyMat);
+        addBox(g, 2.55, 0.78, 1.66, -0.35, 1.32, 0, clayLight);
+      }
+      const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 16);
+      [[-1.1, 0.32, 0.82], [1.1, 0.32, 0.82], [-1.1, 0.32, -0.82], [1.1, 0.32, -0.82]].forEach(([wx, wy, wz]) => {
+        const w = new THREE.Mesh(wheelGeo, clayRoad);
+        w.rotation.x = Math.PI / 2;
+        w.position.set(wx, wy, wz);
+        g.add(w);
+      });
+      return g;
+    }
+
+    const car1 = buildCar('sedan');
+    const car3 = buildCar('hatch');
+    const car4 = buildCar('suv');
+    world.add(car1, car3, car4);
+
+    // ---- Ambulance (distinct tall medical box + hollow cab with transparent windshield & gray clay driver) ----
+    const ambulance = new THREE.Group();
+    // Rear tall medical box
+    addBox(ambulance, 3.3, 1.75, 1.98, -0.65, 1.25, 0, accentAmbWhite);
+    // Red stripe around medical box
+    addBox(ambulance, 3.34, 0.26, 2.02, -0.65, 1.12, 0, accentRed);
+
+    // Hollow front cab so the gray clay driver is clearly visible through the transparent windshield
+    // Cab floor & lower side doors (y = 0.42 to 1.06)
+    addBox(ambulance, 1.35, 0.12, 1.88, 1.65, 0.46, 0, clayDark);
+    addBox(ambulance, 1.35, 0.56, 0.12, 1.65, 0.8, 0.89, accentAmbWhite);
+    addBox(ambulance, 1.35, 0.56, 0.12, 1.65, 0.8, -0.89, accentAmbWhite);
+    // Front hood / engine bay (lower than windshield)
+    addBox(ambulance, 0.82, 0.66, 1.88, 2.48, 0.72, 0, accentAmbWhite);
+    addBox(ambulance, 0.16, 0.14, 1.82, 2.86, 0.62, 0, clayDark); // bumper
+    // Cab roof & slender A/B pillars framing the transparent windshield & side windows
+    addBox(ambulance, 1.28, 0.12, 1.88, 1.62, 1.72, 0, accentAmbWhite);
+    // A-pillars (front corners, slightly sloped)
+    [0.86, -0.86].forEach((pz) => {
+      const aPillar = addBox(ambulance, 0.08, 0.72, 0.08, 2.18, 1.38, pz, accentAmbWhite);
+      aPillar.rotation.z = 0.16;
+      // B-pillars (rear cab corners)
+      addBox(ambulance, 0.1, 0.7, 0.08, 1.05, 1.38, pz, accentAmbWhite);
+    });
+    // Transparent sloped windshield
+    const windshield = new THREE.Mesh(new THREE.PlaneGeometry(1.66, 0.68), windshieldMat);
+    windshield.position.set(2.2, 1.38, 0);
+    windshield.rotation.y = Math.PI / 2;
+    windshield.rotation.x = -0.16;
+    ambulance.add(windshield);
+    // Transparent side cab windows
+    [0.9, -0.9].forEach((wz) => {
+      const sideWin = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.6), windshieldMat);
+      sideWin.position.set(1.62, 1.38, wz);
+      if (wz < 0) sideWin.rotation.y = Math.PI;
+      ambulance.add(sideWin);
+    });
+
+    // Dashboard, steering column & steering wheel (driver sits on left side: z = -0.42 facing +X)
+    addBox(ambulance, 0.34, 0.28, 1.66, 2.02, 0.96, 0, clayDark);
+    const steerCol = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.36, 10), clayDark);
+    steerCol.position.set(1.86, 1.08, -0.42);
+    steerCol.rotation.z = Math.PI / 2 + 0.32;
+    ambulance.add(steerCol);
+    const steerWheel = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.024, 10, 20), clayRoad);
+    steerWheel.position.set(1.74, 1.15, -0.42);
+    steerWheel.rotation.y = Math.PI / 2;
+    steerWheel.rotation.x = 0.32;
+    ambulance.add(steerWheel);
+
+    // Gray clay mannequin driver seated at the wheel with both hands gripping the steering wheel
+    const driver = new THREE.Group();
+    driver.position.set(1.36, 0.52, -0.42);
+    // Seat cushion & backrest
+    addBox(driver, 0.42, 0.1, 0.44, 0, 0.18, 0, clayDark);
+    addBox(driver, 0.1, 0.56, 0.44, -0.18, 0.46, 0, clayDark);
+    // Mannequin torso & head (clayMid / clayLight so it contrasts cleanly against the dark interior)
+    const dTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.32, 8, 14), clayMid);
+    dTorso.position.set(0.02, 0.54, 0);
+    dTorso.rotation.z = -0.12;
+    const dHead = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 14), clayLight);
+    dHead.position.set(0.05, 0.92, 0);
+    // Arms reaching forward to both sides of the steering wheel (wheel is at local x=0.38, y=0.63)
+    [-0.14, 0.14].forEach((az) => {
+      const upperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.22, 6, 10), clayMid);
+      upperArm.position.set(0.16, 0.64, az * 1.15);
+      upperArm.rotation.z = Math.PI / 2 - 0.15;
+      const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.18, 6, 10), clayLight);
+      forearm.position.set(0.32, 0.63, az * 0.95);
+      forearm.rotation.z = Math.PI / 2;
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), clayLight);
+      hand.position.set(0.39, 0.63, az * 0.95);
+      driver.add(upperArm, forearm, hand);
+    });
+    driver.add(dTorso, dHead);
+    ambulance.add(driver);
+
+    // Roof emergency lightbar (red & blue)
+    const beaconRed = addBox(ambulance, 0.32, 0.18, 0.65, 1.35, 2.2, 0.42, accentBeaconRed, false, false);
+    const beaconBlue = addBox(ambulance, 0.32, 0.18, 0.65, 1.35, 2.2, -0.42, accentBeaconBlue, false, false);
+    // Wheels
+    const ambWheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.26, 18);
+    [[-1.35, 0.38, 0.98], [1.65, 0.38, 0.98], [-1.35, 0.38, -0.98], [1.65, 0.38, -0.98]].forEach(([wx, wy, wz]) => {
+      const w = new THREE.Mesh(ambWheelGeo, clayRoad);
+      w.rotation.x = Math.PI / 2;
+      w.position.set(wx, wy, wz);
+      ambulance.add(w);
+    });
+    world.add(ambulance);
+
+    // ---- Hospital Exterior + Emergency Canopy + Automatic Doors ----
+    const hospital = new THREE.Group();
+    world.add(hospital);
+
+    // Upper hospital facade & flanking wings (leaving open entrance portal x in [-1.9, 1.9], y in [0, 3.2] at z = 6)
+    addBox(hospital, 24.0, 7.2, 4.0, 0, 7.6, 4.0, clayLight);
+    addBox(hospital, 14.0, 2.6, 3.6, 0, 12.5, 4.0, clayMid);
+    // Left & right ground-level facade walls flanking the emergency doorway
+    addBox(hospital, 10.1, 4.0, 0.5, -6.95, 2.0, 6.0, clayLight);
+    addBox(hospital, 10.1, 4.0, 0.5, 6.95, 2.0, 6.0, clayLight);
+
+    // Emergency entrance canopy (distinct red-accented overhang raised to y=4.25 for clean camera flyover)
+    addBox(hospital, 18.2, 0.42, 5.8, -2.0, 4.25, 8.9, clayLight);
+    addBox(hospital, 18.4, 0.3, 6.0, -2.0, 4.5, 8.9, accentCanopyRed);
+    // Wide canopy pillars far outside the ambulance turning radius (4+ m clearance)
+    [[-10.8, 2.1, 11.6], [6.8, 2.1, 11.6]].forEach(([px, py, pz]) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 4.2, 16), clayMid);
+      col.position.set(px, py, pz);
+      col.castShadow = true;
+      hospital.add(col);
+    });
+
+    // Sliding entrance doors (animate open as camera enters)
+    const doorLeft = addBox(hospital, 1.85, 2.95, 0.1, -0.95, 1.48, 6.0, clayGlass, false, false);
+    const doorRight = addBox(hospital, 1.85, 2.95, 0.1, 0.95, 1.48, 6.0, clayGlass, false, false);
+
+    // ---- Hospital Corridor (z = 6.0 down to z = -8.0) ----
+    const corridor = new THREE.Group();
+    world.add(corridor);
+
+    // Floor & ceiling
+    addBox(corridor, 4.8, 0.12, 14.4, 0, 0.06, -1.0, clayFloorIn, false, true);
+    addBox(corridor, 5.2, 0.2, 14.4, 0, 3.4, -1.0, clayWallIn, false, true);
+    // Left & right corridor walls
+    addBox(corridor, 0.25, 3.4, 14.2, -2.35, 1.7, -1.0, clayWallIn, true, true);
+    addBox(corridor, 0.25, 3.4, 14.2, 2.35, 1.7, -1.0, clayWallIn, true, true);
+    // Handrails along both corridor walls
+    addBox(corridor, 0.08, 0.08, 13.0, -2.16, 1.0, -1.0, clayMid, false, false);
+    addBox(corridor, 0.08, 0.08, 13.0, 2.16, 1.0, -1.0, clayMid, false, false);
+    // Recessed ceiling light strips
+    [3.0, -0.8, -4.6].forEach((lz) => {
+      addBox(corridor, 1.4, 0.05, 0.55, 0, 3.28, lz, ceilingLightMat, false, false);
+    });
+
+    // Parked rolling stretcher along left corridor wall (distinct clinical cue)
+    const stretcher = new THREE.Group();
+    addBox(stretcher, 0.75, 0.16, 1.95, 0, 0.82, 0, accentTealBed);
+    addBox(stretcher, 0.68, 0.08, 1.85, 0, 0.68, 0, clayMid);
+    [[-0.28, 0.34, -0.75], [0.28, 0.34, -0.75], [-0.28, 0.34, 0.75], [0.28, 0.34, 0.75]].forEach(([lx, ly, lz]) => {
+      addBox(stretcher, 0.06, 0.66, 0.06, lx, ly, lz, clayDark);
+    });
+    stretcher.position.set(-1.68, 0, -1.8);
+    corridor.add(stretcher);
+
+    // ---- Consultorio Médico (z = -8.0 down to z = -18.2, x in [-4.8, 4.8]) ----
+    const clinic = new THREE.Group();
+    world.add(clinic);
+
+    // Floor, ceiling, back & side walls
+    addBox(clinic, 9.8, 0.12, 10.6, 0, 0.06, -13.1, clayFloorIn, false, true);
+    addBox(clinic, 10.0, 0.22, 10.8, 0, 3.6, -13.1, clayWallIn, false, true);
+    addBox(clinic, 9.8, 3.6, 0.25, 0, 1.8, -18.2, clayWallIn, true, true);
+    addBox(clinic, 0.25, 3.6, 10.4, -4.8, 1.8, -13.1, clayWallIn, true, true);
+    addBox(clinic, 0.25, 3.6, 10.4, 4.8, 1.8, -13.1, clayWallIn, true, true);
+    // Front partition walls framing open doorway (x in [-1.55, 1.55])
+    addBox(clinic, 3.3, 3.6, 0.25, -3.2, 1.8, -8.0, clayWallIn, true, true);
+    addBox(clinic, 3.3, 3.6, 0.25, 3.2, 1.8, -8.0, clayWallIn, true, true);
+    addBox(clinic, 3.2, 0.65, 0.25, 0, 3.28, -8.0, clayWallIn, true, true);
+    // Ceiling light panels in consultorio
+    addBox(clinic, 2.4, 0.06, 0.9, 0, 3.47, -12.6, ceilingLightMat, false, false);
+    addBox(clinic, 2.0, 0.06, 0.7, 2.2, 3.47, -15.4, ceilingLightMat, false, false);
+
+    // Medical exam table (camilla con respaldo inclinado — acento teal)
+    const examBed = new THREE.Group();
+    examBed.position.set(2.15, 0, -14.2);
+    addBox(examBed, 1.05, 0.16, 2.1, 0, 0.82, 0, accentTealBed);
+    // Inclined backrest pillow
+    const backrest = addBox(examBed, 1.0, 0.14, 0.72, 0, 1.06, -0.78, accentTealBed);
+    backrest.rotation.x = 0.55;
+    addBox(examBed, 0.82, 0.68, 1.45, 0, 0.36, 0, clayMid);
+    clinic.add(examBed);
+
+    // IV Stand next to exam bed (thin pole + base)
+    const ivPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.85, 10), clayDark);
+    ivPole.position.set(3.05, 0.95, -14.9);
+    clinic.add(ivPole);
+    const ivBase = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.06, 12), clayDark);
+    ivBase.position.set(3.05, 0.08, -14.9);
+    clinic.add(ivBase);
+
+    // Medical cabinet along back wall
+    addBox(clinic, 2.6, 0.95, 0.62, 0.2, 0.54, -17.7, clayMid);
+    addBox(clinic, 2.6, 0.75, 0.42, 0.2, 2.1, -17.8, clayLight);
+
+    // Doctor's desk + angled monitor screen on left-center
+    addBox(clinic, 1.85, 0.08, 0.95, -2.0, 0.78, -14.6, clayLight);
+    addBox(clinic, 0.12, 0.72, 0.85, -2.8, 0.42, -14.6, clayMid);
+    addBox(clinic, 0.12, 0.72, 0.85, -1.2, 0.42, -14.6, clayMid);
+    // Monitor on desk
+    addBox(clinic, 0.64, 0.42, 0.05, -2.1, 1.15, -14.85, clayDark);
+    addBox(clinic, 0.08, 0.2, 0.08, -2.1, 0.88, -14.85, clayDark);
+
+    // ---- Stylized Clay Characters (distinct postures & colors) ----
+    function buildPerson(mat, posture) {
+      const p = new THREE.Group();
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 14), mat);
+      if (posture === 'standing') {
+        // Doctor standing in coat silhouette (cone-like lower coat + torso)
+        const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.98, 16), mat);
+        coat.position.y = 0.78;
+        coat.castShadow = true;
+        const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.36, 8, 14), mat);
+        torso.position.y = 1.22;
+        torso.castShadow = true;
+        head.position.y = 1.68;
+        head.castShadow = true;
+        p.add(coat, torso, head);
+      } else if (posture === 'reclined') {
+        // Patient 1 semi-reclined on exam table
+        const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.42, 8, 14), mat);
+        torso.position.set(0, 1.24, -0.45);
+        torso.rotation.x = 0.55;
+        torso.castShadow = true;
+        const legs = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.68, 8, 14), mat);
+        legs.position.set(0, 1.0, 0.28);
+        legs.rotation.x = Math.PI / 2;
+        legs.castShadow = true;
+        head.position.set(0, 1.56, -0.72);
+        head.castShadow = true;
+        p.add(torso, legs, head);
+      } else {
+        // Seated patient (on chair or waiting bench)
+        const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.38, 8, 14), mat);
+        torso.position.set(0, 0.96, 0);
+        torso.castShadow = true;
+        const thighs = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.46), mat);
+        thighs.position.set(0, 0.62, 0.18);
+        thighs.castShadow = true;
+        const shins = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.46, 0.16), mat);
+        shins.position.set(0, 0.34, 0.36);
+        shins.castShadow = true;
+        head.position.set(0, 1.42, 0.02);
+        head.castShadow = true;
+        p.add(torso, thighs, shins, head);
+      }
+      return p;
+    }
+
+    // Doctor standing next to exam bed, facing Patient 1
+    const doctor = buildPerson(accentDoctor, 'standing');
+    doctor.position.set(1.05, 0.06, -14.1);
+    doctor.rotation.y = Math.PI / 2;
+    clinic.add(doctor);
+
+    // Patient 1 (amber) semi-reclined on exam bed
+    const patient1 = buildPerson(accentPatient1, 'reclined');
+    patient1.position.set(2.15, 0.02, -14.2);
+    clinic.add(patient1);
+
+    // Patient 2 (blue) seated on rounded stool facing doctor's desk
+    const chair2 = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.48, 16), clayMid);
+    chair2.position.set(-2.0, 0.3, -13.1);
+    clinic.add(chair2);
+    const patient2 = buildPerson(accentPatient2, 'seated');
+    patient2.position.set(-2.0, 0.02, -13.1);
+    patient2.rotation.y = Math.PI;
+    clinic.add(patient2);
+
+    // Waiting bench along left wall + Patient 3 (violet) seated
+    addBox(clinic, 0.65, 0.46, 2.2, -4.15, 0.29, -11.4, clayMid);
+    const patient3 = buildPerson(accentPatient3, 'seated');
+    patient3.position.set(-4.05, 0.02, -11.4);
+    patient3.rotation.y = Math.PI / 2;
+    clinic.add(patient3);
+
+    // ---- C2-Continuous Camera Curves (from above -> behind -> over roof -> stops in front of windshield at doorway) ----
+    const camPosBezier1 = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(-27.0, 12.6, 19.2), // start high above the 2-lane avenue
+      new THREE.Vector3(-19.5, 6.8, 16.5),  // progressive smooth descent behind ambulance
+      new THREE.Vector3(-11.5, 3.9, 15.0),  // leveling behind ambulance along the lane
+      new THREE.Vector3(-4.2, 3.45, 13.6),  // mid-point: directly over ambulance roof as it starts turning
+    );
+    const camPosBezier2 = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(-4.2, 3.45, 13.6),  // C1 tangent-matched continuation over roof
+      new THREE.Vector3(0.4, 3.0, 12.2),    // passing cleanly over the front hood & windshield
+      new THREE.Vector3(0.85, 2.15, 7.6),   // gliding cleanly toward the open emergency doorway
+      new THREE.Vector3(0.75, 1.72, 5.2),   // stops cleanly in front of the perpendicular ambulance at the doorway
+    );
+    const camPosPath = new THREE.CurvePath();
+    camPosPath.add(camPosBezier1);
+    camPosPath.add(camPosBezier2);
+
+    // Matching smooth CubicBezier look-at path
+    const camLookBezier1 = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(-13.0, 1.4, 14.5),
+      new THREE.Vector3(-9.0, 1.45, 14.4),
+      new THREE.Vector3(-4.5, 1.5, 13.2),
+      new THREE.Vector3(-1.2, 1.5, 10.6),
+    );
+    const camLookBezier2 = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(-1.2, 1.5, 10.6),
+      new THREE.Vector3(-0.3, 1.45, 9.5),
+      new THREE.Vector3(-0.05, 1.42, 8.8),
+      new THREE.Vector3(-0.05, 1.42, 8.4),  // locks smoothly onto front windshield & clay driver
+    );
+    const camLookPath = new THREE.CurvePath();
+    camLookPath.add(camLookBezier1);
+    camLookPath.add(camLookBezier2);
+
+    // Ambulance arrival spline: clean 90° turn ending at x=0, z=9.8 perpendicular to the emergency door (tangent purely -Z)
+    const ambCurve = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(-20.0, 0.06, 14.5),
+      new THREE.Vector3(-5.5, 0.06, 14.5),
+      new THREE.Vector3(0.0, 0.06, 14.2),
+      new THREE.Vector3(0.0, 0.06, 9.8),
+    );
+
+    // C2-continuous quintic smootherstep (zero velocity AND zero acceleration at start & stop)
+    function smootherstep(a, b, x) {
+      const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return t * t * t * (t * (t * 6 - 15) + 10);
+    }
+
+    function updateScene(timeSec) {
+      const t = ((timeSec % DURATION) + DURATION) % DURATION;
+
+      // Arc-length parameterized C2-eased camera motion (constant-feeling flow, zero jerks)
+      const camU = smootherstep(0.0, 7.75, t);
+      camera.position.copy(camPosPath.getPointAt(camU));
+      camera.lookAt(camLookPath.getPointAt(camU));
+
+      // Ambulance glides in with C2 deceleration and stops right under the emergency canopy
+      const ambProgress = smootherstep(0.0, 7.3, t);
+      const ambPos = ambCurve.getPointAt(ambProgress);
+      const ambTan = ambCurve.getTangentAt(Math.min(0.999, ambProgress));
+      ambulance.position.copy(ambPos);
+      ambulance.rotation.y = Math.atan2(-ambTan.z, ambTan.x);
+
+      // Blinking ambulance roof beacons
+      const flash = Math.sin(t * 14.0) > 0;
+      accentBeaconRed.emissiveIntensity = flash ? 2.4 : 0.25;
+      accentBeaconBlue.emissiveIntensity = flash ? 0.25 : 2.4;
+
+      // Traffic cars kept cleanly on the opposite lane (z = 19.6) so the ambulance lane & bay are 100% unobstructed
+      car1.position.set(-28 + t * 5.6, 0.06, 19.6);
+      car1.rotation.y = 0;
+      car3.position.set(-8 + t * 5.4, 0.06, 19.6);
+      car3.rotation.y = 0;
+      car4.position.set(12 + t * 5.2, 0.06, 19.6);
+      car4.rotation.y = 0;
+
+      // Automatic emergency doors open early & smoothly as camera/ambulance approach
+      const doorOpen = smootherstep(3.6, 5.6, t);
+      doorLeft.position.x = -0.95 - doorOpen * 1.45;
+      doorRight.position.x = 0.95 + doorOpen * 1.45;
+
+      // Subtle breathing / idle motion on doctor & patients
+      doctor.rotation.z = Math.sin(t * 2.2) * 0.025;
+      patient2.rotation.x = Math.sin(t * 1.8) * 0.02;
+    }
+
+    // Deterministic hooks for browser verification & 1280x720 24fps MP4 export
+    window.MAQUETA_META = { duration: DURATION, fps: FPS, totalFrames: TOTAL_FRAMES };
+    window.renderAtTime = (sec) => {
+      updateScene(sec);
+      renderer.render(scene, camera);
+    };
+    window.renderFrame = (frameIndex) => {
+      const sec = Math.min(DURATION - 1 / FPS, Math.max(0, frameIndex / FPS));
+      window.renderAtTime(sec);
+    };
+
+    // Normal interactive playback loop locked to 24 fps
+    let startMs = null;
+    let manualMode = false;
+    window.setManualMode = (v) => { manualMode = Boolean(v); };
+
+    function loop(now) {
+      requestAnimationFrame(loop);
+      if (manualMode) return;
+      if (startMs === null) startMs = now;
+      const elapsed = ((now - startMs) / 1000) % DURATION;
+      const quantized = Math.floor(elapsed * FPS) / FPS;
+      window.renderAtTime(quantized);
+    }
+    window.renderAtTime(0);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

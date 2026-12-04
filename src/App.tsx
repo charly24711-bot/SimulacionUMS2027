@@ -19,6 +19,7 @@ import { DebriefingPage } from './presentation/pages/DebriefingPage';
 import { TriageGuardiaPage } from './presentation/pages/TriageGuardiaPage';
 import { TeacherDashboardPage } from './presentation/pages/TeacherDashboardPage';
 import { ClinicalForumPage } from './presentation/pages/ClinicalForumPage';
+import { DoctorGuideAvatar } from './presentation/components/DoctorGuideAvatar';
 import {
   fetchBackendSessions,
   syncSessionToBackend,
@@ -91,6 +92,13 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const onStopGuide = () => stopDoctorVoice();
+    window.addEventListener('upms:stop-doctor-guide', onStopGuide);
+    return () => window.removeEventListener('upms:stop-doctor-guide', onStopGuide);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (!guideAutoVoice) return;
     // Play module audio briefing automatically when navigating between modules
     if (route !== 'landing') {
@@ -125,6 +133,7 @@ export function App() {
   };
 
   const handleLaunchScenario = (mode: 'sala-roja' | 'march', scenarioId: string) => {
+    stopDoctorVoice();
     setSelectedScenarioId(scenarioId);
     setRoute(mode);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -258,7 +267,7 @@ export function App() {
             }
           }}
           aria-label="Abrir Guía Clínica 3D UPMS"
-          className="animate-doctor-float group relative flex h-20 w-20 cursor-pointer items-center justify-center rounded-full border-2 border-[#e2c275]/90 bg-[#07170e] p-0 shadow-[0_14px_36px_rgba(0,0,0,0.72),0_0_28px_rgba(197,160,89,0.52)] transition-transform duration-300 hover:scale-110 sm:h-24 sm:w-24"
+          className="animate-doctor-float group relative flex h-24 w-24 cursor-pointer items-center justify-center rounded-full border-2 border-[#e2c275]/90 bg-[#07170e] p-0 shadow-[0_14px_36px_rgba(0,0,0,0.72),0_0_28px_rgba(197,160,89,0.52)] transition-transform duration-300 hover:scale-110 sm:h-28 sm:w-28"
         >
           <span
             aria-hidden="true"
@@ -268,13 +277,7 @@ export function App() {
                 : 'animate-doctor-halo border-[#e2c275]/75'
             }`}
           />
-          <span className="h-full w-full overflow-hidden rounded-full">
-            <img
-              src="/assets/images/doctor_3d_guide.jpg"
-              alt="Tutor Clínico 3D UPMS"
-              className="animate-doctor-nod h-full w-full object-cover object-top"
-            />
-          </span>
+          <DoctorGuideAvatar isSpeaking={isDoctorSpeaking} />
           {priorityCardCount > 0 && (
             <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ff2e3b] px-1 font-mono-tech text-[10px] font-bold text-white shadow">
               {priorityCardCount}

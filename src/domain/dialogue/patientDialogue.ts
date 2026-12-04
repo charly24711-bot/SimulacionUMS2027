@@ -40,6 +40,8 @@ export interface PatientSceneSpec {
   bpText: string;
   perfusionState: 'normal' | 'pale' | 'cyanotic';
   videoUrl?: string;
+  idleVideoUrl?: string;
+  reactionVideoUrl?: string;
   posterUrl?: string;
   introAudioUrl?: string;
   scenarioMode: 'sala-roja' | 'march';

@@ -20,7 +20,9 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
     bpText: '92/60 mmHg',
     perfusionState: 'pale',
     posterUrl: '/assets/images/u01_paciente_carlos_frame.jpg',
-    videoUrl: '/assets/videos/Patient_speaking_about_chest_pain_05a19faf.mp4',
+    videoUrl: '/assets/videos/parte1.mp4',
+    idleVideoUrl: '/assets/videos/parte2.mp4',
+    reactionVideoUrl: '/assets/videos/parte3.mp4',
     introAudioUrl: '/assets/audio/u01_paciente_carlos.wav',
     scenarioMode: 'march',
     scenarioId: 'march-moto-trauma',
@@ -34,7 +36,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         clinicalClue: 'Triaje START: NO camina → descarta prioridad Verde; evaluar respiración y perfusión.',
         cameraPreset: 'overview',
         category: 'critical',
-        audioUrl: '/assets/audio/u01_q1.mp3',
+        audioUrl: '/assets/audio/u01_q1.wav',
       },
       {
         id: 'u1-d1',
@@ -45,7 +47,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         clinicalClue: 'Distractor en Triaje START: datos administrativos retrasan la atención de un código ROJO.',
         cameraPreset: 'face',
         category: 'distractor',
-        audioUrl: '/assets/audio/u01_d1.mp3',
+        audioUrl: '/assets/audio/u01_d1.wav',
       },
       {
         id: 'u1-q2',
@@ -56,7 +58,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         clinicalClue: 'FR 32 rpm (> 30 rpm en START) → Prioridad ROJA (atención inmediata).',
         cameraPreset: 'chest',
         category: 'critical',
-        audioUrl: '/assets/audio/u01_q2.mp3',
+        audioUrl: '/assets/audio/u01_q2.wav',
       },
       {
         id: 'u1-s1',
@@ -67,7 +69,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         clinicalClue: 'SAMPLE (A/M): sin alergias ni anticoagulantes registrados; útil antes de procedimientos.',
         cameraPreset: 'face',
         category: 'secondary',
-        audioUrl: '/assets/audio/u01_s1.mp3',
+        audioUrl: '/assets/audio/u01_s1.wav',
       },
       {
         id: 'u1-q3',
@@ -78,7 +80,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         clinicalClue: 'Obedece órdenes simples, pero taquipnea > 30 y llenado capilar lento confirman código ROJO.',
         cameraPreset: 'face',
         category: 'critical',
-        audioUrl: '/assets/audio/u01_q3.mp3',
+        audioUrl: '/assets/audio/u01_q3.wav',
       },
       {
         id: 'u1-d2',
@@ -89,7 +91,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         clinicalClue: 'Distractor clínico: irrelevante frente a compromiso respiratorio agudo.',
         cameraPreset: 'face',
         category: 'distractor',
-        audioUrl: '/assets/audio/u01_d2.mp3',
+        audioUrl: '/assets/audio/u01_d2.wav',
       },
       {
         id: 'u1-q4',
@@ -100,7 +102,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         clinicalClue: 'Piel pálida y fría, llenado capilar > 2 s → activar Cadena de Socorro y traslado inmediato.',
         cameraPreset: 'focal',
         category: 'critical',
-        audioUrl: '/assets/audio/u01_q4.mp3',
+        audioUrl: '/assets/audio/u01_q4.wav',
       },
       {
         id: 'u1-q5',
@@ -111,7 +113,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         clinicalClue: 'Sospecha de trauma asociado: mantener control cervical mientras se trata la hipoxia.',
         cameraPreset: 'face',
         category: 'critical',
-        audioUrl: '/assets/audio/u01_q5.mp3',
+        audioUrl: '/assets/audio/u01_q5.wav',
       },
       {
         id: 'u1-s2',
@@ -122,7 +124,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         clinicalClue: 'SAMPLE (L): última ingesta hace 4 h; dato complementario para eventual vía aérea.',
         cameraPreset: 'overview',
         category: 'secondary',
-        audioUrl: '/assets/audio/u01_s2.mp3',
+        audioUrl: '/assets/audio/u01_s2.wav',
       },
       {
         id: 'u1-d3',
@@ -133,7 +135,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         clinicalClue: 'Distractor: en prioridad ROJA primero se estabiliza ABCDE / MARCH.',
         cameraPreset: 'chest',
         category: 'distractor',
-        audioUrl: '/assets/audio/u01_d3.mp3',
+        audioUrl: '/assets/audio/u01_d3.wav',
       },
     ],
   },

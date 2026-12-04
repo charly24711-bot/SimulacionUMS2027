@@ -66,7 +66,7 @@ export function DebriefingPage({
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-4 pt-28 pb-24 sm:px-8">
+    <main className="mx-auto max-w-[1600px] px-4 pt-24 pb-20 sm:px-8">
       {/* Toolbar (hidden on print) */}
       <div className="no-print mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-5">
         <div>
@@ -111,31 +111,69 @@ export function DebriefingPage({
         </div>
       </div>
 
-      {/* History Switcher (hidden on print) */}
-      {reports.length > 1 && (
-        <div className="no-print mb-6 flex flex-wrap gap-2">
-          {reports.slice(0, 6).map((r) => (
-            <button
-              key={r.actaCode}
-              type="button"
-              onClick={() => {
-                onSelectReport(r);
-                setPushed(false);
-              }}
-              className={`border px-3 py-1.5 font-mono-tech text-[11px] ${
-                r.actaCode === report.actaCode
-                  ? 'border-[#c5a059] bg-[#c5a059]/20 text-[#e2c275]'
-                  : 'border-white/15 bg-[#0d2e1c]/40 text-[#a1b2a8]'
-              }`}
-            >
-              {r.actaCode} · {r.overallScore}%
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left 3 Cols: History & Quick Metrics Sidebar (hidden on print) */}
+        <aside className="no-print space-y-4 lg:col-span-3">
+          <div className="upms-vip-card p-5">
+            <p className="font-mono-tech text-[10px] tracking-[0.18em] text-[#c5a059] uppercase">
+              RESUMEN DE EJECUCIÓN
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2 text-center font-mono-tech">
+              <div className="border border-white/10 bg-[#07170e] p-2.5">
+                <p className="text-[10px] text-[#a1b2a8]">LOGRADAS</p>
+                <p className="mt-1 text-xl font-bold text-emerald-300">
+                  {report.criticalActionsAchieved.length}
+                </p>
+              </div>
+              <div className="border border-white/10 bg-[#07170e] p-2.5">
+                <p className="text-[10px] text-[#a1b2a8]">OMITIDAS</p>
+                <p className="mt-1 text-xl font-bold text-[#ff5a64]">
+                  {report.criticalActionsMissed.length}
+                </p>
+              </div>
+            </div>
+            <p className="mt-3 font-mono-tech text-[10px] text-[#a1b2a8]">
+              EVENTOS REGISTRADOS: <strong className="text-white">{report.timeline.length}</strong>
+            </p>
+          </div>
 
-      {/* PRINTABLE OFFICIAL UPMS ACTA */}
-      <article className="print-acta upms-vip-card p-6 sm:p-10">
+          <div className="upms-vip-card p-5">
+            <p className="mb-3 font-mono-tech text-[10px] tracking-[0.18em] text-[#e2c275] uppercase">
+              HISTORIAL DE ACTAS ({reports.length})
+            </p>
+            <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+              {reports.map((r) => {
+                const active = r.actaCode === report.actaCode;
+                return (
+                  <button
+                    key={r.actaCode}
+                    type="button"
+                    onClick={() => {
+                      onSelectReport(r);
+                      setPushed(false);
+                    }}
+                    className={`w-full cursor-pointer border p-2.5 text-left transition-colors ${
+                      active
+                        ? 'border-[#e2c275] bg-[#c5a059]/20 text-white'
+                        : 'border-white/12 bg-[#07170e]/80 text-[#a1b2a8] hover:border-[#c5a059]/45 hover:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-mono-tech text-[10px]">
+                      <span className="text-[#e2c275]">{r.actaCode}</span>
+                      <span className={r.passed ? 'text-emerald-300' : 'text-[#ff5a64]'}>
+                        {r.overallScore}%
+                      </span>
+                    </div>
+                    <p className="mt-1 truncate text-xs font-semibold">{r.scenarioTitle}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
+
+        {/* Right 9 Cols: PRINTABLE OFFICIAL UPMS ACTA */}
+        <article className="print-acta upms-vip-card p-6 sm:p-10 lg:col-span-9">
         {/* Institutional Header */}
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#c5a059]/40 pb-6">
           <div className="flex items-center gap-4">
@@ -332,7 +370,8 @@ export function DebriefingPage({
             <span>ESCALA OFICIAL UPMS 1–5 · MÍN. 60%</span>
           </div>
         </footer>
-      </article>
+        </article>
+      </div>
     </main>
   );
 }

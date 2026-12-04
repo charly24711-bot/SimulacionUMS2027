@@ -3,11 +3,14 @@ import { Pause, Play, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react
 import type { PatientSceneSpec } from '../../domain/dialogue/patientDialogue';
 
 export type CameraPreset = 'overview' | 'face' | 'chest' | 'focal';
+export type VideoClipPhase = 'intro' | 'idle' | 'reaction';
 
 interface PatientVideoStageProps {
   scene: PatientSceneSpec;
   isSpeakingFallback: boolean;
   cameraPreset?: CameraPreset;
+  clipPhase?: VideoClipPhase;
+  onClipPhaseChange?: (phase: VideoClipPhase) => void;
 }
 
 const CAMERA_PRESET_TARGETS: Record<
@@ -24,6 +27,8 @@ export function PatientVideoStage({
   scene,
   isSpeakingFallback,
   cameraPreset = 'overview',
+  clipPhase = 'intro',
+  onClipPhaseChange,
 }: PatientVideoStageProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const livingFrameRef = useRef<HTMLImageElement | null>(null);
@@ -32,6 +37,7 @@ export function PatientVideoStage({
 
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
+  const [videoError, setVideoError] = useState(false);
 
   const speakingRef = useRef(isSpeakingFallback);
   speakingRef.current = isSpeakingFallback;
@@ -39,12 +45,23 @@ export function PatientVideoStage({
   const presetRef = useRef(cameraPreset);
   presetRef.current = cameraPreset;
 
+  const activeVideoSrc =
+    clipPhase === 'reaction' && scene.reactionVideoUrl
+      ? scene.reactionVideoUrl
+      : clipPhase === 'idle' && scene.idleVideoUrl
+        ? scene.idleVideoUrl
+        : scene.videoUrl;
+
+  const isLoopingIdle = clipPhase === 'idle' && Boolean(scene.idleVideoUrl);
+
   useEffect(() => {
+    setVideoError(false);
     const vid = videoRef.current;
-    if (!vid || !scene.videoUrl) return;
+    if (!vid || !activeVideoSrc) return;
     vid.currentTime = 0;
-    vid.muted = false;
-    setMuted(false);
+    const shouldMute = isLoopingIdle || clipPhase === 'reaction';
+    vid.muted = shouldMute;
+    setMuted(shouldMute);
     vid
       .play()
       .then(() => setPlaying(true))
@@ -52,10 +69,9 @@ export function PatientVideoStage({
         // Fallback if browser blocks unmuted autoplay
         vid.muted = true;
         setMuted(true);
-        vid.play().catch(() => {});
-        setPlaying(true);
+        vid.play().catch(() => setPlaying(false));
       });
-  }, [scene.videoUrl, scene.unitNumber]);
+  }, [activeVideoSrc, isLoopingIdle, clipPhase, scene.unitNumber]);
 
   // Living clinical motion loop for photorealistic stills (respiration + pulse + handheld drift + voice)
   useEffect(() => {
@@ -173,16 +189,28 @@ export function PatientVideoStage({
   const isCritical =
     scene.spo2 < 90 || scene.heartRate > 125 || scene.respiratoryRate >= 30;
 
-  if (scene.videoUrl) {
+  if (activeVideoSrc && !videoError) {
     return (
-      <div className="relative flex aspect-video w-full flex-col justify-between overflow-hidden bg-black">
+      <div className="relative flex h-full min-h-[320px] w-full flex-col justify-between overflow-hidden bg-black">
         <video
           ref={videoRef}
-          src={scene.videoUrl}
+          src={activeVideoSrc}
+          poster={scene.posterUrl}
+          preload="auto"
+          loop={isLoopingIdle}
           playsInline
-          onEnded={() => setPlaying(false)}
+          onEnded={() => {
+            if (clipPhase === 'intro' && scene.idleVideoUrl) {
+              onClipPhaseChange?.('idle');
+            } else if (clipPhase === 'reaction' && scene.idleVideoUrl) {
+              onClipPhaseChange?.('idle');
+            } else {
+              setPlaying(false);
+            }
+          }}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
+          onError={() => setVideoError(true)}
           className="h-full w-full object-cover"
         />
 
@@ -248,7 +276,7 @@ export function PatientVideoStage({
   // Photorealistic living clinical stage (breathing + pulse + camera presets + voice reactive bars)
   if (scene.posterUrl) {
     return (
-      <div className="relative flex aspect-video w-full flex-col justify-between overflow-hidden bg-black">
+      <div className="relative flex h-full min-h-[320px] w-full flex-col justify-between overflow-hidden bg-black">
         <img
           ref={livingFrameRef}
           src={scene.posterUrl}
@@ -309,7 +337,7 @@ export function PatientVideoStage({
 
   // Sleek fallback stage for units without generated media yet
   return (
-    <div className="clinical-dot-grid relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#0d2e1c] via-[#07170e] to-black p-8 text-center">
+    <div className="clinical-dot-grid relative flex h-full min-h-[320px] w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#0d2e1c] via-[#07170e] to-black p-8 text-center">
       <div
         className={`mb-4 flex h-20 w-20 items-center justify-center rounded-full border-2 ${
           isSpeakingFallback

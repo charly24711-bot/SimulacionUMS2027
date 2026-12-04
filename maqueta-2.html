@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maqueta 2</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #141619;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stage {
+      width: 100vw;
+      height: 56.25vw;
+      max-height: 100vh;
+      max-width: 177.7778vh;
+      position: relative;
+      overflow: hidden;
+      background: #cfd5dc;
+    }
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <script type="module">
+    import * as THREE from './node_modules/three/build/three.module.js';
+
+    const DURATION = 8.0;
+    const FPS = 24;
+    const TOTAL_FRAMES = DURATION * FPS; // 192
+
+    const stage = document.getElementById('stage');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    stage.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xd5dae0);
+    scene.fog = new THREE.Fog(0xd5dae0, 22, 46);
+
+    const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 100);
+
+    function resize() {
+      const w = stage.clientWidth || 1280;
+      const h = stage.clientHeight || 720;
+      renderer.setSize(w, h, false);
+      camera.aspect = 16 / 9;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ---- Clay Materials (gray base + selective color accents for key clinical elements) ----
+    const clayWall = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, roughness: 0.88, metalness: 0.02 });
+    const clayFloor = new THREE.MeshStandardMaterial({ color: 0xc5cbd3, roughness: 0.84, metalness: 0.02 });
+    const clayMid = new THREE.MeshStandardMaterial({ color: 0xb2b9c2, roughness: 0.9, metalness: 0.02 });
+    const clayDark = new THREE.MeshStandardMaterial({ color: 0x868d98, roughness: 0.92, metalness: 0.02 });
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xcfe2f0,
+      roughness: 0.14,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+    });
+    const ceilingLightMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xf7fbff,
+      emissiveIntensity: 0.95,
+      roughness: 0.35,
+    });
+
+    // Selective color accents
+    const accentRed = new THREE.MeshStandardMaterial({ color: 0xc93b3b, roughness: 0.72, metalness: 0.04 });
+    const accentTealBed = new THREE.MeshStandardMaterial({ color: 0x2f8f7b, roughness: 0.76, metalness: 0.04 });
+    const accentDoctor = new THREE.MeshStandardMaterial({ color: 0x1b6e61, roughness: 0.82, metalness: 0.02 });
+    const accentNurse = new THREE.MeshStandardMaterial({ color: 0x3b8f9c, roughness: 0.82, metalness: 0.02 });
+    const accentPatient1 = new THREE.MeshStandardMaterial({ color: 0xd97a29, roughness: 0.82, metalness: 0.02 });
+    const accentPatient2 = new THREE.MeshStandardMaterial({ color: 0x3b78d8, roughness: 0.82, metalness: 0.02 });
+    const accentPatient3 = new THREE.MeshStandardMaterial({ color: 0x7c5cc4, roughness: 0.82, metalness: 0.02 });
+    const accentScreen = new THREE.MeshStandardMaterial({
+      color: 0x34d399,
+      emissive: 0x1e8f68,
+      emissiveIntensity: 0.8,
+      roughness: 0.35,
+    });
+
+    function addBox(parent, w, h, d, x, y, z, mat, cast = true, receive = true) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = cast;
+      m.receiveShadow = receive;
+      parent.add(m);
+      return m;
+    }
+
+    // ---- Soft Clinical Clay Lighting ----
+    const hemi = new THREE.HemisphereLight(0xf8fbff, 0x9ca4af, 1.25);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xfff9f0, 0.95);
+    keyLight.position.set(6, 12, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 45;
+    keyLight.shadow.camera.left = -16;
+    keyLight.shadow.camera.right = 16;
+    keyLight.shadow.camera.top = 16;
+    keyLight.shadow.camera.bottom = -16;
+    scene.add(keyLight);
+
+    [4.5, -1.5, -6.0].forEach((lz) => {
+      const pl = new THREE.PointLight(0xf7fbff, 1.5, 13, 1.4);
+      pl.position.set(0, 3.1, lz);
+      scene.add(pl);
+    });
+
+    const clinicLight1 = new THREE.PointLight(0xfffaf2, 2.2, 16, 1.2);
+    clinicLight1.position.set(1.2, 3.25, -13.2);
+    scene.add(clinicLight1);
+
+    const clinicLight2 = new THREE.PointLight(0xf2f8ff, 1.7, 15, 1.2);
+    clinicLight2.position.set(-2.2, 3.2, -13.6);
+    scene.add(clinicLight2);
+
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // ---- 1. Emergency Entrance Doors (z = 5.0) ----
+    // Flanking entrance walls & red emergency header trim
+    addBox(world, 3.2, 3.5, 0.35, -3.4, 1.75, 5.0, clayWall);
+    addBox(world, 3.2, 3.5, 0.35, 3.4, 1.75, 5.0, clayWall);
+    addBox(world, 4.0, 0.65, 0.38, 0, 3.22, 5.0, clayMid);
+    addBox(world, 4.1, 0.16, 0.42, 0, 2.95, 5.0, accentRed);
+
+    // Automatic sliding glass doors (animate open from 0.0s to 1.8s)
+    const doorL = addBox(world, 1.82, 2.86, 0.08, -0.92, 1.43, 5.0, glassMat, false, false);
+    const doorR = addBox(world, 1.82, 2.86, 0.08, 0.92, 1.43, 5.0, glassMat, false, false);
+    // Horizontal push bars on doors
+    addBox(doorL, 1.65, 0.08, 0.1, 0, -0.25, 0, clayMid, false, false);
+    addBox(doorR, 1.65, 0.08, 0.1, 0, -0.25, 0, clayMid, false, false);
+
+    // ---- 2. Hospital Corridor (z = 8.5 down to z = -8.0, width 4.6 m) ----
+    addBox(world, 5.2, 0.12, 17.0, 0, -0.06, 0.2, clayFloor, false, true);
+    addBox(world, 5.4, 0.2, 17.0, 0, 3.5, 0.2, clayWall, false, true);
+    addBox(world, 0.26, 3.5, 13.2, -2.4, 1.75, -1.5, clayWall);
+    addBox(world, 0.26, 3.5, 13.2, 2.4, 1.75, -1.5, clayWall);
+
+    // Handrails & subtle lower wall bumpers along corridor
+    addBox(world, 0.08, 0.08, 12.4, -2.22, 1.0, -1.5, clayMid, false, false);
+    addBox(world, 0.08, 0.08, 12.4, 2.22, 1.0, -1.5, clayMid, false, false);
+    addBox(world, 0.05, 0.22, 12.4, -2.24, 0.32, -1.5, clayMid, false, false);
+    addBox(world, 0.05, 0.22, 12.4, 2.24, 0.32, -1.5, clayMid, false, false);
+
+    // Recessed corridor ceiling light panels
+    [2.8, -0.6, -4.0, -7.0].forEach((lz) => {
+      addBox(world, 1.5, 0.05, 0.55, 0, 3.38, lz, ceilingLightMat, false, false);
+    });
+
+    // Parked rolling stretcher on left corridor wall (distinct clinical silhouette)
+    const stretcher = new THREE.Group();
+    addBox(stretcher, 0.78, 0.16, 1.95, 0, 0.84, 0, accentTealBed);
+    addBox(stretcher, 0.72, 0.08, 1.85, 0, 0.7, 0, clayMid);
+    [[-0.3, 0.35, -0.75], [0.3, 0.35, -0.75], [-0.3, 0.35, 0.75], [0.3, 0.35, 0.75]].forEach(([lx, ly, lz]) => {
+      addBox(stretcher, 0.06, 0.68, 0.06, lx, ly, lz, clayDark);
+    });
+    stretcher.position.set(-1.72, 0, 0.6);
+    world.add(stretcher);
+
+    // Wall-mounted dispenser / cabinet alcove on right corridor wall (different shape from stretcher)
+    addBox(world, 0.38, 0.85, 1.15, 2.08, 1.35, -3.2, clayMid);
+
+    // ---- 3. Consultorio Médico (z = -8.0 down to z = -18.0, width 9.6 m) ----
+    const clinic = new THREE.Group();
+    world.add(clinic);
+
+    addBox(clinic, 9.8, 0.12, 10.4, 0, -0.06, -13.0, clayFloor, false, true);
+    addBox(clinic, 10.0, 0.22, 10.6, 0, 3.65, -13.0, clayWall, false, true);
+    addBox(clinic, 9.8, 3.65, 0.26, 0, 1.82, -18.0, clayWall);
+    addBox(clinic, 0.26, 3.65, 10.4, -4.8, 1.82, -13.0, clayWall);
+    addBox(clinic, 0.26, 3.65, 10.4, 4.8, 1.82, -13.0, clayWall);
+    // Open doorway partition at z = -8.0 (portal x in [-1.65, 1.65])
+    addBox(clinic, 3.25, 3.65, 0.26, -3.28, 1.82, -8.0, clayWall);
+    addBox(clinic, 3.25, 3.65, 0.26, 3.28, 1.82, -8.0, clayWall);
+    addBox(clinic, 3.4, 0.65, 0.26, 0, 3.32, -8.0, clayWall);
+
+    // Ceiling lights in consultorio
+    addBox(clinic, 2.4, 0.06, 0.85, 0, 3.52, -12.4, ceilingLightMat, false, false);
+    addBox(clinic, 2.0, 0.06, 0.75, 2.0, 3.52, -15.2, ceilingLightMat, false, false);
+
+    // Exam Table / Camilla (right side, teal accent) + overhead round exam lamp
+    const examBed = new THREE.Group();
+    examBed.position.set(2.1, 0, -14.0);
+    addBox(examBed, 1.08, 0.16, 2.15, 0, 0.82, 0, accentTealBed);
+    const backrest = addBox(examBed, 1.02, 0.14, 0.74, 0, 1.06, -0.78, accentTealBed);
+    backrest.rotation.x = 0.55;
+    addBox(examBed, 0.82, 0.68, 1.48, 0, 0.36, 0, clayMid);
+    clinic.add(examBed);
+
+    // Overhead circular surgical/exam lamp suspended over the exam bed
+    const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.0, 12), clayDark);
+    lampStem.position.set(2.1, 3.1, -14.0);
+    const lampHead = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.12, 24), clayMid);
+    lampHead.position.set(2.1, 2.58, -14.0);
+    clinic.add(lampStem, lampHead);
+
+    // IV Stand next to exam bed (distinct thin vertical pole)
+    const ivPole = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.85, 10), clayDark);
+    ivPole.position.set(3.05, 0.94, -14.8);
+    const ivBase = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.06, 14), clayDark);
+    ivBase.position.set(3.05, 0.04, -14.8);
+    clinic.add(ivPole, ivBase);
+
+    // Compact red crash cart / medical trolley near back-right
+    const crashCart = new THREE.Group();
+    crashCart.position.set(3.55, 0, -16.8);
+    addBox(crashCart, 0.82, 0.94, 0.56, 0, 0.49, 0, accentRed);
+    addBox(crashCart, 0.86, 0.06, 0.6, 0, 0.99, 0, clayWall);
+    addBox(crashCart, 0.38, 0.24, 0.28, 0, 1.14, 0, clayDark);
+    clinic.add(crashCart);
+
+    // Back wall medical cabinetry
+    addBox(clinic, 2.7, 0.92, 0.62, -0.1, 0.46, -17.55, clayMid);
+    addBox(clinic, 2.7, 0.72, 0.42, -0.1, 2.1, -17.65, clayWall);
+
+    // Doctor's desk + angled monitor screen on left-center
+    addBox(clinic, 1.9, 0.08, 0.96, -2.05, 0.76, -14.6, clayWall);
+    addBox(clinic, 0.12, 0.72, 0.86, -2.88, 0.38, -14.6, clayMid);
+    addBox(clinic, 0.12, 0.72, 0.86, -1.22, 0.38, -14.6, clayMid);
+    addBox(clinic, 0.66, 0.44, 0.05, -2.1, 1.14, -14.85, clayDark);
+    addBox(clinic, 0.58, 0.36, 0.02, -2.1, 1.14, -14.81, accentScreen, false, false);
+    addBox(clinic, 0.08, 0.2, 0.08, -2.1, 0.86, -14.85, clayDark);
+
+    // ---- Stylized Clay Characters (distinct postures & silhouettes) ----
+    function buildPerson(mat, posture) {
+      const p = new THREE.Group();
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.165, 16, 14), mat);
+      if (posture === 'standing' || posture === 'walking') {
+        const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.29, 0.96, 16), mat);
+        coat.position.y = 0.74;
+        coat.castShadow = true;
+        const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.36, 8, 14), mat);
+        torso.position.y = 1.2;
+        torso.castShadow = true;
+        head.position.y = 1.66;
+        head.castShadow = true;
+        p.add(coat, torso, head);
+      } else if (posture === 'reclined') {
+        const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.42, 8, 14), mat);
+        torso.position.set(0, 1.24, -0.45);
+        torso.rotation.x = 0.55;
+        torso.castShadow = true;
+        const legs = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.68, 8, 14), mat);
+        legs.position.set(0, 1.0, 0.28);
+        legs.rotation.x = Math.PI / 2;
+        legs.castShadow = true;
+        head.position.set(0, 1.56, -0.72);
+        head.castShadow = true;
+        p.add(torso, legs, head);
+      } else {
+        const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.38, 8, 14), mat);
+        torso.position.set(0, 0.96, 0);
+        torso.castShadow = true;
+        const thighs = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.46), mat);
+        thighs.position.set(0, 0.62, 0.18);
+        thighs.castShadow = true;
+        const shins = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.46, 0.16), mat);
+        shins.position.set(0, 0.34, 0.36);
+        shins.castShadow = true;
+        head.position.set(0, 1.42, 0.02);
+        head.castShadow = true;
+        p.add(torso, thighs, shins, head);
+      }
+      return p;
+    }
+
+    // Nurse walking gently along right side of corridor (keeps left/center clear for camera)
+    const nurse = buildPerson(accentNurse, 'walking');
+    nurse.position.set(1.28, 0, -2.5);
+    world.add(nurse);
+
+    // Doctor standing beside exam bed facing Patient 1
+    const doctor = buildPerson(accentDoctor, 'standing');
+    doctor.position.set(0.95, 0, -13.9);
+    doctor.rotation.y = Math.PI / 2;
+    clinic.add(doctor);
+
+    // Patient 1 (amber) semi-reclined on exam bed
+    const patient1 = buildPerson(accentPatient1, 'reclined');
+    patient1.position.set(2.1, 0, -14.0);
+    clinic.add(patient1);
+
+    // Patient 2 (blue) seated on round stool facing doctor's desk
+    const stool2 = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.48, 16), clayMid);
+    stool2.position.set(-2.05, 0.24, -13.0);
+    clinic.add(stool2);
+    const patient2 = buildPerson(accentPatient2, 'seated');
+    patient2.position.set(-2.05, 0, -13.0);
+    patient2.rotation.y = Math.PI;
+    clinic.add(patient2);
+
+    // Waiting bench on left wall + Patient 3 (violet) seated
+    addBox(clinic, 0.65, 0.46, 2.3, -4.15, 0.23, -11.4, clayMid);
+    const patient3 = buildPerson(accentPatient3, 'seated');
+    patient3.position.set(-4.05, 0, -11.4);
+    patient3.rotation.y = Math.PI / 2;
+    clinic.add(patient3);
+
+    // ---- C2-Continuous Camera Curves (single uncut 8s shot: doors -> corridor -> consultorio) ----
+    const camPosBezier1 = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(0.0, 1.66, 7.6),   // 0.0s: just outside the sliding emergency doors
+      new THREE.Vector3(0.0, 1.66, 3.2),   // gliding smoothly through the open doors
+      new THREE.Vector3(0.0, 1.66, -1.2),  // steady straight tracking down the corridor
+      new THREE.Vector3(0.0, 1.66, -5.0),  // mid-point approaching consultorio doorway
+    );
+    const camPosBezier2 = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(0.0, 1.66, -5.0),  // C1 tangent-matched entry into consultorio
+      new THREE.Vector3(0.0, 1.66, -7.8),  // passing cleanly through center of open doorway
+      new THREE.Vector3(-0.65, 1.78, -9.2),// gentle arc left to open up the whole room
+      new THREE.Vector3(-1.1, 1.84, -9.8), // 8.0s: settles framing doctor, exam bed & all 3 patients
+    );
+    const camPosPath = new THREE.CurvePath();
+    camPosPath.add(camPosBezier1);
+    camPosPath.add(camPosBezier2);
+
+    const camLookBezier1 = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(0.0, 1.56, 0.0),
+      new THREE.Vector3(0.0, 1.54, -4.5),
+      new THREE.Vector3(0.0, 1.48, -9.0),
+      new THREE.Vector3(0.1, 1.42, -12.2),
+    );
+    const camLookBezier2 = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(0.1, 1.42, -12.2),
+      new THREE.Vector3(0.2, 1.36, -13.6),
+      new THREE.Vector3(0.32, 1.3, -14.2),
+      new THREE.Vector3(0.35, 1.28, -14.4),
+    );
+    const camLookPath = new THREE.CurvePath();
+    camLookPath.add(camLookBezier1);
+    camLookPath.add(camLookBezier2);
+
+    function smootherstep(a, b, x) {
+      const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return t * t * t * (t * (t * 6 - 15) + 10);
+    }
+
+    function updateScene(timeSec) {
+      const t = ((timeSec % DURATION) + DURATION) % DURATION;
+
+      // C2-eased arc-length camera motion
+      const camU = smootherstep(0.0, 7.8, t);
+      camera.position.copy(camPosPath.getPointAt(camU));
+      camera.lookAt(camLookPath.getPointAt(camU));
+
+      // Sliding entrance doors open smoothly as camera enters (0.1s to 1.9s)
+      const openP = smootherstep(0.1, 1.9, t);
+      doorL.position.x = -0.92 - openP * 1.48;
+      doorR.position.x = 0.92 + openP * 1.48;
+
+      // Nurse walks calmly toward the entrance along the right corridor edge
+      nurse.position.z = -5.5 + t * 1.15;
+      nurse.position.y = Math.abs(Math.sin(t * 5.2)) * 0.04;
+
+      // Subtle idle motion on doctor & patients
+      doctor.rotation.z = Math.sin(t * 2.2) * 0.025;
+      patient2.rotation.x = Math.sin(t * 1.8) * 0.02;
+    }
+
+    window.MAQUETA_META = { duration: DURATION, fps: FPS, totalFrames: TOTAL_FRAMES };
+    window.renderAtTime = (sec) => {
+      updateScene(sec);
+      renderer.render(scene, camera);
+    };
+    window.renderFrame = (frameIndex) => {
+      const sec = Math.min(DURATION - 1 / FPS, Math.max(0, frameIndex / FPS));
+      window.renderAtTime(sec);
+    };
+
+    let startMs = null;
+    let manualMode = false;
+    window.setManualMode = (v) => { manualMode = Boolean(v); };
+
+    function loop(now) {
+      requestAnimationFrame(loop);
+      if (manualMode) return;
+      if (startMs === null) startMs = now;
+      const elapsed = ((now - startMs) / 1000) % DURATION;
+      const quantized = Math.floor(elapsed * FPS) / FPS;
+      window.renderAtTime(quantized);
+    }
+    window.renderAtTime(0);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
