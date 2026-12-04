@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, BookOpen, Compass, FileText, Menu, ShieldAlert, Sparkles, UserCheck, X } from 'lucide-react';
+import { Activity, BookOpen, Compass, FileText, Menu, Play, ShieldAlert, Sparkles, UserCheck, X } from 'lucide-react';
 import type { StudentProfile } from '../../application/storage';
 
 export type AppRoute =
@@ -16,6 +16,7 @@ interface GlobalHeaderProps {
   currentRoute: AppRoute;
   onNavigate: (route: AppRoute, subTab?: string) => void;
   onOpenAssistant: () => void;
+  onReplayIntro: () => void;
   studentProfile: StudentProfile;
   onOpenStudentModal: () => void;
   priorityCardCount: number;
@@ -26,6 +27,7 @@ export function GlobalHeader({
   currentRoute,
   onNavigate,
   onOpenAssistant,
+  onReplayIntro,
   studentProfile,
   onOpenStudentModal,
   priorityCardCount,
@@ -89,24 +91,24 @@ export function GlobalHeader({
           <button
             type="button"
             onClick={() => handleGo('landing')}
-            className="flex items-center gap-3 text-left transition-opacity hover:opacity-90"
+            className="flex shrink-0 items-center gap-2.5 text-left transition-opacity hover:opacity-90"
           >
             <img
               src="/assets/images/escudo_upms.png"
               alt="Escudo Universidad Privada María Serrana"
-              className="h-12 w-12 shrink-0 object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+              className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] xl:h-11 xl:w-11"
             />
-            <div>
-              <p className="font-editorial text-sm font-bold tracking-[0.18em] text-white">
+            <div className="whitespace-nowrap">
+              <p className="font-editorial text-xs font-bold tracking-[0.14em] text-white xl:text-sm xl:tracking-[0.18em]">
                 UPMS <span className="text-[#c5a059]">·</span> SIMULACIÓN CLÍNICA
               </p>
-              <p className="font-mono-tech text-[10px] tracking-[0.16em] text-[#a1b2a8] uppercase">
+              <p className="hidden font-mono-tech text-[9.5px] tracking-[0.14em] text-[#a1b2a8] uppercase xl:block">
                 Carrera de Medicina · Filial Ciudad del Este
               </p>
             </div>
           </button>
 
-          <nav className="hidden items-center gap-6 lg:flex" aria-label="Navegación principal">
+          <nav className="hidden items-center gap-3.5 lg:flex xl:gap-5" aria-label="Navegación principal">
             {navItems.map((item) => {
               const active = currentRoute === item.id;
               return (
@@ -114,7 +116,7 @@ export function GlobalHeader({
                   key={item.id}
                   type="button"
                   onClick={() => handleGo(item.id)}
-                  className={`font-editorial relative cursor-pointer text-[13px] font-bold tracking-[0.18em] transition-colors ${
+                  className={`font-editorial relative cursor-pointer whitespace-nowrap text-[11px] font-bold tracking-[0.12em] transition-colors xl:text-[12.5px] xl:tracking-[0.16em] ${
                     item.accent === 'red'
                       ? active
                         ? 'text-[#ff2e3b]'
@@ -138,9 +140,19 @@ export function GlobalHeader({
 
             <button
               type="button"
+              onClick={onReplayIntro}
+              title="Reproducir apertura institucional con sonido"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap border border-white/20 bg-black/40 px-2 py-1.5 font-mono-tech text-[10px] tracking-wider text-[#a1b2a8] uppercase transition-colors hover:border-[#c5a059] hover:text-[#e2c275]"
+            >
+              <Play className="h-3 w-3 shrink-0" />
+              <span>Intro</span>
+            </button>
+
+            <button
+              type="button"
               onClick={onOpenStudentModal}
               title="Cambiar perfil del estudiante y voz del médico tratante"
-              className="inline-flex cursor-pointer items-center gap-1.5 border border-[#c5a059]/45 bg-[#0d2e1c] px-2.5 py-1.5 font-mono-tech text-[10px] tracking-wider text-[#e2c275] uppercase transition-colors hover:border-[#e2c275] hover:bg-[#123d25]"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border border-[#c5a059]/45 bg-[#0d2e1c] px-2 py-1.5 font-mono-tech text-[10px] tracking-wider text-[#e2c275] uppercase transition-colors hover:border-[#e2c275] hover:bg-[#123d25]"
             >
               <UserCheck className="h-3.5 w-3.5 shrink-0" />
               <span>{studentProfile.sex === 'F' ? 'Alumna · F' : 'Alumno · M'}</span>
@@ -149,7 +161,7 @@ export function GlobalHeader({
             <button
               type="button"
               onClick={onOpenAssistant}
-              className="btn-editorial-gold btn-editorial !py-2 !px-3.5 !text-[11px]"
+              className="btn-editorial-gold btn-editorial shrink-0 whitespace-nowrap !py-1.5 !px-3 !text-[10.5px]"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Tutor IA

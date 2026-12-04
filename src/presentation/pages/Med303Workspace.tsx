@@ -6,6 +6,7 @@ import {
   Box,
   CheckCircle2,
   ClipboardList,
+  Clock,
   Layers,
   RotateCw,
   ShieldAlert,
@@ -148,10 +149,18 @@ export function Med303Workspace({
           {MED303_THEORY_UNITS.map((unit) => (
             <article key={unit.unitNumber} className="upms-vip-card flex flex-col justify-between p-6">
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-tech text-xs font-bold tracking-[0.18em] text-[#e2c275] uppercase">
-                    UNIDAD {String(unit.unitNumber).padStart(2, '0')}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-mono-tech text-xs font-bold tracking-[0.18em] text-[#e2c275] uppercase">
+                      UNIDAD {String(unit.unitNumber).padStart(2, '0')}
+                    </span>
+                    <span
+                      title="Duración orientativa de práctica en cabina (no es tiempo límite)"
+                      className="inline-flex items-center gap-1 border border-white/15 bg-black/35 px-2 py-0.5 font-mono-tech text-[10px] text-[#a1b2a8]"
+                    >
+                      <Clock className="h-3 w-3 text-[#c5a059]" />~{unit.estimatedMinutes} min
+                    </span>
+                  </div>
                   <span className="font-mono-tech text-[10px] text-[#a1b2a8]">
                     {unit.guidelineRef}
                   </span>

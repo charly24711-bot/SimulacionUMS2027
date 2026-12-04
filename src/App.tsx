@@ -11,6 +11,7 @@ import {
   type StudentSex,
 } from './application/storage';
 import { StudentRegistrationModal } from './presentation/components/StudentRegistrationModal';
+import { IntroSplash } from './presentation/components/IntroSplash';
 import type { DebriefingReport } from './domain/debriefing/debriefingEngine';
 import { enqueueSimulationErrorCards, type FsrsDeckState } from './domain/study/fsrsEngine';
 import { GlobalHeader, type AppRoute } from './presentation/components/GlobalHeader';
@@ -41,6 +42,14 @@ export function App() {
   );
   const [studentProfile, setStudentProfile] = useState<StudentProfile>(() => loadStudentProfile());
   const [studentModalOpen, setStudentModalOpen] = useState(false);
+  const [introState, setIntroState] = useState<{ open: boolean; withAudio: boolean }>(() => {
+    try {
+      const seen = sessionStorage.getItem('upms_intro_seen_v1') === '1';
+      return { open: !seen, withAudio: false };
+    } catch {
+      return { open: true, withAudio: false };
+    }
+  });
   const studentName = studentProfile.name;
   const [guideAutoVoice, setGuideAutoVoice] = useState(true);
   const [isDoctorSpeaking, setIsDoctorSpeaking] = useState(false);
@@ -169,12 +178,31 @@ export function App() {
     handleSaveStudentProfile({ ...studentProfile, sex, registered: true });
   };
 
+  const handleFinishIntro = () => {
+    try {
+      sessionStorage.setItem('upms_intro_seen_v1', '1');
+    } catch {
+      // Ignore storage errors
+    }
+    setIntroState({ open: false, withAudio: false });
+  };
+
+  const handleReplayIntro = () => {
+    stopDoctorVoice();
+    setIntroState({ open: true, withAudio: true });
+  };
+
   return (
     <div className="min-h-screen bg-[#07170e] text-white">
+      {introState.open && (
+        <IntroSplash startWithAudio={introState.withAudio} onFinish={handleFinishIntro} />
+      )}
+
       <GlobalHeader
         currentRoute={route}
         onNavigate={handleNavigate}
         onOpenAssistant={() => setAssistantOpen(true)}
+        onReplayIntro={handleReplayIntro}
         studentProfile={studentProfile}
         onOpenStudentModal={() => setStudentModalOpen(true)}
         priorityCardCount={priorityCardCount}

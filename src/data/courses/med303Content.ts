@@ -37,16 +37,21 @@ export interface UnitTheorySummary {
   topics: string[];
   keyPearls: string[];
   guidelineRef: string;
+  estimatedMinutes: number;
   simulatorLink: string;
 }
 
-const KEY_PEARLS_BY_UNIT: Record<number, { pearls: string[]; guideline: string }> = {
+const KEY_PEARLS_BY_UNIT: Record<
+  number,
+  { pearls: string[]; guideline: string; estimatedMinutes: number }
+> = {
   1: {
     pearls: [
       'La Cadena de Socorro articula reconocimiento temprano, activación del SEM, soporte básico y traslado definitivo.',
       'El triaje START clasifica víctimas en Rojo (inmediato), Amarillo (diferible), Verde (leve) y Negro (fallecido/expectante).',
     ],
     guideline: 'MED303 U1 · OMS / START Triage',
+    estimatedMinutes: 12,
   },
   2: {
     pearls: [
@@ -54,6 +59,7 @@ const KEY_PEARLS_BY_UNIT: Record<number, { pearls: string[]; guideline: string }
       'El mecanismo de lesión anticipa lesiones ocultas antes de que caiga la presión arterial.',
     ],
     guideline: 'MED303 U2 · PHTLS 10ª ed.',
+    estimatedMinutes: 10,
   },
   3: {
     pearls: [
@@ -61,6 +67,7 @@ const KEY_PEARLS_BY_UNIT: Record<number, { pearls: string[]; guideline: string }
       'Toda atención debe respetar el consentimiento informado cuando el paciente está lúcido y los derechos de la víctima.',
     ],
     guideline: 'MED303 U3 · Marco Legal Prehospitalario',
+    estimatedMinutes: 10,
   },
   4: {
     pearls: [
@@ -68,6 +75,7 @@ const KEY_PEARLS_BY_UNIT: Record<number, { pearls: string[]; guideline: string }
       'En OVACE grave (tos inefectiva o silencio): compresiones abdominales (Heimlich) en adulto consciente; si pierde conciencia, iniciar RCP.',
     ],
     guideline: 'MED303 U4 · AHA/ARC 2024 · Stop the Bleed',
+    estimatedMinutes: 12,
   },
   5: {
     pearls: [
@@ -75,6 +83,7 @@ const KEY_PEARLS_BY_UNIT: Record<number, { pearls: string[]; guideline: string }
       'Ritmos desfibrilables: Fibrilación Ventricular (FV) y Taquicardia Ventricular sin pulso (TVsp).',
     ],
     guideline: 'MED303 U5 · AHA 2024 / ILCOR 2025 / ERC 2025',
+    estimatedMinutes: 15,
   },
   6: {
     pearls: [
@@ -82,6 +91,7 @@ const KEY_PEARLS_BY_UNIT: Record<number, { pearls: string[]; guideline: string }
       'Índice de Shock (FC / PAS) ≥ 0.9 alerta hipoperfusión oculta; ≥ 1.2 indica shock crítico.',
     ],
     guideline: 'MED303 U6 · ATLS 10ª ed.',
+    estimatedMinutes: 15,
   },
   7: {
     pearls: [
@@ -89,6 +99,7 @@ const KEY_PEARLS_BY_UNIT: Record<number, { pearls: string[]; guideline: string }
       'En fracturas cerradas o abiertas: inmovilizar incluyendo articulación proximal y distal, evaluando pulso distal antes y después.',
     ],
     guideline: 'MED303 U7 · PHTLS / ATLS',
+    estimatedMinutes: 12,
   },
   8: {
     pearls: [
@@ -96,6 +107,7 @@ const KEY_PEARLS_BY_UNIT: Record<number, { pearls: string[]; guideline: string }
       'Sospechar lesión por inhalación ante quemaduras en espacio cerrado, esputo carbonáceo, vibrisas quemadas o estridor.',
     ],
     guideline: 'MED303 U8 · ABA / ATLS Quemaduras',
+    estimatedMinutes: 12,
   },
   9: {
     pearls: [
@@ -103,6 +115,7 @@ const KEY_PEARLS_BY_UNIT: Record<number, { pearls: string[]; guideline: string }
       'En tóxicos corrosivos está contraindicado inducir el vómito o realizar lavado gástrico por riesgo de doble quemadura esofágica.',
     ],
     guideline: 'MED303 U9 · WAO 2024 · Toxicología Clínica',
+    estimatedMinutes: 15,
   },
   10: {
     pearls: [
@@ -110,6 +123,7 @@ const KEY_PEARLS_BY_UNIT: Record<number, { pearls: string[]; guideline: string }
       'En trauma y embarazo > 20 semanas, desplazar el útero hacia la izquierda para evitar compresión de la vena cava inferior.',
     ],
     guideline: 'MED303 U10 · NRP / ATLS Embarazo',
+    estimatedMinutes: 12,
   },
   11: {
     pearls: [
@@ -117,6 +131,7 @@ const KEY_PEARLS_BY_UNIT: Record<number, { pearls: string[]; guideline: string }
       'El traslado se inicia tras controlar amenazas inmediatas a la vida (XABCDE) hacia el centro de complejidad adecuado.',
     ],
     guideline: 'MED303 U11 · PHTLS Transporte',
+    estimatedMinutes: 10,
   },
 };
 
@@ -128,6 +143,7 @@ export const MED303_THEORY_UNITS: UnitTheorySummary[] = med303Syllabus.units.map
   topics: u.topics,
   keyPearls: KEY_PEARLS_BY_UNIT[u.number]?.pearls ?? [],
   guidelineRef: KEY_PEARLS_BY_UNIT[u.number]?.guideline ?? 'Programa Oficial UPMS MED303',
+  estimatedMinutes: KEY_PEARLS_BY_UNIT[u.number]?.estimatedMinutes ?? 12,
   simulatorLink: u.simulatorLink,
 }));
 
