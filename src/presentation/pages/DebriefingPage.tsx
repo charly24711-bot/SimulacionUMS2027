@@ -111,9 +111,9 @@ export function DebriefingPage({
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="kiosk-stack grid gap-6 xl:grid-cols-12">
         {/* Left 3 Cols: History & Quick Metrics Sidebar (hidden on print) */}
-        <aside className="no-print space-y-4 lg:col-span-3">
+        <aside className="kiosk-col-full no-print space-y-4 xl:col-span-3">
           <div className="upms-vip-card p-5">
             <p className="font-mono-tech text-[10px] tracking-[0.18em] text-[#c5a059] uppercase">
               RESUMEN DE EJECUCIÓN
@@ -173,7 +173,7 @@ export function DebriefingPage({
         </aside>
 
         {/* Right 9 Cols: PRINTABLE OFFICIAL UPMS ACTA */}
-        <article className="print-acta upms-vip-card p-6 sm:p-10 lg:col-span-9">
+        <article className="kiosk-col-full print-acta upms-vip-card p-6 sm:p-10 xl:col-span-9">
         {/* Institutional Header */}
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#c5a059]/40 pb-6">
           <div className="flex items-center gap-4">

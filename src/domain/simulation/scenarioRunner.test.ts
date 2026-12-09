@@ -134,4 +134,34 @@ describe('scenarioRunner + debriefingEngine + fsrsEngine', () => {
     expect(reviewed.stabilityDays).toBeGreaterThan(0);
     expect(new Date(reviewed.dueAtIso).getTime()).toBeGreaterThan(now.getTime());
   });
+
+  it('allows complementary interventions when stabilized while blocking failed/ended sessions', () => {
+    const scenarioWithBonus: ClinicalScenario = {
+      ...sampleScenario,
+      interventions: [
+        ...sampleScenario.interventions,
+        {
+          id: 'warm-blanket',
+          label: 'Aplicar manta térmica',
+          category: 'circulation',
+          description: 'Prevención de hipotermia post-estabilización.',
+          isCritical: false,
+          guidelineCitation: 'ATLS 10ª ed.',
+          effects: { hrDelta: -2 },
+        },
+      ],
+    };
+
+    let session = createSimulationSession(scenarioWithBonus);
+    session = applyIntervention(session, 'tourniquet', scenarioWithBonus);
+    session = applyIntervention(session, 'iv-fluids', scenarioWithBonus);
+    expect(session.status).toBe('stabilized');
+
+    const afterBonus = applyIntervention(session, 'warm-blanket', scenarioWithBonus);
+    expect(afterBonus.completedIds).toContain('warm-blanket');
+
+    const endedSession = { ...afterBonus, status: 'ended' as const };
+    const afterEnded = applyIntervention(endedSession, 'sedation-wrong', scenarioWithBonus);
+    expect(afterEnded.timeline).toHaveLength(afterBonus.timeline.length);
+  });
 });

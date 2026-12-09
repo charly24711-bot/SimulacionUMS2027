@@ -35,6 +35,7 @@ export type Med303Tab = 'teoria' | 'casos' | 'flashcards' | 'evaluacion';
 
 interface Med303WorkspaceProps {
   initialTab?: Med303Tab;
+  initialSceneUnit?: number | null;
   fsrsDeck: FsrsDeckState;
   studentProfile: StudentProfile;
   onChangeStudentSex: (sex: StudentSex) => void;
@@ -47,6 +48,7 @@ interface Med303WorkspaceProps {
 
 export function Med303Workspace({
   initialTab = 'teoria',
+  initialSceneUnit = null,
   fsrsDeck,
   studentProfile,
   onChangeStudentSex,
@@ -57,7 +59,7 @@ export function Med303Workspace({
   onLaunchScenario,
 }: Med303WorkspaceProps) {
   const [tab, setTab] = useState<Med303Tab>(initialTab);
-  const [activeSceneUnit, setActiveSceneUnit] = useState<number | null>(null);
+  const [activeSceneUnit, setActiveSceneUnit] = useState<number | null>(initialSceneUnit);
   const [caseAnswers, setCaseAnswers] = useState<Record<string, number>>({});
   const [cardIndex, setCardIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);

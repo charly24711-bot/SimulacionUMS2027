@@ -2,13 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
+  ArrowRight,
   Brain,
   CheckCircle2,
   ClipboardCheck,
   Clock,
   FileSearch,
+  HelpCircle,
+  History,
+  MessageSquare,
   ShieldAlert,
-  Sparkles,
   Stethoscope,
   UserCheck,
   Volume2,
@@ -40,6 +43,14 @@ import type { StudentProfile, StudentSex } from '../../application/storage';
 import { sendLiveTelemetryEvent } from '../../application/backendClient';
 import { PatientVideoStage, type CameraPreset, type VideoClipPhase } from './PatientVideoStage';
 import { GlasgowPupilLight } from './GlasgowPupilLight';
+import { ModuleInteractionGuideModal } from './ModuleInteractionGuideModal';
+import { StethoscopeBodyMap } from './StethoscopeBodyMap';
+import { DiagnosticStudyViewer } from './DiagnosticStudyViewer';
+import { VitalMonitorCanvas } from './VitalMonitorCanvas';
+import {
+  createInitialPhysiology,
+  evaluateAlertLevel,
+} from '../../domain/physiology/physiologyEngine';
 
 interface PatientEncounterModalProps {
   scene: PatientSceneSpec;
@@ -88,7 +99,7 @@ export function PatientEncounterModal({
   const hasSilentIdle = Boolean(scene.idleVideoUrl);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [activeSpeaker, setActiveSpeaker] = useState<'idle' | 'doctor' | 'patient'>('idle');
-  const [speakingTurnId, setSpeakingTurnId] = useState<string | null>(null);
+  const [, setSpeakingTurnId] = useState<string | null>(null);
   const [subtitle, setSubtitle] = useState(
     hasSilentIdle ? `En espera · ${scene.chiefComplaint}` : scene.initialSpeech,
   );
@@ -118,12 +129,16 @@ export function PatientEncounterModal({
   const currentGlasgowTotal = glasgowEye + glasgowVerbal + glasgowMotor;
   const currentGlasgowSeverity = classifyGlasgowSeverity(currentGlasgowTotal);
   const [auscultatingId, setAuscultatingId] = useState<string | null>(null);
+  const [activeStudyId, setActiveStudyId] = useState<string | null>(null);
+  const [showChatHistory, setShowChatHistory] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
   const [clipPhase, setClipPhase] = useState<VideoClipPhase>(hasSilentIdle ? 'idle' : 'intro');
   const [activeResponseVideo, setActiveResponseVideo] = useState<{
     url: string;
     hasAudio: boolean;
     turnId: string;
+    label?: string;
     fallbackAudioUrl?: string;
     fallbackText: string;
     token: number;
@@ -688,6 +703,17 @@ export function PatientEncounterModal({
           : 'chest',
     );
     setAuscultatingId(point.id);
+    if (scene.examVideoUrl) {
+      seqTokenRef.current += 1;
+      setActiveResponseVideo({
+        url: scene.examVideoUrl,
+        hasAudio: false,
+        turnId: `exam-${point.id}`,
+        label: `FÍSICO · ${point.label.toUpperCase()}`,
+        fallbackText: point.finding,
+        token: seqTokenRef.current,
+      });
+    }
     setTurns((prev) => [
       ...prev,
       {
@@ -722,65 +748,108 @@ export function PatientEncounterModal({
   }).length;
 
   const isPatientSpeaking = activeSpeaker === 'patient';
-  const isDoctorSpeaking = activeSpeaker === 'doctor';
+
+  const parsedBp = scene.bpText.split('/');
+  const sbpNum = parseInt(parsedBp[0] ?? '110', 10) || 110;
+  const dbpNum = parseInt(parsedBp[1] ?? '70', 10) || 70;
+  const monitorVitals = createInitialPhysiology({
+    hr: scene.heartRate,
+    sbp: sbpNum,
+    dbp: dbpNum,
+    spo2: scene.spo2,
+    rr: scene.respiratoryRate,
+    etco2: 34,
+    temp: 36.4,
+    gcs: expectedGlasgow.total,
+    rhythm: scene.heartRate >= 105 ? 'sinus_tachy' : 'sinus',
+    capillaryRefillSec: scene.perfusionState === 'normal' ? 1.5 : 3.2,
+  }).vitals;
+  const monitorAlert = evaluateAlertLevel(monitorVitals);
+  const latestTurns = turns.slice(-2);
+
+  const TOOL_ORDER: ('anamnesis' | 'estetoscopio' | 'glasgow' | 'estudios' | 'diagnostico')[] = [
+    'anamnesis',
+    'estetoscopio',
+    'glasgow',
+    'estudios',
+    'diagnostico',
+  ];
+  const TOOL_NEXT_LABEL: Record<typeof activeToolTab, string> = {
+    anamnesis: 'Físico',
+    estetoscopio: 'Glasgow',
+    glasgow: 'Estudios',
+    estudios: 'Diagnóstico',
+    diagnostico: '',
+  };
+  const currentToolIdx = TOOL_ORDER.indexOf(activeToolTab);
+  const nextToolId =
+    currentToolIdx >= 0 && currentToolIdx < TOOL_ORDER.length - 1
+      ? TOOL_ORDER[currentToolIdx + 1]
+      : null;
+
+  const goToTool = (toolId: typeof activeToolTab) => {
+    setActiveToolTab(toolId);
+    if (toolId === 'glasgow') {
+      setCameraPreset('face');
+      if (scene.glasgowVideoUrl) {
+        seqTokenRef.current += 1;
+        setActiveResponseVideo({
+          url: scene.glasgowVideoUrl,
+          hasAudio: false,
+          turnId: 'gcs-tab-open',
+          label: 'GLASGOW · EVALUACIÓN OCULAR/MOTORA',
+          fallbackText: expectedGlasgow.eyeManeuverResult,
+          token: seqTokenRef.current,
+        });
+      }
+    } else if (toolId === 'estetoscopio') {
+      setCameraPreset('chest');
+    } else if (toolId === 'estudios') {
+      setCameraPreset('focal');
+    } else if (toolId === 'anamnesis') {
+      setCameraPreset('overview');
+    }
+  };
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/92 p-1.5 sm:p-2.5">
-      <div className="flex h-[96vh] w-full flex-col overflow-hidden border border-[#c5a059]/55 bg-[#07170e] shadow-2xl">
-        {/* Top Modal Header (22" 1080p optimized) */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/12 bg-[#0d2e1c] px-5 py-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="border border-[#c5a059] bg-[#c5a059]/20 px-2.5 py-0.5 font-mono-tech text-[11px] font-bold text-[#e2c275]">
-              ESCENA CLÍNICA · UNIDAD {String(scene.unitNumber).padStart(2, '0')}
+    <div className="no-print fixed inset-0 z-50 flex flex-col bg-[#07170e]">
+      <div className="flex h-full w-full flex-col overflow-hidden bg-[#07170e]">
+        {/* Minimal Top Header (Zero right-edge clipping) */}
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-[#0d2e1c] px-3 py-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="shrink-0 border border-[#c5a059]/70 bg-[#c5a059]/15 px-1.5 py-0.5 font-mono-tech text-[10px] font-bold text-[#e2c275]">
+              U{String(scene.unitNumber).padStart(2, '0')}
             </span>
-            <div>
-              <h2 className="font-heading text-base font-bold text-white sm:text-lg">
-                {scene.unitTitle}
-              </h2>
-              <p className="font-mono-tech text-[10px] tracking-wider text-[#a1b2a8] uppercase">
-                {scene.settingLabel}
-              </p>
-            </div>
+            <h2 className="font-heading min-w-0 truncate text-xs font-bold text-white sm:text-sm">
+              {scene.patientName} · {scene.age}a
+            </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Live Consultation Stopwatch */}
+          <div className="flex shrink-0 items-center gap-1.5">
             <div
-              title="Tiempo transcurrido de evaluación en cabina"
-              className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono-tech text-xs font-bold ${
+              title="Tiempo en cabina"
+              className={`inline-flex items-center gap-1 border px-2 py-1 font-mono-tech text-[11px] font-bold ${
                 elapsedSec >= 180
                   ? 'border-amber-400/60 bg-amber-950/60 text-amber-300'
                   : 'border-white/15 bg-[#07170e] text-[#e2c275]'
               }`}
             >
-              <Clock className="h-3.5 w-3.5" />
+              <Clock className="h-3 w-3" />
               {formatElapsed(elapsedSec)}
             </div>
 
-            {/* Treating Doctor Gender Voice Switch (synced with student registration) */}
-            <div className="flex items-center border border-[#c5a059]/45 bg-[#07170e]">
-              <button
-                type="button"
-                onClick={onOpenStudentModal}
-                title="Editar registro del alumno"
-                className="inline-flex items-center gap-1.5 border-r border-white/12 px-2.5 py-1 font-mono-tech text-[10px] text-[#a1b2a8] hover:text-white"
-              >
-                <UserCheck className="h-3 w-3 text-[#c5a059]" />
-                <span className="max-w-[130px] truncate">{studentProfile.name}</span>
-              </button>
+            <div className="hidden items-center border border-[#c5a059]/40 bg-[#07170e] sm:flex">
               <button
                 type="button"
                 onClick={() => {
                   stopSpeech();
                   onChangeStudentSex?.('M');
                 }}
-                className={`px-2 py-1 font-mono-tech text-[10px] font-bold uppercase transition-colors ${
-                  doctorSex === 'M'
-                    ? 'bg-[#c5a059] text-[#07170e]'
-                    : 'text-[#a1b2a8] hover:text-white'
+                className={`px-2 py-1 font-mono-tech text-[10px] font-bold ${
+                  doctorSex === 'M' ? 'bg-[#c5a059] text-[#07170e]' : 'text-[#a1b2a8] hover:text-white'
                 }`}
               >
-                Voz M
+                M
               </button>
               <button
                 type="button"
@@ -788,15 +857,40 @@ export function PatientEncounterModal({
                   stopSpeech();
                   onChangeStudentSex?.('F');
                 }}
-                className={`px-2 py-1 font-mono-tech text-[10px] font-bold uppercase transition-colors ${
-                  doctorSex === 'F'
-                    ? 'bg-[#c5a059] text-[#07170e]'
-                    : 'text-[#a1b2a8] hover:text-white'
+                className={`px-2 py-1 font-mono-tech text-[10px] font-bold ${
+                  doctorSex === 'F' ? 'bg-[#c5a059] text-[#07170e]' : 'text-[#a1b2a8] hover:text-white'
                 }`}
               >
-                Voz F
+                F
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const next = !voiceEnabled;
+                setVoiceEnabled(next);
+                if (!next) stopSpeech();
+              }}
+              title={voiceEnabled ? 'Silenciar voz' : 'Activar voz'}
+              className="flex h-8 w-8 items-center justify-center border border-white/20 bg-[#07170e] text-white hover:border-[#c5a059]"
+            >
+              {voiceEnabled ? (
+                <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5 text-[#a1b2a8]" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              title="Guía animada de uso (sin spoilers)"
+              className="inline-flex h-8 items-center gap-1 border border-[#c5a059]/55 bg-[#07170e] px-2.5 font-mono-tech text-[10px] font-bold text-[#e2c275] uppercase hover:bg-[#c5a059] hover:text-[#07170e]"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Guía</span>
+            </button>
 
             <button
               type="button"
@@ -805,72 +899,27 @@ export function PatientEncounterModal({
                 onClose();
               }}
               aria-label="Cerrar escena clínica"
-              className="flex h-9 w-9 items-center justify-center border border-white/25 text-white hover:border-[#c5a059]"
+              className="flex h-8 w-8 items-center justify-center border border-white/25 text-white hover:border-[#c5a059]"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         </header>
 
-        {/* Main Split: Video Stage (Left 7 cols) + Differentiated Dialogue & Tools (Right 5 cols) */}
-        <div className="grid min-h-0 flex-1 overflow-hidden lg:grid-cols-12">
-          {/* LEFT 7 COLS: VIDEO STAGE */}
-          <div className="flex min-h-0 flex-col border-b border-white/10 bg-black lg:col-span-7 lg:border-r lg:border-b-0">
-            {/* Patient Live Vitals HUD Strip (4 multiparameter badges with clinical thresholds) */}
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#07170e] px-4 py-2 font-mono-tech text-xs">
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#ff2e3b]" />
-                <strong className="text-white">
-                  {scene.patientName} ({scene.age} años · {scene.sex})
-                </strong>
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-[11px]">
-                <span
-                  className={`border px-2 py-0.5 font-bold ${
-                    scene.heartRate >= 115
-                      ? 'border-[#ff5a64]/60 bg-[#ff2e3b]/15 text-[#ff8e96]'
-                      : 'border-emerald-400/35 bg-emerald-950/50 text-emerald-300'
-                  }`}
-                >
-                  FC {scene.heartRate}
-                </span>
-                <span
-                  className={`border px-2 py-0.5 font-bold ${
-                    parseInt(scene.bpText, 10) < 100
-                      ? 'border-amber-400/60 bg-amber-950/50 text-amber-200'
-                      : 'border-amber-300/30 bg-black/40 text-amber-200'
-                  }`}
-                >
-                  PA {scene.bpText}
-                </span>
-                <span
-                  className={`border px-2 py-0.5 font-bold ${
-                    scene.spo2 < 94
-                      ? 'border-[#ff5a64]/60 bg-[#ff2e3b]/15 text-[#ff8e96]'
-                      : 'border-cyan-400/35 bg-cyan-950/45 text-cyan-200'
-                  }`}
-                >
-                  SpO₂ {scene.spo2}%
-                </span>
-                <span
-                  className={`border px-2 py-0.5 font-bold ${
-                    scene.respiratoryRate >= 24
-                      ? 'border-[#ff5a64]/60 bg-[#ff2e3b]/15 text-[#ff8e96]'
-                      : 'border-white/20 bg-black/40 text-slate-200'
-                  }`}
-                >
-                  FR {scene.respiratoryRate} rpm
-                </span>
-              </div>
-            </div>
-
-            <div className="min-h-0 flex-1">
+        {/* Main 3-Zone Workspace */}
+        <div className="kiosk-stack kiosk-scroll-parent grid min-h-0 flex-1 overflow-y-auto xl:grid-cols-12 xl:overflow-hidden">
+          {/* ZONE 1 + ZONE 2: CLEAN VIDEO + LIVE MONITOR */}
+          <div className="kiosk-col-full flex shrink-0 flex-col border-b border-white/10 bg-[#040c07] xl:col-span-7 xl:min-h-0 xl:border-r xl:border-b-0">
+            {/* ZONE 1: Pure 16:9 Patient Video with compact floating subtitle */}
+            <div className="kiosk-video-stage relative aspect-video max-h-[36vh] w-full shrink-0 bg-black xl:aspect-auto xl:max-h-none xl:min-h-0 xl:flex-1">
               <PatientVideoStage
                 scene={scene}
                 isSpeakingFallback={isPatientSpeaking}
                 cameraPreset={cameraPreset}
                 clipPhase={clipPhase}
                 overrideVideoUrl={activeResponseVideo?.url ?? null}
+                overrideVideoLabel={activeResponseVideo?.label ?? null}
+                overrideVideoToken={activeResponseVideo?.token}
                 overrideVideoHasAudio={activeResponseVideo?.hasAudio ?? true}
                 onOverrideVideoEnded={() => {
                   const finished = activeResponseVideo;
@@ -906,340 +955,154 @@ export function PatientEncounterModal({
                 onVideoAudioStart={stopSpeech}
                 onClipPhaseChange={setClipPhase}
               />
+
+              {subtitle && (
+                <div className="pointer-events-none absolute right-3 bottom-12 left-3 z-10 flex justify-center">
+                  <div
+                    className={`max-w-xl border px-3 py-1.5 text-center text-xs backdrop-blur-md ${
+                      subtitleSpeaker === 'doctor'
+                        ? 'border-[#c5a059]/60 bg-[#07170e]/85 text-[#fde68a]'
+                        : 'border-white/20 bg-black/80 text-white'
+                    }`}
+                  >
+                    <span className="mr-1.5 font-mono-tech text-[10px] font-bold uppercase opacity-80">
+                      {subtitleSpeaker === 'doctor' ? `${doctorRoleLabel}:` : `${scene.patientName}:`}
+                    </span>
+                    <span className="italic">“{subtitle}”</span>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Live Subtitle Bar synced to active speaker (Doctor vs Patient) */}
-            <div
-              className={`shrink-0 border-t px-5 py-3 transition-colors ${
-                subtitleSpeaker === 'doctor'
-                  ? 'border-[#c5a059]/60 bg-[#0e3520]'
-                  : 'border-[#ff5a64]/45 bg-[#1b1116]'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div
-                  className={`flex items-center gap-2 font-mono-tech text-[11px] font-bold tracking-[0.16em] uppercase ${
-                    subtitleSpeaker === 'doctor' ? 'text-[#e2c275]' : 'text-[#ff8e96]'
-                  }`}
-                >
+            {/* ZONE 2: Calm Clinical Monitor Strip (ECG/Pleth + Numeric Vitals) */}
+            <div className="grid shrink-0 grid-cols-12 border-t border-white/10 bg-[#040d08]">
+              <div className="col-span-7 border-r border-white/10 sm:col-span-8">
+                <VitalMonitorCanvas
+                  compact
+                  vitals={monitorVitals}
+                  alertLevel={monitorAlert}
+                  running
+                  audioEnabled={false}
+                />
+              </div>
+              <div className="col-span-5 grid grid-cols-2 gap-1.5 p-2 font-mono-tech sm:col-span-4">
+                <div className="flex flex-col justify-center border border-white/10 bg-[#07170e] px-2.5 py-1.5">
+                  <span className="text-[9px] text-[#a1b2a8]">FC (LPM)</span>
                   <span
-                    className={`h-2.5 w-2.5 rounded-full ${
-                      isDoctorSpeaking
-                        ? 'animate-ping bg-[#e2c275]'
-                        : isPatientSpeaking
-                          ? 'animate-ping bg-[#ff5a64]'
-                          : subtitleSpeaker === 'doctor'
-                            ? 'bg-[#c5a059]'
-                            : 'bg-[#ff5a64]'
+                    className={`text-lg font-bold leading-tight ${
+                      scene.heartRate >= 115 ? 'text-[#ff5a64]' : 'text-emerald-400'
                     }`}
-                  />
-                  {subtitleSpeaker === 'doctor'
-                    ? `${doctorRoleLabel} ${isDoctorSpeaking ? '· Hablando...' : 'preguntó'}`
-                    : `Paciente (${scene.patientName}) ${isPatientSpeaking ? '· Respondiendo...' : '· Relato'}`}
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  {scene.introAudioUrl && (
-                    <button
-                      type="button"
-                      onClick={() => playStudioIntroAudio()}
-                      className="inline-flex items-center gap-1 border border-[#c5a059]/60 bg-[#07170e] px-2.5 py-1 font-mono-tech text-[11px] text-[#e2c275] hover:bg-[#c5a059] hover:text-[#07170e]"
-                    >
-                      Repetir relato
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = !voiceEnabled;
-                      setVoiceEnabled(next);
-                      if (!next) stopSpeech();
-                    }}
-                    className="inline-flex items-center gap-1 border border-white/25 bg-[#07170e] px-2.5 py-1 font-mono-tech text-[11px] text-white hover:border-[#c5a059]"
                   >
-                    {voiceEnabled ? (
-                      <>
-                        <Volume2 className="h-3.5 w-3.5 text-emerald-400" /> Voz ON
-                      </>
-                    ) : (
-                      <>
-                        <VolumeX className="h-3.5 w-3.5 text-[#a1b2a8]" /> Voz OFF
-                      </>
-                    )}
-                  </button>
+                    {scene.heartRate}
+                  </span>
+                </div>
+                <div className="flex flex-col justify-center border border-white/10 bg-[#07170e] px-2.5 py-1.5">
+                  <span className="text-[9px] text-[#a1b2a8]">PA (MMHG)</span>
+                  <span className="text-sm font-bold leading-tight text-amber-300">
+                    {scene.bpText.replace(' mmHg', '')}
+                  </span>
+                </div>
+                <div className="flex flex-col justify-center border border-white/10 bg-[#07170e] px-2.5 py-1.5">
+                  <span className="text-[9px] text-[#a1b2a8]">SpO₂ (%)</span>
+                  <span
+                    className={`text-lg font-bold leading-tight ${
+                      scene.spo2 < 94 ? 'text-[#ff5a64]' : 'text-cyan-300'
+                    }`}
+                  >
+                    {scene.spo2}%
+                  </span>
+                </div>
+                <div className="flex flex-col justify-center border border-white/10 bg-[#07170e] px-2.5 py-1.5">
+                  <span className="text-[9px] text-[#a1b2a8]">FR (RPM)</span>
+                  <span
+                    className={`text-lg font-bold leading-tight ${
+                      scene.respiratoryRate >= 24 ? 'text-amber-300' : 'text-white'
+                    }`}
+                  >
+                    {scene.respiratoryRate}
+                  </span>
                 </div>
               </div>
-              <p className="mt-1.5 text-sm leading-relaxed text-white italic">“{subtitle}”</p>
             </div>
           </div>
 
-          {/* RIGHT 5 COLS: DIFFERENTIATED DIALOGUE + CLINICAL WORKFLOW */}
-          <div className="flex min-h-0 flex-col justify-between bg-[#07170e] lg:col-span-5">
-            {/* Compact 4-step Clinical Progress Bar + Color Legend */}
-            <div className="shrink-0 border-b border-white/12 bg-[#0a2115] px-4 py-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] tracking-[0.14em] uppercase">
-                <span className="font-bold text-[#e2c275]">ANAMNESIS Y EXPLORACIÓN</span>
-                <div className="flex items-center gap-2.5 text-[10px]">
-                  <span className="inline-flex items-center gap-1 text-[#e2c275]">
-                    <span className="h-2.5 w-2.5 rounded-xs bg-[#1b5e38] ring-1 ring-[#e2c275]" />
-                    Médico
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[#ff8e96]">
-                    <span className="h-2.5 w-2.5 rounded-xs bg-[#3a1a22] ring-1 ring-[#ff5a64]" />
-                    Paciente
-                  </span>
-                </div>
-              </div>
-              <div className="mt-2 grid grid-cols-4 gap-1.5 font-mono-tech text-[10px]">
-                <span
-                  className={`border px-2 py-0.5 text-center ${
-                    criticalDone >= criticalTotal
-                      ? 'border-emerald-400/60 bg-emerald-950/60 text-emerald-300'
-                      : 'border-white/12 bg-black/30 text-[#a1b2a8]'
-                  }`}
-                >
-                  Claves {criticalDone}/{criticalTotal}
-                </span>
-                <span
-                  className={`border px-2 py-0.5 text-center ${
-                    examinedIds.length > 0
-                      ? 'border-emerald-400/60 bg-emerald-950/60 text-emerald-300'
-                      : 'border-white/12 bg-black/30 text-[#a1b2a8]'
-                  }`}
-                >
-                  Físico {examinedIds.length}/{examPoints.length}
-                </span>
-                <span
-                  className={`border px-2 py-0.5 text-center ${
-                    orderedLabIds.length > 0
-                      ? 'border-cyan-400/60 bg-cyan-950/50 text-cyan-200'
-                      : 'border-white/12 bg-black/30 text-[#a1b2a8]'
-                  }`}
-                >
-                  Estudios {orderedLabIds.length}
-                </span>
-                <span
-                  className={`border px-2 py-0.5 text-center ${
-                    selectedDxId
-                      ? 'border-[#c5a059] bg-[#c5a059]/20 text-[#e2c275]'
-                      : 'border-white/12 bg-black/30 text-[#a1b2a8]'
-                  }`}
-                >
-                  {selectedDxId ? 'Dx ✓' : 'Dx Pend.'}
-                </span>
-              </div>
-            </div>
-
-            {/* Conversation Stream — Strong Color Contrast between Doctor & Patient */}
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3.5">
-              {distractorIds.length > 0 && (
-                <div className="border border-amber-400/40 bg-amber-950/40 px-3 py-1.5 font-mono-tech text-[11px] text-amber-300">
-                  Atención: {distractorIds.length} pregunta(s) distractora(s) realizada(s) en código ROJO.
-                </div>
-              )}
-
-              {turns.map((turn) => {
-                const isSpeakingNow = speakingTurnId === turn.id;
-
-                if (turn.speaker === 'doctor') {
-                  return (
-                    <div
-                      key={turn.id}
-                      className={`ml-7 border border-[#c5a059]/60 border-l-4 border-l-[#e2c275] bg-[#0e3520] p-3.5 text-sm leading-relaxed text-white shadow-md ${
-                        isSpeakingNow ? 'ring-1 ring-[#e2c275]' : ''
-                      }`}
-                    >
-                      <div className="mb-1.5 flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] font-bold tracking-wider text-[#e2c275] uppercase">
-                          <Stethoscope className="h-3.5 w-3.5" />
-                          {doctorRoleLabel}
-                          {isSpeakingNow && (
-                            <span className="ml-1 bg-[#c5a059]/25 px-1.5 py-0.5 text-[9px] text-[#e2c275]">
-                              HABLANDO
-                            </span>
-                          )}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleReplayTurn(turn)}
-                          title="Volver a escuchar pregunta del médico"
-                          className="inline-flex items-center gap-1 border border-[#c5a059]/45 bg-[#07170e]/80 px-2 py-0.5 font-mono-tech text-[10px] text-[#e2c275] hover:bg-[#c5a059] hover:text-[#07170e]"
-                        >
-                          <Volume2 className="h-3 w-3" /> Escuchar
-                        </button>
-                      </div>
-                      <p className="font-medium text-white">{turn.text}</p>
-                    </div>
-                  );
-                }
-
-                if (turn.speaker === 'finding') {
-                  return (
-                    <div
-                      key={turn.id}
-                      className="mr-4 border border-cyan-400/40 border-l-4 border-l-cyan-400 bg-[#0d1f2b] p-3.5 text-sm leading-relaxed text-slate-100"
-                    >
-                      <p className="mb-1 font-mono-tech text-[11px] font-bold tracking-wider text-cyan-300 uppercase">
-                        Hallazgo Clínico / Estudio
-                      </p>
-                      <p>{turn.text}</p>
-                      {turn.clue && (
-                        <p className="mt-2 flex items-start gap-1.5 border-t border-cyan-400/20 pt-2 font-mono-tech text-[11px] text-cyan-200">
-                          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                          <span>{turn.clue}</span>
-                        </p>
-                      )}
-                    </div>
-                  );
-                }
-
-                // Patient bubble — high-contrast deep clinical burgundy/slate with red accent
-                const clueStyle =
-                  turn.category === 'distractor'
-                    ? {
-                        box: 'border-amber-400/50 bg-amber-950/65 text-amber-200',
-                        tag: 'DISTRACTOR · NO PRIORITARIO',
-                      }
-                    : turn.category === 'secondary'
-                      ? {
-                          box: 'border-cyan-400/45 bg-cyan-950/55 text-cyan-200',
-                          tag: 'DATO SAMPLE COMPLEMENTARIO',
-                        }
-                      : {
-                          box: 'border-emerald-400/45 bg-emerald-950/65 text-emerald-200',
-                          tag: 'EXPLICACIÓN CLÍNICA · CLAVE START',
-                        };
-
-                return (
-                  <div
-                    key={turn.id}
-                    className={`mr-6 border border-[#ff5a64]/45 border-l-4 border-l-[#ff5a64] bg-[#211319] p-3.5 text-sm leading-relaxed text-[#f8fafc] shadow-md ${
-                      isSpeakingNow ? 'ring-1 ring-[#ff5a64]' : ''
-                    }`}
-                  >
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] font-bold tracking-wider text-[#ff8e96] uppercase">
-                        <span
-                          className={`h-2 w-2 rounded-full ${
-                            isSpeakingNow ? 'animate-ping bg-[#ff5a64]' : 'bg-[#ff5a64]'
-                          }`}
-                        />
-                        Paciente · {scene.patientName}
-                        {isSpeakingNow && (
-                          <span className="ml-1 bg-[#ff5a64]/25 px-1.5 py-0.5 text-[9px] text-[#ffb3b8]">
-                            RESPONDIENDO
-                          </span>
-                        )}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleReplayTurn(turn)}
-                        title="Volver a escuchar respuesta del paciente"
-                        className="inline-flex items-center gap-1 border border-[#ff5a64]/45 bg-black/50 px-2 py-0.5 font-mono-tech text-[10px] text-[#ffb3b8] hover:bg-[#ff5a64] hover:text-white"
-                      >
-                        <Volume2 className="h-3 w-3" /> Escuchar
-                      </button>
-                    </div>
-                    <p className="text-[#f8fafc]">{turn.text}</p>
-                    {turn.clue && (
-                      <div className={`mt-2.5 border p-2.5 font-mono-tech text-[11px] ${clueStyle.box}`}>
-                        <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase">
-                          <Sparkles className="h-3 w-3 shrink-0" />
-                          {clueStyle.tag}
-                        </p>
-                        <p className="font-sans text-xs leading-snug">{turn.clue}</p>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-              <div ref={chatEndRef} />
-            </div>
-
-            {/* Bottom Tool Deck (Preset Questions, Physical Exam, Glasgow, Studies, Dx) */}
-            <div className="shrink-0 border-t border-white/15 bg-[#0d2e1c]/80 p-3.5">
+          {/* ZONE 3: FOCUSED SINGLE-TOOL WORKSPACE + CLEAN 5-ICON BOTTOM DOCK */}
+          <div className="kiosk-col-full flex min-h-[320px] flex-1 flex-col justify-between bg-[#07170e] xl:col-span-5 xl:min-h-0">
+            <div className="min-h-[200px] flex-1 overflow-y-auto p-4 xl:min-h-0">
               {showStartNudge && (
-                <div className="mb-2.5 flex items-center justify-between gap-2 border border-[#e2c275]/70 bg-[#c5a059]/20 px-3 py-2 text-xs text-[#fde68a]">
-                  <span className="font-medium">
-                    El paciente aguarda tu evaluación. Iniciá la serie de interacciones eligiendo tu primera pregunta o maniobra clínica.
-                  </span>
-                  <span className="shrink-0 animate-pulse font-mono-tech text-[10px] font-bold tracking-wider uppercase">
-                    Iniciar
-                  </span>
+                <div className="mb-3 border border-[#e2c275]/60 bg-[#c5a059]/15 px-3 py-2 text-xs text-[#fde68a]">
+                  Tocá una herramienta abajo o formulá tu primera pregunta al paciente.
                 </div>
               )}
-
-              <div className="mb-2.5 grid grid-cols-5 gap-1.5 border-b border-white/10 pb-2.5">
-                <button
-                  type="button"
-                  onClick={() => setActiveToolTab('anamnesis')}
-                  className={`border px-2 py-1.5 font-mono-tech text-[11px] font-bold tracking-wider uppercase transition-colors ${
-                    activeToolTab === 'anamnesis'
-                      ? 'border-[#c5a059] bg-[#c5a059]/25 text-[#e2c275]'
-                      : 'border-white/15 bg-[#07170e] text-[#a1b2a8] hover:text-white'
-                  }`}
-                >
-                  1. Diálogo ({criticalDone}/{criticalTotal})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveToolTab('estetoscopio')}
-                  className={`inline-flex items-center justify-center gap-1 border px-2 py-1.5 font-mono-tech text-[11px] font-bold tracking-wider uppercase transition-colors ${
-                    activeToolTab === 'estetoscopio'
-                      ? 'border-[#c5a059] bg-[#c5a059]/25 text-[#e2c275]'
-                      : 'border-white/15 bg-[#07170e] text-[#a1b2a8] hover:text-white'
-                  }`}
-                >
-                  <Stethoscope className="h-3.5 w-3.5" />
-                  2. Físico ({examinedIds.length}/{examPoints.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveToolTab('glasgow');
-                    setCameraPreset('face');
-                  }}
-                  className={`inline-flex items-center justify-center gap-1 border px-2 py-1.5 font-mono-tech text-[11px] font-bold tracking-wider uppercase transition-colors ${
-                    activeToolTab === 'glasgow'
-                      ? 'border-[#c5a059] bg-[#c5a059]/25 text-[#e2c275]'
-                      : glasgowResult
-                        ? glasgowResult.isWithinOnePoint && glasgowResult.pupilsCorrect
-                          ? 'border-emerald-400/50 bg-emerald-950/40 text-emerald-300'
-                          : 'border-amber-400/60 bg-amber-950/35 text-amber-200'
-                        : 'border-white/15 bg-[#07170e] text-[#a1b2a8] hover:text-white'
-                  }`}
-                >
-                  <Brain className="h-3.5 w-3.5" />
-                  {glasgowResult ? `3. GCS ${glasgowResult.submittedTotal}` : '3. Glasgow'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveToolTab('estudios')}
-                  className={`inline-flex items-center justify-center gap-1 border px-2 py-1.5 font-mono-tech text-[11px] font-bold tracking-wider uppercase transition-colors ${
-                    activeToolTab === 'estudios'
-                      ? 'border-[#c5a059] bg-[#c5a059]/25 text-[#e2c275]'
-                      : 'border-white/15 bg-[#07170e] text-[#a1b2a8] hover:text-white'
-                  }`}
-                >
-                  <FileSearch className="h-3.5 w-3.5" />
-                  4. Estudios ({orderedLabIds.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveToolTab('diagnostico')}
-                  className={`inline-flex items-center justify-center gap-1 border px-2 py-1.5 font-mono-tech text-[11px] font-bold tracking-wider uppercase transition-colors ${
-                    activeToolTab === 'diagnostico'
-                      ? 'border-[#c5a059] bg-[#c5a059]/25 text-[#e2c275]'
-                      : 'border-white/15 bg-[#07170e] text-[#a1b2a8] hover:text-white'
-                  }`}
-                >
-                  <ClipboardCheck className="h-3.5 w-3.5" />
-                  5. Dx
-                </button>
-              </div>
 
               {activeToolTab === 'anamnesis' && (
-                <div className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-tech text-[11px] font-bold tracking-wider text-[#e2c275] uppercase">
+                      1. Diálogo ({criticalDone}/{criticalTotal} claves)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowChatHistory((v) => !v)}
+                      className="inline-flex items-center gap-1 border border-white/20 bg-[#0d2e1c] px-2.5 py-1 font-mono-tech text-[10px] text-[#e2c275] hover:border-[#c5a059]"
+                    >
+                      <History className="h-3 w-3" />
+                      {showChatHistory ? 'Ocultar historial' : `Historial (${turns.length})`}
+                    </button>
+                  </div>
+
+                  {showChatHistory ? (
+                    <div className="max-h-52 space-y-2 overflow-y-auto border border-white/10 bg-[#040d08] p-3">
+                      {turns.map((turn) => (
+                        <div
+                          key={turn.id}
+                          className={`border-l-2 p-2 text-xs ${
+                            turn.speaker === 'doctor'
+                              ? 'border-[#e2c275] bg-[#0e3520]/60 text-white'
+                              : turn.speaker === 'finding'
+                                ? 'border-cyan-400 bg-[#0d1f2b]/70 text-cyan-100'
+                                : 'border-[#ff5a64] bg-[#211319]/70 text-white'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 font-mono-tech text-[10px] opacity-80">
+                            <span>
+                              {turn.speaker === 'doctor'
+                                ? doctorRoleLabel
+                                : turn.speaker === 'finding'
+                                  ? 'Hallazgo'
+                                  : scene.patientName}
+                            </span>
+                            {turn.speaker !== 'finding' && (
+                              <button
+                                type="button"
+                                onClick={() => handleReplayTurn(turn)}
+                                className="text-[#e2c275] hover:underline"
+                              >
+                                Escuchar
+                              </button>
+                            )}
+                          </div>
+                          <p className="mt-0.5">{turn.text}</p>
+                        </div>
+                      ))}
+                      <div ref={chatEndRef} />
+                    </div>
+                  ) : (
+                    latestTurns.length > 0 && (
+                      <div className="border border-white/10 bg-[#040d08] p-3 text-xs">
+                        {latestTurns.map((t) => (
+                          <p key={t.id} className="mt-1 first:mt-0 text-slate-200">
+                            <strong className="text-[#e2c275]">
+                              {t.speaker === 'doctor' ? 'Médico' : t.speaker === 'finding' ? 'Hallazgo' : scene.patientName}:
+                            </strong>{' '}
+                            {t.text}
+                          </p>
+                        ))}
+                      </div>
+                    )
+                  )}
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {scene.questions.map((q) => {
                     const asked = askedIds.includes(q.id);
                     const isUsedDistractor = distractorIds.includes(q.id);
@@ -1248,7 +1111,7 @@ export function PatientEncounterModal({
                         key={q.id}
                         type="button"
                         onClick={() => handleSelectQuestion(q)}
-                        className={`flex items-start justify-between gap-2 border px-3 py-2 text-left text-[12.5px] leading-snug transition-colors ${
+                        className={`flex min-h-[46px] items-start justify-between gap-2.5 border px-3.5 py-2.5 text-left text-[12.5px] leading-snug transition-colors ${
                           isUsedDistractor
                             ? 'border-amber-400/55 bg-amber-950/45 text-amber-200'
                             : asked
@@ -1261,39 +1124,18 @@ export function PatientEncounterModal({
                       </button>
                     );
                   })}
+                  </div>
                 </div>
               )}
 
               {activeToolTab === 'estetoscopio' && (
-                <div className="grid max-h-56 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-                  {examPoints.map((pt) => {
-                    const examined = examinedIds.includes(pt.id);
-                    const listeningNow = auscultatingId === pt.id;
-                    return (
-                      <button
-                        key={pt.id}
-                        type="button"
-                        onClick={() => handleAuscultate(pt)}
-                        className={`flex items-center justify-between border px-3 py-2 text-left text-xs transition-colors ${
-                          listeningNow
-                            ? 'border-[#ff2e3b] bg-[#ff2e3b]/20 text-white'
-                            : examined
-                              ? pt.isAbnormal
-                                ? 'border-amber-400/60 bg-amber-950/35 text-amber-200'
-                                : 'border-emerald-400/50 bg-emerald-950/40 text-emerald-200'
-                              : 'border-white/20 bg-[#07170e] text-white hover:border-[#c5a059] hover:text-[#e2c275]'
-                        }`}
-                      >
-                        <div>
-                          <p className="font-semibold">{pt.label}</p>
-                          <p className="font-mono-tech text-[10px] text-[#a1b2a8]">
-                            {listeningNow ? 'AUSCULTANDO AUDIO REAL...' : pt.zone}
-                          </p>
-                        </div>
-                        <Stethoscope className="h-4 w-4 shrink-0 text-[#c5a059]" />
-                      </button>
-                    );
-                  })}
+                <div className="max-h-72 overflow-y-auto pr-1">
+                  <StethoscopeBodyMap
+                    examPoints={examPoints}
+                    examinedIds={examinedIds}
+                    auscultatingId={auscultatingId}
+                    onAuscultate={handleAuscultate}
+                  />
                 </div>
               )}
 
@@ -1318,7 +1160,7 @@ export function PatientEncounterModal({
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div className="grid grid-cols-3 gap-2.5">
                       {[
                         {
                           key: 'eye' as const,
@@ -1348,7 +1190,27 @@ export function PatientEncounterModal({
                               setTestedGlasgowSteps((prev) => ({ ...prev, [m.key]: true }));
                               setActiveManeuverNote(m.note);
                               setCameraPreset(m.preset);
-                              setClipPhase('reaction');
+                              const clipUrl =
+                                m.key === 'eye'
+                                  ? (scene.glasgowOcularVideoUrl ?? scene.glasgowVideoUrl)
+                                  : m.key === 'verbal'
+                                    ? (scene.glasgowVerbalVideoUrl ?? scene.glasgowVideoUrl)
+                                    : (scene.glasgowMotorVideoUrl ?? scene.glasgowVideoUrl);
+                              const hasSpeechAudio =
+                                m.key === 'verbal' && Boolean(scene.glasgowVerbalVideoUrl);
+                              if (clipUrl) {
+                                seqTokenRef.current += 1;
+                                setActiveResponseVideo({
+                                  url: clipUrl,
+                                  hasAudio: hasSpeechAudio,
+                                  turnId: `gcs-maneuver-${m.key}`,
+                                  label: `GLASGOW · ESTÍMULO ${m.label.toUpperCase()}`,
+                                  fallbackText: m.note,
+                                  token: seqTokenRef.current,
+                                });
+                              } else {
+                                setClipPhase('reaction');
+                              }
                             }}
                             className={`border px-2 py-1.5 font-mono-tech text-[10px] font-bold uppercase transition-colors ${
                               done
@@ -1532,54 +1394,83 @@ export function PatientEncounterModal({
               )}
 
               {activeToolTab === 'estudios' && (
-                <div className="grid max-h-56 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-                  {diagnosticStudies.map((st) => {
-                    const done = orderedLabIds.includes(st.id);
-                    return (
-                      <button
-                        key={st.id}
-                        type="button"
-                        onClick={() => {
-                          const nextLabs = done ? orderedLabIds : [...orderedLabIds, st.id];
-                          if (!done) setOrderedLabIds(nextLabs);
-                          emitLive({
-                            eventType: 'study_ordered',
-                            currentStep: '4. Estudios',
-                            label: `Estudio solicitado: ${st.label}`,
-                            detail: st.result,
-                            severity: 'info',
-                            studiesCount: nextLabs.length,
-                          });
-                          setTurns((prev) => [
-                            ...prev,
-                            {
-                              id: `st-${Date.now()}`,
-                              speaker: 'doctor',
-                              text: `Solicitar estudio: ${st.label}`,
-                              voiceSex: doctorSex,
-                            },
-                            {
-                              id: `str-${Date.now() + 1}`,
-                              speaker: 'finding',
-                              text: st.result,
-                              clue: `Resultado ${st.tag} · Integrar con clínica.`,
-                            },
-                          ]);
-                        }}
-                        className={`flex items-center justify-between border px-3 py-2 text-left text-xs transition-colors ${
-                          done
-                            ? 'border-emerald-400/50 bg-emerald-950/40 text-emerald-200'
-                            : 'border-white/20 bg-[#07170e] text-white hover:border-[#c5a059] hover:text-[#e2c275]'
-                        }`}
-                      >
-                        <div>
-                          <p className="font-semibold">{st.label}</p>
-                          <p className="font-mono-tech text-[10px] text-[#a1b2a8]">{st.tag}</p>
-                        </div>
-                        <FileSearch className="h-4 w-4 shrink-0 text-[#c5a059]" />
-                      </button>
-                    );
-                  })}
+                <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {diagnosticStudies.map((st) => {
+                      const done = orderedLabIds.includes(st.id);
+                      const isSelected = activeStudyId === st.id;
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => {
+                            const nextLabs = done ? orderedLabIds : [...orderedLabIds, st.id];
+                            if (!done) setOrderedLabIds(nextLabs);
+                            setActiveStudyId(st.id);
+                            setCameraPreset('focal');
+                            if (scene.studyVideoUrl) {
+                              seqTokenRef.current += 1;
+                              setActiveResponseVideo({
+                                url: scene.studyVideoUrl,
+                                hasAudio: false,
+                                turnId: `study-${st.id}`,
+                                label: `TOMA DE ESTUDIO · ${st.tag}`,
+                                fallbackText: st.result,
+                                token: seqTokenRef.current,
+                              });
+                            }
+                            emitLive({
+                              eventType: 'study_ordered',
+                              currentStep: '4. Estudios',
+                              label: `Estudio solicitado: ${st.label}`,
+                              detail: st.result,
+                              severity: 'info',
+                              studiesCount: nextLabs.length,
+                            });
+                            if (!done) {
+                              setTurns((prev) => [
+                                ...prev,
+                                {
+                                  id: `st-${Date.now()}`,
+                                  speaker: 'doctor',
+                                  text: `Solicitar estudio: ${st.label}`,
+                                  voiceSex: doctorSex,
+                                },
+                                {
+                                  id: `str-${Date.now() + 1}`,
+                                  speaker: 'finding',
+                                  text: st.result,
+                                  clue: `Resultado ${st.tag} · Visor gráfico disponible.`,
+                                },
+                              ]);
+                            }
+                          }}
+                          className={`flex min-h-[46px] items-center justify-between gap-2 border px-3.5 py-2.5 text-left text-xs transition-colors ${
+                            isSelected
+                              ? 'border-cyan-400 bg-cyan-950/55 text-white'
+                              : done
+                                ? 'border-emerald-400/50 bg-emerald-950/40 text-emerald-200'
+                                : 'border-white/20 bg-[#07170e] text-white hover:border-[#c5a059] hover:text-[#e2c275]'
+                          }`}
+                        >
+                          <div>
+                            <p className="font-semibold">{st.label}</p>
+                            <p className="font-mono-tech text-[10px] text-[#a1b2a8]">{st.tag}</p>
+                          </div>
+                          <FileSearch className="h-4 w-4 shrink-0 text-[#c5a059]" />
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {(() => {
+                    const selectedStudy =
+                      diagnosticStudies.find((s) => s.id === activeStudyId) ??
+                      diagnosticStudies.find((s) => orderedLabIds.includes(s.id));
+                    return selectedStudy ? (
+                      <DiagnosticStudyViewer study={selectedStudy} scene={scene} />
+                    ) : null;
+                  })()}
                 </div>
               )}
 
@@ -1637,49 +1528,141 @@ export function PatientEncounterModal({
                   })}
                 </div>
               )}
+            </div>
 
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    emitLive({
-                      eventType: 'encounter_completed',
-                      currentStep: 'Finalizado',
-                      label: `Pasó a simulador (${scene.scenarioMode.toUpperCase()})`,
-                      severity: 'ok',
-                    });
-                    stopSpeech();
-                    onClose();
-                    onLaunchSimulator(scene.scenarioMode, scene.scenarioId);
-                  }}
-                  className="btn-editorial btn-editorial-red w-full !px-3 !py-2.5 !text-xs"
-                >
-                  {scene.scenarioMode === 'march' ? (
-                    <>
-                      <ShieldAlert className="h-4 w-4 shrink-0" /> Simulador MARCH
-                    </>
-                  ) : (
-                    <>
-                      <Activity className="h-4 w-4 shrink-0" /> Estabilizar en Sala Roja
-                    </>
+            {/* Clean Bottom Icon-First Dock + Action Bar */}
+            <div className="shrink-0 border-t border-white/12 bg-[#0a2014] px-3 py-2.5">
+              <div className="grid grid-cols-5 gap-2">
+                {[
+                  {
+                    id: 'anamnesis' as const,
+                    label: 'Diálogo',
+                    badge: `${criticalDone}/${criticalTotal}`,
+                    icon: MessageSquare,
+                  },
+                  {
+                    id: 'estetoscopio' as const,
+                    label: 'Físico',
+                    badge: `${examinedIds.length}/${examPoints.length}`,
+                    icon: Stethoscope,
+                  },
+                  {
+                    id: 'glasgow' as const,
+                    label: 'Glasgow',
+                    badge: glasgowResult ? `${glasgowResult.submittedTotal}` : 'O·V·M',
+                    icon: Brain,
+                  },
+                  {
+                    id: 'estudios' as const,
+                    label: 'Estudios',
+                    badge: `${orderedLabIds.length}`,
+                    icon: FileSearch,
+                  },
+                  {
+                    id: 'diagnostico' as const,
+                    label: 'Dx',
+                    badge: selectedDxId ? '✓' : '—',
+                    icon: ClipboardCheck,
+                  },
+                ].map((tool) => {
+                  const Icon = tool.icon;
+                  const active = activeToolTab === tool.id;
+                  return (
+                    <button
+                      key={tool.id}
+                      type="button"
+                      onClick={() => goToTool(tool.id)}
+                      className={`flex min-h-[52px] flex-col items-center justify-center gap-1 border px-1.5 py-1.5 transition-colors ${
+                        active
+                          ? 'border-[#c5a059] bg-[#c5a059]/25 text-[#e2c275]'
+                          : 'border-white/12 bg-[#07170e] text-[#a1b2a8] hover:border-white/30 hover:text-white'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span className="font-mono-tech text-[10px] font-bold uppercase leading-none">
+                        {tool.label}
+                      </span>
+                      <span className="font-mono-tech text-[9px] opacity-75 leading-none">
+                        {tool.badge}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopSpeech();
+                      onClose();
+                    }}
+                    className="inline-flex min-h-[38px] items-center gap-1 border border-white/20 bg-[#07170e] px-2.5 py-1.5 font-mono-tech text-[10px] text-[#a1b2a8] uppercase hover:border-[#c5a059] hover:text-white"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" /> Salir
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenStudentModal}
+                    title={studentProfile.name}
+                    className="inline-flex min-h-[38px] items-center gap-1 border border-white/20 bg-[#07170e] px-2.5 py-1.5 font-mono-tech text-[10px] text-[#e2c275] hover:border-[#c5a059]"
+                  >
+                    <UserCheck className="h-3.5 w-3.5 shrink-0" />
+                    <span className="max-w-[90px] truncate">{studentProfile.name}</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {nextToolId && (
+                    <button
+                      type="button"
+                      onClick={() => goToTool(nextToolId)}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 border border-[#c5a059] bg-[#c5a059]/20 px-3 py-1.5 font-mono-tech text-[10px] font-bold text-[#e2c275] uppercase transition-colors hover:bg-[#c5a059] hover:text-[#07170e]"
+                    >
+                      <span>Siguiente: {TOOL_NEXT_LABEL[activeToolTab]}</span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                    </button>
                   )}
-                </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopSpeech();
-                    onClose();
-                  }}
-                  className="btn-editorial inline-flex w-full cursor-pointer items-center justify-center gap-2 !rounded-full border border-[#fef08a]/80 bg-gradient-to-b from-[#facc15] via-[#eab308] to-[#ca8a04] !px-3 !py-2.5 font-mono-tech !text-xs font-bold tracking-wider text-[#07170e] uppercase shadow-[0_0_18px_rgba(234,179,8,0.35)] transition-all hover:from-[#fde047] hover:via-[#facc15] hover:to-[#eab308]"
-                >
-                  <ArrowLeft className="h-4 w-4 shrink-0" /> Volver a Primeros Auxilios
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      emitLive({
+                        eventType: 'encounter_completed',
+                        currentStep: 'Finalizado',
+                        label: `Pasó a simulador (${scene.scenarioMode.toUpperCase()})`,
+                        severity: 'ok',
+                      });
+                      stopSpeech();
+                      onClose();
+                      onLaunchSimulator(scene.scenarioMode, scene.scenarioId);
+                    }}
+                    className="btn-editorial btn-editorial-red min-h-[40px] !px-3.5 !py-2 !text-[10.5px]"
+                  >
+                    {scene.scenarioMode === 'march' ? (
+                      <>
+                        <ShieldAlert className="h-3.5 w-3.5 shrink-0" /> Ir a MARCH
+                      </>
+                    ) : (
+                      <>
+                        <Activity className="h-3.5 w-3.5 shrink-0" /> Ir a Sala Roja
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      <ModuleInteractionGuideModal
+        open={guideOpen}
+        context="patient-encounter"
+        moduleLabel={`Unidad ${String(scene.unitNumber).padStart(2, '0')} · ${scene.patientName}`}
+        onClose={() => setGuideOpen(false)}
+      />
     </div>
   );
 }

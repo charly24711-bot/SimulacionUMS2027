@@ -12,6 +12,10 @@ interface PatientVideoStageProps {
   clipPhase?: VideoClipPhase;
   /** Optional per-question response video clip (with synchronized lip-sync) played once, then returns to idle. */
   overrideVideoUrl?: string | null;
+  /** Optional clinical badge label shown while an override maneuver/study clip is playing. */
+  overrideVideoLabel?: string | null;
+  /** Incremented token to force restart from 0.0s even when re-triggering the same clip URL. */
+  overrideVideoToken?: number;
   /** When true, the override video itself plays unmuted (if voice is enabled) as the patient's voice. */
   overrideVideoHasAudio?: boolean;
   onOverrideVideoEnded?: () => void;
@@ -27,10 +31,10 @@ const CAMERA_PRESET_TARGETS: Record<
   CameraPreset,
   { scale: number; tx: number; ty: number; label: string }
 > = {
-  overview: { scale: 1.03, tx: 0, ty: 0, label: 'PLANO GENERAL' },
-  face: { scale: 1.18, tx: 0, ty: 5.5, label: 'FOCO FACIAL · CONCIENCIA' },
-  chest: { scale: 1.16, tx: 0, ty: -4.5, label: 'FOCO TORÁCICO · MECÁNICA VENTILATORIA' },
-  focal: { scale: 1.22, tx: -2, ty: -6, label: 'INSPECCIÓN FOCAL · PERFUSIÓN' },
+  overview: { scale: 1.0, tx: 0, ty: 0, label: 'PLANO GENERAL' },
+  face: { scale: 1.28, tx: 0, ty: 7, label: 'FOCO FACIAL · CONCIENCIA' },
+  chest: { scale: 1.24, tx: 0, ty: -6.5, label: 'FOCO TORÁCICO · VENTILACIÓN' },
+  focal: { scale: 1.18, tx: -2.5, ty: -3.5, label: 'INSPECCIÓN FOCAL · ESTUDIO' },
 };
 
 export function PatientVideoStage({
@@ -39,6 +43,8 @@ export function PatientVideoStage({
   cameraPreset = 'overview',
   clipPhase = 'intro',
   overrideVideoUrl = null,
+  overrideVideoLabel = null,
+  overrideVideoToken,
   overrideVideoHasAudio = true,
   onOverrideVideoEnded,
   onOverrideVideoError,
@@ -74,6 +80,7 @@ export function PatientVideoStage({
   const isLoopingIdle = !isOverrideActive && clipPhase === 'idle' && Boolean(scene.idleVideoUrl);
 
   const prevSrcRef = useRef<string | undefined>(undefined);
+  const prevTokenRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     let cancelled = false;
@@ -82,6 +89,9 @@ export function PatientVideoStage({
     if (!vid || !activeVideoSrc) return;
 
     const srcChanged = prevSrcRef.current !== activeVideoSrc;
+    const tokenChanged =
+      overrideVideoToken !== undefined && prevTokenRef.current !== overrideVideoToken;
+    prevTokenRef.current = overrideVideoToken;
     if (srcChanged) {
       prevSrcRef.current = activeVideoSrc;
       vid.load();
@@ -95,7 +105,7 @@ export function PatientVideoStage({
 
     const startPlayback = () => {
       if (cancelled) return;
-      if (srcChanged) {
+      if (srcChanged || tokenChanged) {
         try {
           if (vid.readyState >= 1) vid.currentTime = 0;
         } catch {
@@ -139,6 +149,7 @@ export function PatientVideoStage({
     activeVideoSrc,
     isOverrideActive,
     overrideVideoHasAudio,
+    overrideVideoToken,
     isLoopingIdle,
     clipPhase,
     scene.unitNumber,
@@ -311,7 +322,10 @@ export function PatientVideoStage({
               setVideoError(true);
             }
           }}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover transition-transform duration-700 ease-out will-change-transform"
+          style={{
+            transform: `scale(${CAMERA_PRESET_TARGETS[cameraPreset].scale}) translate(${CAMERA_PRESET_TARGETS[cameraPreset].tx}%, ${CAMERA_PRESET_TARGETS[cameraPreset].ty}%)`,
+          }}
         />
 
         {/* Subtle cinematic vignette */}
@@ -319,8 +333,17 @@ export function PatientVideoStage({
 
         {/* Top Badges */}
         <div className="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 border border-[#c5a059]/60 bg-[#07170e]/80 px-2.5 py-1 font-mono-tech text-[10px] tracking-[0.16em] text-[#e2c275] uppercase backdrop-blur-sm">
-            <Sparkles className="h-3 w-3" /> ESCENA CLÍNICA EN VIVO · UPMS
+          <span
+            className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono-tech text-[10px] tracking-[0.16em] uppercase backdrop-blur-sm ${
+              isOverrideActive && overrideVideoLabel
+                ? 'border-cyan-400/80 bg-cyan-950/85 font-bold text-cyan-200'
+                : 'border-[#c5a059]/60 bg-[#07170e]/80 text-[#e2c275]'
+            }`}
+          >
+            <Sparkles className="h-3 w-3" />
+            {isOverrideActive && overrideVideoLabel
+              ? overrideVideoLabel
+              : CAMERA_PRESET_TARGETS[cameraPreset].label}
           </span>
           <span
             className={`border px-2.5 py-1 font-mono-tech text-[10px] tracking-wider uppercase backdrop-blur-sm ${

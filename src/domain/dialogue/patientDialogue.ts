@@ -71,6 +71,12 @@ export interface PatientSceneSpec {
   videoUrl?: string;
   idleVideoUrl?: string;
   reactionVideoUrl?: string;
+  examVideoUrl?: string;
+  glasgowVideoUrl?: string;
+  glasgowOcularVideoUrl?: string;
+  glasgowVerbalVideoUrl?: string;
+  glasgowMotorVideoUrl?: string;
+  studyVideoUrl?: string;
   posterUrl?: string;
   introAudioUrl?: string;
   scenarioMode: 'sala-roja' | 'march';

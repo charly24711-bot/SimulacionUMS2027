@@ -11,6 +11,7 @@ interface VitalMonitorCanvasProps {
   alertLevel: AlertLevel;
   running: boolean;
   audioEnabled: boolean;
+  compact?: boolean;
 }
 
 export function VitalMonitorCanvas({
@@ -18,6 +19,7 @@ export function VitalMonitorCanvas({
   alertLevel,
   running,
   audioEnabled,
+  compact = false,
 }: VitalMonitorCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const vitalsRef = useRef(vitals);
@@ -186,8 +188,8 @@ export function VitalMonitorCanvas({
       <canvas
         ref={canvasRef}
         width={760}
-        height={230}
-        className="block h-[210px] w-full sm:h-[230px]"
+        height={compact ? 140 : 230}
+        className={compact ? 'block h-[126px] w-full' : 'block h-[210px] w-full sm:h-[230px]'}
       />
     </div>
   );

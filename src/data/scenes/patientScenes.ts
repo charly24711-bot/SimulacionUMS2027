@@ -22,6 +22,12 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
     posterUrl: '/assets/images/u01_paciente_carlos_frame.jpg',
     videoUrl: '/assets/videos/u01_idle.mp4',
     idleVideoUrl: '/assets/videos/u01_idle.mp4',
+    examVideoUrl: '/assets/videos/u01_exam_ausculta.mp4',
+    glasgowVideoUrl: '/assets/videos/u01_glasgow_estimulo.mp4',
+    glasgowOcularVideoUrl: '/assets/videos/u01_glasgow_ocular.mp4',
+    glasgowVerbalVideoUrl: '/assets/videos/u01_glasgow_verbal.mp4',
+    glasgowMotorVideoUrl: '/assets/videos/u01_glasgow_motor.mp4',
+    studyVideoUrl: '/assets/videos/u01_estudio_toma.mp4',
     scenarioMode: 'march',
     scenarioId: 'march-moto-trauma',
     diagnosticStudies: [
@@ -245,6 +251,10 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
     posterUrl: '/assets/images/u02_paciente_lucas_frame.jpg',
     videoUrl: '/assets/videos/u02_idle.mp4',
     idleVideoUrl: '/assets/videos/u02_idle.mp4',
+    glasgowVideoUrl: '/assets/videos/u02_glasgow_ocular.mp4',
+    glasgowOcularVideoUrl: '/assets/videos/u02_glasgow_ocular.mp4',
+    glasgowVerbalVideoUrl: '/assets/videos/u02_glasgow_verbal.mp4',
+    glasgowMotorVideoUrl: '/assets/videos/u02_glasgow_motor.mp4',
     scenarioMode: 'march',
     scenarioId: 'march-moto-trauma',
     diagnosticStudies: [

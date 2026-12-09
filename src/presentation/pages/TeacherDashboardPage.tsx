@@ -226,9 +226,9 @@ export function TeacherDashboardPage({
           </div>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-12">
+        <div className="kiosk-stack grid gap-4 xl:grid-cols-12">
           {/* Semáforo Grid */}
-          <div className={selectedAttempt ? 'lg:col-span-7' : 'lg:col-span-12'}>
+          <div className={selectedAttempt ? 'kiosk-col-full xl:col-span-7' : 'kiosk-col-full xl:col-span-12'}>
             {visibleAttempts.length === 0 ? (
               <div className="border border-dashed border-white/15 bg-black/30 p-6 text-center text-sm text-[#a1b2a8]">
                 Aún no hay alumnos transmitiendo en vivo. Apenas un estudiante abra el Módulo 1, 2 o 3 y haga su primera interacción, aparecerá aquí automáticamente.
@@ -318,7 +318,7 @@ export function TeacherDashboardPage({
 
           {/* Panel Lateral de Intervención y Corrección */}
           {selectedAttempt && (
-            <div className="border border-[#c5a059]/55 bg-[#041009] p-4 lg:col-span-5">
+            <div className="kiosk-col-full border border-[#c5a059]/55 bg-[#041009] p-4 xl:col-span-5">
               <div className="mb-3 flex items-start justify-between gap-2 border-b border-white/10 pb-2.5">
                 <div>
                   <p className="font-mono-tech text-[10px] tracking-wider text-[#e2c275] uppercase">
@@ -462,9 +462,9 @@ export function TeacherDashboardPage({
           </p>
         </div>
       ) : (
-        <div className="mt-6 grid gap-6 lg:grid-cols-12">
+        <div className="kiosk-stack mt-6 grid gap-6 xl:grid-cols-12">
           {/* Course Gaps Heatmap */}
-          <section className="upms-vip-card p-6 lg:col-span-5">
+          <section className="kiosk-col-full upms-vip-card p-6 xl:col-span-5">
             <h2 className="font-editorial text-sm font-bold tracking-[0.16em] text-[#e2c275]">
               MAPA DE BRECHAS DEL CURSO (OMISIONES)
             </h2>
@@ -495,7 +495,7 @@ export function TeacherDashboardPage({
           </section>
 
           {/* Student Reports Table */}
-          <section className="upms-vip-card p-6 lg:col-span-7">
+          <section className="kiosk-col-full upms-vip-card p-6 xl:col-span-7">
             <h2 className="font-editorial text-sm font-bold tracking-[0.16em] text-white">
               HISTORIAL DE ESTUDIANTES Y ACTAS INACSL
             </h2>

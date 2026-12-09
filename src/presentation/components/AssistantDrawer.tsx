@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   FileText,
   GraduationCap,
+  HelpCircle,
   Home,
   ListChecks,
   Maximize2,
@@ -20,6 +21,10 @@ import {
   X,
 } from 'lucide-react';
 import type { AppRoute } from './GlobalHeader';
+import {
+  ModuleInteractionGuideModal,
+  type GuideModuleContext,
+} from './ModuleInteractionGuideModal';
 
 interface AssistantDrawerProps {
   open: boolean;
@@ -220,6 +225,7 @@ export function AssistantDrawer({
   const [quizScore, setQuizScore] = useState(0);
   const [expandedGuideIdx, setExpandedGuideIdx] = useState<number | null>(null);
   const [cprMetronomeOn, setCprMetronomeOn] = useState(false);
+  const [interactionGuideOpen, setInteractionGuideOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -498,27 +504,36 @@ export function AssistantDrawer({
         {/* TAB 1: INICIO (Logical 6-Step Route + Audio Briefing) */}
         {tab === 'inicio' && (
           <div className="flex flex-1 flex-col overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/10 bg-[#0d2e1c]/60 px-4 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0d2e1c]/60 px-4 py-2">
               <span className="font-mono-tech text-[10px] text-[#e2c275] uppercase">
                 PASO {nextStep.num} / 06 · SIGUIENTE
               </span>
-              {isDoctorSpeaking ? (
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={onStopDoctorVoice}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#ff2e3b]/60 bg-[#ff2e3b]/15 px-2.5 py-1 font-mono-tech text-[10px] text-[#ff5a64] uppercase"
-                >
-                  <VolumeX className="h-3 w-3" /> Detener
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onSpeakRoute(currentRoute)}
+                  onClick={() => setInteractionGuideOpen(true)}
                   className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#c5a059]/60 bg-[#07150e] px-2.5 py-1 font-mono-tech text-[10px] text-[#e2c275] uppercase hover:bg-[#c5a059] hover:text-[#07150e]"
                 >
-                  <Volume2 className="h-3 w-3" /> Escuchar módulo
+                  <HelpCircle className="h-3 w-3" /> Ejemplo animado
                 </button>
-              )}
+                {isDoctorSpeaking ? (
+                  <button
+                    type="button"
+                    onClick={onStopDoctorVoice}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#ff2e3b]/60 bg-[#ff2e3b]/15 px-2.5 py-1 font-mono-tech text-[10px] text-[#ff5a64] uppercase"
+                  >
+                    <VolumeX className="h-3 w-3" /> Detener
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onSpeakRoute(currentRoute)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#c5a059]/60 bg-[#07150e] px-2.5 py-1 font-mono-tech text-[10px] text-[#e2c275] uppercase hover:bg-[#c5a059] hover:text-[#07150e]"
+                  >
+                    <Volume2 className="h-3 w-3" /> Escuchar módulo
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="flex-1 space-y-2 overflow-y-auto p-3.5">
@@ -821,6 +836,18 @@ export function AssistantDrawer({
           Material educativo UPMS · En emergencias reales llame al servicio de urgencias.
         </p>
       </aside>
+
+      <ModuleInteractionGuideModal
+        open={interactionGuideOpen}
+        context={
+          (currentRoute === 'sala-roja' || currentRoute === 'march'
+            ? currentRoute
+            : currentRoute === 'med303' || currentRoute === 'guardia'
+              ? currentRoute
+              : 'general') as GuideModuleContext
+        }
+        onClose={() => setInteractionGuideOpen(false)}
+      />
     </div>
   );
 }

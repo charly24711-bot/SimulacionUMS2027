@@ -170,9 +170,9 @@ export function ClinicalSimulatorPage({
         )}
 
         {/* Main Clinical Grid */}
-        <div className="mt-6 grid gap-6 lg:grid-cols-12">
-          {/* LEFT 7 COLS: LIVE MONITOR + PATIENT BRIEF */}
-          <div className="space-y-4 lg:col-span-7">
+        <div className="kiosk-stack mt-6 grid gap-6 xl:grid-cols-12">
+          {/* LEFT / TOP: LIVE MONITOR + PATIENT BRIEF */}
+          <div className="kiosk-col-full space-y-4 xl:col-span-7">
             {/* Monitor Status Header */}
             <div className="flex flex-wrap items-center justify-between gap-3 border border-white/15 bg-[#040a07] px-4 py-3">
               <div className="flex items-center gap-3">
@@ -234,11 +234,11 @@ export function ClinicalSimulatorPage({
               </div>
             </div>
 
-            {/* Live Canvas ECG + Pleth */}
+            {/* Live Canvas ECG + Pleth (keeps sweeping live while running or stabilized) */}
             <VitalMonitorCanvas
               vitals={v}
               alertLevel={alertLevel}
-              running={!paused && session.status === 'running'}
+              running={!paused && (session.status === 'running' || session.status === 'stabilized')}
               audioEnabled={audioEnabled}
             />
 
@@ -358,8 +358,8 @@ export function ClinicalSimulatorPage({
             )}
           </div>
 
-          {/* RIGHT 5 COLS: CLINICAL INTERVENTION DOCK + LIVE AUDIT LOG */}
-          <div className="space-y-4 lg:col-span-5">
+          {/* RIGHT / BOTTOM: CLINICAL INTERVENTION DOCK + LIVE AUDIT LOG */}
+          <div className="kiosk-col-full space-y-4 xl:col-span-5">
             <div className="border border-white/15 bg-[#07170e]/95 p-5">
               <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
                 <div>
@@ -379,20 +379,20 @@ export function ClinicalSimulatorPage({
                 </button>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {scenario.interventions.map((action) => {
                   const done = session.completedIds.includes(action.id);
                   return (
                     <button
                       key={action.id}
                       type="button"
-                      disabled={session.status !== 'running' || done}
+                      disabled={session.status === 'failed' || session.status === 'ended' || done}
                       onClick={() => handleAction(action.id)}
-                      className={`group flex w-full items-start justify-between gap-3 border p-3.5 text-left transition-all ${
+                      className={`group flex min-h-[52px] w-full items-start justify-between gap-3 border p-4 text-left transition-all ${
                         done
                           ? 'border-emerald-500/50 bg-emerald-950/40 text-emerald-200'
                           : 'border-white/15 bg-[#0d2e1c]/60 text-white hover:border-[#c5a059] hover:bg-[#0d2e1c]'
-                      } disabled:cursor-not-allowed`}
+                      } disabled:cursor-not-allowed disabled:opacity-55`}
                     >
                       <div>
                         <p className="text-sm font-semibold">{action.label}</p>

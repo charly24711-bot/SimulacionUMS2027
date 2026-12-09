@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, BookOpen, Compass, FileText, Menu, Play, ShieldAlert, Sparkles, UserCheck, X } from 'lucide-react';
+import { Activity, BookOpen, Compass, FileText, Menu, Monitor, Play, ShieldAlert, Smartphone, Sparkles, UserCheck, X } from 'lucide-react';
 import type { StudentProfile } from '../../application/storage';
 
 export type AppRoute =
@@ -21,6 +21,8 @@ interface GlobalHeaderProps {
   onOpenStudentModal: () => void;
   priorityCardCount: number;
   reportsCount: number;
+  kioskPortraitPreview?: boolean;
+  onToggleKioskPortraitPreview?: () => void;
 }
 
 export function GlobalHeader({
@@ -32,6 +34,8 @@ export function GlobalHeader({
   onOpenStudentModal,
   priorityCardCount,
   reportsCount,
+  kioskPortraitPreview = false,
+  onToggleKioskPortraitPreview,
 }: GlobalHeaderProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -78,7 +82,11 @@ export function GlobalHeader({
   return (
     <>
       <header
-        className={`no-print fixed top-0 left-0 right-0 z-50 border-b transition-all duration-500 ${
+        className={`no-print z-50 border-b transition-all duration-500 ${
+          kioskPortraitPreview
+            ? 'relative shrink-0'
+            : 'fixed top-0 left-0 right-0'
+        } ${
           scrolled
             ? 'border-[#c5a059]/30 bg-[#07170e]/95 shadow-[0_10px_34px_rgba(0,0,0,0.55)] backdrop-blur-xl'
             : 'border-white/10 bg-[#07170e]/75 backdrop-blur-md'
@@ -108,7 +116,7 @@ export function GlobalHeader({
             </div>
           </button>
 
-          <nav className="hidden items-center gap-3.5 lg:flex xl:gap-5" aria-label="Navegación principal">
+          <nav className="kiosk-desktop-nav hidden items-center gap-5 xl:flex 2xl:gap-6" aria-label="Navegación principal">
             {navItems.map((item) => {
               const active = currentRoute === item.id;
               return (
@@ -116,7 +124,7 @@ export function GlobalHeader({
                   key={item.id}
                   type="button"
                   onClick={() => handleGo(item.id)}
-                  className={`font-editorial relative cursor-pointer whitespace-nowrap text-[11px] font-bold tracking-[0.12em] transition-colors xl:text-[12.5px] xl:tracking-[0.16em] ${
+                  className={`font-editorial relative cursor-pointer whitespace-nowrap px-1 py-1 text-[11.5px] font-bold tracking-[0.13em] transition-colors 2xl:text-[12.5px] 2xl:tracking-[0.16em] ${
                     item.accent === 'red'
                       ? active
                         ? 'text-[#ff2e3b]'
@@ -138,46 +146,83 @@ export function GlobalHeader({
               );
             })}
 
-            <button
-              type="button"
-              onClick={onReplayIntro}
-              title="Reproducir apertura institucional con sonido"
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap border border-white/20 bg-black/40 px-2 py-1.5 font-mono-tech text-[10px] tracking-wider text-[#a1b2a8] uppercase transition-colors hover:border-[#c5a059] hover:text-[#e2c275]"
-            >
-              <Play className="h-3 w-3 shrink-0" />
-              <span>Intro</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenStudentModal}
-              title="Cambiar perfil del estudiante y voz del médico tratante"
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border border-[#c5a059]/45 bg-[#0d2e1c] px-2 py-1.5 font-mono-tech text-[10px] tracking-wider text-[#e2c275] uppercase transition-colors hover:border-[#e2c275] hover:bg-[#123d25]"
-            >
-              <UserCheck className="h-3.5 w-3.5 shrink-0" />
-              <span>{studentProfile.sex === 'F' ? 'Alumna · F' : 'Alumno · M'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenAssistant}
-              className="btn-editorial-gold btn-editorial shrink-0 whitespace-nowrap !py-1.5 !px-3 !text-[10.5px]"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Tutor IA
-              {priorityCardCount > 0 && (
-                <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center bg-[#ff2e3b] px-1 font-mono-tech text-[10px] text-white">
-                  {priorityCardCount}
-                </span>
+            <div className="ml-2 flex items-center gap-2.5 border-l border-white/15 pl-4">
+              {onToggleKioskPortraitPreview && (
+                <button
+                  type="button"
+                  onClick={onToggleKioskPortraitPreview}
+                  title="Alternar vista previa de monitor vertical 22&quot; (1080×1920)"
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border px-2.5 py-1.5 font-mono-tech text-[10px] tracking-wider uppercase transition-colors ${
+                    kioskPortraitPreview
+                      ? 'border-[#c5a059] bg-[#c5a059] font-bold text-[#07170e]'
+                      : 'border-white/20 bg-black/40 text-[#a1b2a8] hover:border-[#c5a059] hover:text-[#e2c275]'
+                  }`}
+                >
+                  {kioskPortraitPreview ? (
+                    <Monitor className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <Smartphone className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span>22&quot; 9:16</span>
+                </button>
               )}
-            </button>
+
+              <button
+                type="button"
+                onClick={onReplayIntro}
+                title="Reproducir apertura institucional con sonido"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border border-white/20 bg-black/40 px-2.5 py-1.5 font-mono-tech text-[10px] tracking-wider text-[#a1b2a8] uppercase transition-colors hover:border-[#c5a059] hover:text-[#e2c275]"
+              >
+                <Play className="h-3 w-3 shrink-0" />
+                <span>Intro</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenStudentModal}
+                title="Cambiar perfil del estudiante y voz del médico tratante"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border border-[#c5a059]/45 bg-[#0d2e1c] px-2.5 py-1.5 font-mono-tech text-[10px] tracking-wider text-[#e2c275] uppercase transition-colors hover:border-[#e2c275] hover:bg-[#123d25]"
+              >
+                <UserCheck className="h-3.5 w-3.5 shrink-0" />
+                <span>{studentProfile.sex === 'F' ? 'Alumna · F' : 'Alumno · M'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenAssistant}
+                className="btn-editorial-gold btn-editorial shrink-0 whitespace-nowrap !py-1.5 !px-3.5 !text-[10.5px]"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Tutor IA
+                {priorityCardCount > 0 && (
+                  <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center bg-[#ff2e3b] px-1 font-mono-tech text-[10px] text-white">
+                    {priorityCardCount}
+                  </span>
+                )}
+              </button>
+            </div>
           </nav>
 
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="kiosk-mobile-nav flex items-center gap-2.5 xl:hidden">
+            {onToggleKioskPortraitPreview && (
+              <button
+                type="button"
+                onClick={onToggleKioskPortraitPreview}
+                title="Alternar vista previa de monitor vertical 22&quot; (1080×1920)"
+                className={`inline-flex items-center gap-1 border px-2.5 py-2 font-mono-tech text-[10px] font-bold uppercase transition-colors ${
+                  kioskPortraitPreview
+                    ? 'border-[#c5a059] bg-[#c5a059] text-[#07170e]'
+                    : 'border-white/25 bg-[#0d2e1c] text-[#e2c275]'
+                }`}
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+                <span>22&quot;</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => handleGo('sala-roja')}
-              className="btn-editorial btn-editorial-red !py-2 !px-3 !text-[11px]"
+              className="btn-editorial btn-editorial-red !py-2 !px-3.5 !text-[11px]"
             >
               <Activity className="h-3.5 w-3.5" />
               Sala Roja
@@ -206,7 +251,7 @@ export function GlobalHeader({
 
       {/* Fullscreen Editorial Drawer */}
       {drawerOpen && (
-        <div className="no-print animate-drawer-fade fixed inset-0 z-40 flex flex-col justify-between bg-[#07170e]/98 px-6 pt-24 pb-16 backdrop-blur-xl lg:hidden">
+        <div className="no-print animate-drawer-fade fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-[#07170e]/98 px-6 pt-24 pb-16 backdrop-blur-xl">
           <div className="space-y-4">
             <button
               type="button"
@@ -279,7 +324,11 @@ export function GlobalHeader({
       )}
 
       {/* Persistent Academic Disclaimer Ticker Bar */}
-      <div className="no-print fixed bottom-0 left-0 right-0 z-40 border-t border-[#c5a059]/25 bg-[#07170e]/95 px-4 py-1.5 backdrop-blur-md">
+      <div
+        className={`no-print left-0 right-0 bottom-0 z-40 border-t border-[#c5a059]/25 bg-[#07170e]/95 px-4 py-1.5 backdrop-blur-md ${
+          kioskPortraitPreview ? 'absolute' : 'fixed'
+        }`}
+      >
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px] tracking-[0.12em] uppercase">
           <div className="flex items-center gap-2.5">
             <span className="bg-[#ff2e3b] px-1.5 py-0.5 font-bold text-white">EDUCATIVO</span>

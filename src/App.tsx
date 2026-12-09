@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Volume2 } from 'lucide-react';
+import { EyeOff, Sparkles, Volume2 } from 'lucide-react';
 import {
   loadDebriefingHistory,
   loadFsrsDeck,
@@ -32,6 +32,7 @@ import {
 export function App() {
   const [route, setRoute] = useState<AppRoute>('landing');
   const [med303Tab, setMed303Tab] = useState<Med303Tab>('teoria');
+  const [selectedUnitScene, setSelectedUnitScene] = useState<number | null>(null);
   const [selectedScenarioId, setSelectedScenarioId] = useState<string | undefined>(undefined);
   const [assistantOpen, setAssistantOpen] = useState(false);
 
@@ -42,6 +43,14 @@ export function App() {
   );
   const [studentProfile, setStudentProfile] = useState<StudentProfile>(() => loadStudentProfile());
   const [studentModalOpen, setStudentModalOpen] = useState(false);
+  const [doctorFabHidden, setDoctorFabHidden] = useState(false);
+  const [kioskPortraitPreview, setKioskPortraitPreview] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('upms_kiosk_portrait_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [introState, setIntroState] = useState<{ open: boolean; withAudio: boolean }>(() => {
     try {
       const seen = sessionStorage.getItem('upms_intro_seen_v1') === '1';
@@ -138,19 +147,33 @@ export function App() {
     updateFsrsDeck(next);
   };
 
+  const scrollModuleToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.querySelector('.upms-kiosk-scroll-body')?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleNavigate = (nextRoute: AppRoute, subTab?: string) => {
+    setSelectedUnitScene(null);
     if (nextRoute === 'med303' && subTab) {
       setMed303Tab(subTab as Med303Tab);
     }
     setRoute(nextRoute);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollModuleToTop();
+  };
+
+  const handleLaunchUnitScene = (unitNumber: number) => {
+    stopDoctorVoice();
+    setMed303Tab('teoria');
+    setSelectedUnitScene(unitNumber);
+    setRoute('med303');
+    scrollModuleToTop();
   };
 
   const handleLaunchScenario = (mode: 'sala-roja' | 'march', scenarioId: string) => {
     stopDoctorVoice();
     setSelectedScenarioId(scenarioId);
     setRoute(mode);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollModuleToTop();
   };
 
   const handleCompleteDebriefing = (report: DebriefingReport) => {
@@ -192,8 +215,27 @@ export function App() {
     setIntroState({ open: true, withAudio: true });
   };
 
-  return (
-    <div className="min-h-screen bg-[#07170e] text-white">
+  const handleToggleKioskPortraitPreview = () => {
+    setKioskPortraitPreview((prev) => {
+      const next = !prev;
+      try {
+        sessionStorage.setItem('upms_kiosk_portrait_v1', next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const appShell = (
+    <div
+      data-kiosk-portrait={kioskPortraitPreview ? 'true' : undefined}
+      className={
+        kioskPortraitPreview
+          ? 'relative flex h-full w-full flex-col overflow-hidden bg-[#07170e] text-white'
+          : 'min-h-screen bg-[#07170e] text-white'
+      }
+    >
       {introState.open && (
         <IntroSplash startWithAudio={introState.withAudio} onFinish={handleFinishIntro} />
       )}
@@ -207,19 +249,35 @@ export function App() {
         onOpenStudentModal={() => setStudentModalOpen(true)}
         priorityCardCount={priorityCardCount}
         reportsCount={reports.length}
+        kioskPortraitPreview={kioskPortraitPreview}
+        onToggleKioskPortraitPreview={handleToggleKioskPortraitPreview}
       />
+
+      <div
+        className={
+          kioskPortraitPreview
+            ? 'upms-kiosk-scroll-body min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-16'
+            : ''
+        }
+      >
 
       {route === 'landing' && (
         <EditorialLanding
           onNavigate={handleNavigate}
           onLaunchScenario={handleLaunchScenario}
+          onLaunchUnitScene={handleLaunchUnitScene}
+          studentProfile={studentProfile}
+          onOpenStudentModal={() => setStudentModalOpen(true)}
+          reportsCount={reports.length}
+          priorityCardCount={priorityCardCount}
         />
       )}
 
       {route === 'med303' && (
         <Med303Workspace
-          key={med303Tab}
+          key={`${med303Tab}-${selectedUnitScene ?? 'none'}`}
           initialTab={med303Tab}
+          initialSceneUnit={selectedUnitScene}
           fsrsDeck={fsrsDeck}
           studentProfile={studentProfile}
           onChangeStudentSex={handleChangeStudentSex}
@@ -279,58 +337,90 @@ export function App() {
           onStartGuardia={() => handleNavigate('guardia')}
         />
       )}
+      </div>
 
       {/* Floating Animated 3D Doctor Logical Guide FAB */}
-      <div className="no-print fixed right-5 bottom-12 z-40 flex items-center gap-2.5">
+      {doctorFabHidden ? (
         <button
           type="button"
-          onClick={() =>
-            isDoctorSpeaking ? stopDoctorVoice() : speakModuleGuide(route)
-          }
-          title={
-            isDoctorSpeaking
-              ? 'Silenciar explicación del doctor'
-              : 'Escuchar explicación de este módulo'
-          }
-          className={`flex h-9 items-center gap-1.5 rounded-full border px-3 font-mono-tech text-[10px] tracking-wider uppercase shadow-lg backdrop-blur-md transition-all ${
-            isDoctorSpeaking
-              ? 'border-emerald-400 bg-emerald-950/90 text-emerald-300'
-              : 'border-[#c5a059]/60 bg-[#07170e]/90 text-[#e2c275] hover:border-[#e2c275] hover:bg-[#0d2e1c]'
+          onClick={() => setDoctorFabHidden(false)}
+          title="Mostrar asistente flotante"
+          className={`no-print right-4 bottom-12 z-40 inline-flex items-center gap-1.5 rounded-full border border-[#c5a059]/60 bg-[#07170e]/95 px-3 py-1.5 font-mono-tech text-[10px] font-bold text-[#e2c275] uppercase shadow-lg backdrop-blur-md hover:border-[#e2c275] hover:bg-[#0d2e1c] ${
+            kioskPortraitPreview ? 'absolute' : 'fixed'
           }`}
         >
-          <Volume2 className={`h-3.5 w-3.5 ${isDoctorSpeaking ? 'animate-pulse' : ''}`} />
-          <span className="hidden sm:inline">
-            {isDoctorSpeaking ? 'Hablando...' : 'Explicar'}
-          </span>
+          <Sparkles className="h-3.5 w-3.5" />
+          <span>Asistente</span>
         </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setAssistantOpen(true);
-            if (!isDoctorSpeaking) {
-              speakModuleGuide(route);
-            }
-          }}
-          aria-label="Abrir Guía Clínica 3D UPMS"
-          className="animate-doctor-float group relative flex h-24 w-24 cursor-pointer items-center justify-center rounded-full border-2 border-[#e2c275]/90 bg-[#07170e] p-0 shadow-[0_14px_36px_rgba(0,0,0,0.72),0_0_28px_rgba(197,160,89,0.52)] transition-transform duration-300 hover:scale-110 sm:h-28 sm:w-28"
+      ) : (
+        <div
+          className={`no-print right-4 bottom-12 z-40 flex items-center gap-2 ${
+            kioskPortraitPreview ? 'absolute' : 'fixed'
+          }`}
         >
-          <span
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 rounded-full border ${
+          <button
+            type="button"
+            onClick={() => {
+              stopDoctorVoice();
+              setDoctorFabHidden(true);
+            }}
+            title="Esconder asistente flotante"
+            className="flex h-8 items-center gap-1 rounded-full border border-white/25 bg-[#07170e]/90 px-2.5 font-mono-tech text-[10px] text-[#a1b2a8] uppercase shadow-lg backdrop-blur-md transition-colors hover:border-[#c5a059] hover:text-white"
+          >
+            <EyeOff className="h-3 w-3" />
+            <span className="hidden sm:inline">Esconder</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              isDoctorSpeaking ? stopDoctorVoice() : speakModuleGuide(route)
+            }
+            title={
               isDoctorSpeaking
-                ? 'animate-ping border-emerald-400/80'
-                : 'animate-doctor-halo border-[#e2c275]/75'
+                ? 'Silenciar explicación del doctor'
+                : 'Escuchar explicación de este módulo'
+            }
+            className={`flex h-9 items-center gap-1.5 rounded-full border px-3 font-mono-tech text-[10px] tracking-wider uppercase shadow-lg backdrop-blur-md transition-all ${
+              isDoctorSpeaking
+                ? 'border-emerald-400 bg-emerald-950/90 text-emerald-300'
+                : 'border-[#c5a059]/60 bg-[#07170e]/90 text-[#e2c275] hover:border-[#e2c275] hover:bg-[#0d2e1c]'
             }`}
-          />
-          <DoctorGuideAvatar isSpeaking={isDoctorSpeaking} />
-          {priorityCardCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ff2e3b] px-1 font-mono-tech text-[10px] font-bold text-white shadow">
-              {priorityCardCount}
+          >
+            <Volume2 className={`h-3.5 w-3.5 ${isDoctorSpeaking ? 'animate-pulse' : ''}`} />
+            <span className="hidden sm:inline">
+              {isDoctorSpeaking ? 'Hablando...' : 'Explicar'}
             </span>
-          )}
-        </button>
-      </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setAssistantOpen(true);
+              if (!isDoctorSpeaking) {
+                speakModuleGuide(route);
+              }
+            }}
+            aria-label="Abrir Guía Clínica 3D UPMS"
+            className="animate-doctor-float group relative flex h-24 w-24 cursor-pointer items-center justify-center rounded-full border-2 border-[#e2c275]/90 bg-[#07170e] p-0 shadow-[0_14px_36px_rgba(0,0,0,0.72),0_0_28px_rgba(197,160,89,0.52)] transition-transform duration-300 hover:scale-110 sm:h-28 sm:w-28"
+          >
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-0 rounded-full border ${
+                isDoctorSpeaking
+                  ? 'animate-ping border-emerald-400/80'
+                  : 'animate-doctor-halo border-[#e2c275]/75'
+              }`}
+            />
+            <DoctorGuideAvatar isSpeaking={isDoctorSpeaking} />
+            {priorityCardCount > 0 && (
+              <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ff2e3b] px-1 font-mono-tech text-[10px] font-bold text-white shadow">
+                {priorityCardCount}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
 
       <AssistantDrawer
         open={assistantOpen}
@@ -357,6 +447,27 @@ export function App() {
         onSave={handleSaveStudentProfile}
         onClose={() => setStudentModalOpen(false)}
       />
+    </div>
+  );
+
+  if (!kioskPortraitPreview) {
+    return appShell;
+  }
+
+  return (
+    <div className="upms-kiosk-preview-backdrop">
+      <div className="mb-2 flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.16em] text-[#e2c275] uppercase">
+        <span className="h-2 w-2 rounded-full bg-emerald-400" />
+        <span>Vista Previa Cabina 22&quot; Vertical · 1080×1920 (9:16)</span>
+        <button
+          type="button"
+          onClick={handleToggleKioskPortraitPreview}
+          className="border border-[#c5a059]/60 bg-[#0d2e1c] px-2.5 py-0.5 text-[10px] text-white hover:bg-[#c5a059] hover:text-[#07170e]"
+        >
+          Salir de vista 9:16
+        </button>
+      </div>
+      <div className="upms-kiosk-preview-shell">{appShell}</div>
     </div>
   );
 }

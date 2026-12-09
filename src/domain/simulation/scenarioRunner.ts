@@ -175,7 +175,7 @@ export function applyIntervention(
   if (!scenario) {
     throw new Error('Scenario definition is required to apply intervention.');
   }
-  if (session.status !== 'running') return session;
+  if (session.status === 'failed' || session.status === 'ended') return session;
 
   const action = scenario.interventions.find((i) => i.id === interventionId);
   if (!action) return session;
@@ -301,7 +301,7 @@ export function tickSimulation(
   scenario: ClinicalScenario,
   deltaSec: number,
 ): SimulationSession {
-  if (session.status !== 'running') return session;
+  if (session.status === 'failed' || session.status === 'ended') return session;
 
   const nextPhys = stepPhysiology(session.physiology, deltaSec);
 
