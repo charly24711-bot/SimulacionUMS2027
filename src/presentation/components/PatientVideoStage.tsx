@@ -73,25 +73,68 @@ export function PatientVideoStage({
 
   const isLoopingIdle = !isOverrideActive && clipPhase === 'idle' && Boolean(scene.idleVideoUrl);
 
+  const prevSrcRef = useRef<string | undefined>(undefined);
+
   useEffect(() => {
+    let cancelled = false;
     setVideoError(false);
     const vid = videoRef.current;
     if (!vid || !activeVideoSrc) return;
-    vid.currentTime = 0;
+
+    const srcChanged = prevSrcRef.current !== activeVideoSrc;
+    if (srcChanged) {
+      prevSrcRef.current = activeVideoSrc;
+      vid.load();
+    }
+
     const shouldMute = isOverrideActive
       ? forceMuted || !overrideVideoHasAudio
       : forceMuted || isLoopingIdle || clipPhase === 'reaction';
     vid.muted = shouldMute;
     setMuted(shouldMute);
-    vid
-      .play()
-      .then(() => setPlaying(true))
-      .catch(() => {
-        // Fallback if browser blocks unmuted autoplay
-        vid.muted = true;
-        setMuted(true);
-        vid.play().catch(() => setPlaying(false));
-      });
+
+    const startPlayback = () => {
+      if (cancelled) return;
+      if (srcChanged) {
+        try {
+          if (vid.readyState >= 1) vid.currentTime = 0;
+        } catch {
+          // Ignore seek before metadata
+        }
+      }
+      vid.muted = shouldMute;
+      setMuted(shouldMute);
+      vid
+        .play()
+        .then(() => {
+          if (!cancelled) setPlaying(true);
+        })
+        .catch((err: unknown) => {
+          if (cancelled) return;
+          const name = err instanceof Error ? err.name : '';
+          // Never mute the video on AbortError (triggered by fast src switches)
+          if (name === 'AbortError') return;
+          // Fallback only when browser blocks unmuted autoplay (NotAllowedError)
+          vid.muted = true;
+          setMuted(true);
+          vid.play().catch(() => {
+            if (!cancelled) setPlaying(false);
+          });
+        });
+    };
+
+    if (srcChanged && vid.readyState < 2) {
+      vid.addEventListener('canplay', startPlayback, { once: true });
+      return () => {
+        cancelled = true;
+        vid.removeEventListener('canplay', startPlayback);
+      };
+    }
+
+    startPlayback();
+    return () => {
+      cancelled = true;
+    };
   }, [
     activeVideoSrc,
     isOverrideActive,

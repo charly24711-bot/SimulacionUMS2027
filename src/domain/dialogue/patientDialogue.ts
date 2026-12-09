@@ -37,6 +37,20 @@ export function resolveDoctorAudioUrl(
   return studentSex === 'F' ? option.doctorAudioUrlFemale : option.doctorAudioUrlMale;
 }
 
+export interface DiagnosticStudySpec {
+  id: string;
+  label: string;
+  tag: string;
+  result: string;
+}
+
+export interface DifferentialOptionSpec {
+  id: string;
+  label: string;
+  correct: boolean;
+  feedback: string;
+}
+
 export interface PatientSceneSpec {
   unitNumber: number;
   unitTitle: string;
@@ -61,6 +75,8 @@ export interface PatientSceneSpec {
   introAudioUrl?: string;
   scenarioMode: 'sala-roja' | 'march';
   scenarioId: string;
+  diagnosticStudies?: DiagnosticStudySpec[];
+  differentialOptions?: DifferentialOptionSpec[];
   questions: PatientQuestionOption[];
 }
 

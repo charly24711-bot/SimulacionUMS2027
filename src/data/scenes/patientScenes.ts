@@ -10,7 +10,7 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
     settingLabel: 'Área de Triaje START · Accidente Múltiple',
     chiefComplaint: 'Disnea progresiva y mareo tras colisión en autobús',
     initialSpeech:
-      'Doctor, por favor ayúdeme... iba en el colectivo cuando chocamos. No puedo caminar bien, me falta el aire y siento el corazón acelerado. ¿Me van a atender ahora?',
+      'Che doctor, ayúdeme na... iba en el colectivo cuando chocamos. Me falta el aire y el corazón me late rapidíterei.',
     posture: 'distressed_chest',
     focalZone: 'chest',
     focalLabel: 'Tórax · Evaluación Triaje START (FR > 30 / Perfusión)',
@@ -20,12 +20,57 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
     bpText: '92/60 mmHg',
     perfusionState: 'pale',
     posterUrl: '/assets/images/u01_paciente_carlos_frame.jpg',
-    videoUrl: '/assets/videos/parte1.mp4',
-    idleVideoUrl: '/assets/videos/parte2.mp4',
-    reactionVideoUrl: '/assets/videos/parte3.mp4',
-    introAudioUrl: '/assets/audio/u01_paciente_carlos.wav',
+    videoUrl: '/assets/videos/u01_idle.mp4',
+    idleVideoUrl: '/assets/videos/u01_idle.mp4',
     scenarioMode: 'march',
     scenarioId: 'march-moto-trauma',
+    diagnosticStudies: [
+      {
+        id: 'u1-st-start',
+        label: 'Clasificación Triaje START',
+        tag: 'TRIAJE',
+        result:
+          'No camina + FR 32 rpm (> 30) + llenado capilar > 2 s → Prioridad ROJA (atención inmediata). Víctimas sin respiración tras abrir vía aérea = Prioridad NEGRA (reconocimiento de muerte en catástrofe).',
+      },
+      {
+        id: 'u1-st-spo2',
+        label: 'Oximetría y Frecuencia Resp.',
+        tag: 'MONITOR',
+        result: 'SpO₂ 90 % aire ambiente, FR 32 rpm con tiraje leve → hipoxemia aguda.',
+      },
+      {
+        id: 'u1-st-ecg',
+        label: 'ECG Portátil 12 Derivaciones',
+        tag: 'CARDIO',
+        result: 'Taquicardia sinusal 124 lpm secundaria a hipoxemia/dolor, sin elevación del ST.',
+      },
+      {
+        id: 'u1-st-glu',
+        label: 'Glucemia Capilar (HGT)',
+        tag: 'LAB',
+        result: '108 mg/dL (descarta hipoglucemia como causa del mareo).',
+      },
+    ],
+    differentialOptions: [
+      {
+        id: 'u1-dx-yellow',
+        label: 'Prioridad AMARILLA (diferible porque está lúcido y obedece órdenes)',
+        correct: false,
+        feedback: 'Error en START: aunque obedece órdenes, FR > 30 rpm e hipoperfusión definen código ROJO.',
+      },
+      {
+        id: 'u1-dx-red',
+        label: 'Código ROJO START · Trauma torácico con insuficiencia respiratoria e hipoperfusión',
+        correct: true,
+        feedback: 'Correcto: cumple criterios START de prioridad ROJA (no camina, FR 32, PA 92/60) → activar Cadena de Socorro y estabilización inmediata.',
+      },
+      {
+        id: 'u1-dx-green',
+        label: 'Prioridad VERDE · Crisis de ansiedad post-accidente',
+        correct: false,
+        feedback: 'Error grave: SpO₂ 90 % y PA 92/60 descartan ansiedad benigna.',
+      },
+    ],
     questions: [
       {
         id: 'u1-q1',
@@ -33,11 +78,10 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         doctorSpeech: 'Mateo, escúcheme bien: ¿puede levantarse y caminar hasta la zona segura?',
         keywords: ['caminar', 'camina', 'mover', 'parar', 'verde', 'start', 'levantarse'],
         patientReply:
-          'No puedo doctor, cuando intento levantarme me mareo mucho y me duele el pecho al respirar.',
+          'Ndaikatúi doctor, cuando intento levantarme me mareo mucho y me duele el pecho al respirar.',
         clinicalClue: 'Triaje START: NO camina → descarta prioridad Verde; evaluar respiración y perfusión.',
         cameraPreset: 'overview',
         category: 'critical',
-        audioUrl: '/assets/audio/u01_q1.wav',
         responseVideoUrl: '/assets/videos/u01_q1.mp4',
         responseVideoHasAudio: true,
         doctorAudioUrlMale: '/assets/audio/u01_doc_m_q1.mp3',
@@ -49,11 +93,10 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         doctorSpeech: 'Disculpe, ¿qué línea de colectivo era y a qué hora salió?',
         keywords: ['linea', 'empresa', 'hora', 'salio', 'chofer', 'boleto'],
         patientReply:
-          'Era la línea 12 que salió a las siete... pero doctor, me falta el aire, por favor ayúdeme primero.',
+          'Era la línea doce que salió a las siete... pero che doctor, me falta el aire, ayúdeme primero na.',
         clinicalClue: 'Distractor en Triaje START: datos administrativos retrasan la atención de un código ROJO.',
         cameraPreset: 'face',
         category: 'distractor',
-        audioUrl: '/assets/audio/u01_d1.wav',
         responseVideoUrl: '/assets/videos/u01_d1.mp4',
         responseVideoHasAudio: true,
         doctorAudioUrlMale: '/assets/audio/u01_doc_m_d1.mp3',
@@ -65,11 +108,10 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         doctorSpeech: 'Dígame rápido, Mateo: ¿siente falta de aire o una puntada fuerte al inspirar?',
         keywords: ['aire', 'respir', 'pecho', 'dolor', 'duel', 'disnea', 'torax', 'ahogo'],
         patientReply:
-          'Sí, respiro muy rápido y corto, siento una puntada fuerte en el costado derecho del pecho.',
+          'Sí doctor, respiro muy rápido y corto, siento una puntada fuerte acá en el costado derecho, hasyeterei.',
         clinicalClue: 'FR 32 rpm (> 30 rpm en START) → Prioridad ROJA (atención inmediata).',
         cameraPreset: 'chest',
         category: 'critical',
-        audioUrl: '/assets/audio/u01_q2.wav',
         responseVideoUrl: '/assets/videos/u01_q2.mp4',
         responseVideoHasAudio: true,
         doctorAudioUrlMale: '/assets/audio/u01_doc_m_q2.mp3',
@@ -81,11 +123,10 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         doctorSpeech: 'Respóndame breve: ¿es alérgico a algún medicamento o toma medicación diaria?',
         keywords: ['alergia', 'alergico', 'medicacion', 'remedio', 'pastilla', 'toma', 'enfermedad'],
         patientReply:
-          'No soy alérgico a nada doctor, y no tomo ninguna medicación de base.',
+          'No soy alérgico a nada doctor, y no tomo ninguna pastilla todos los días.',
         clinicalClue: 'SAMPLE (A/M): sin alergias ni anticoagulantes registrados; útil antes de procedimientos.',
         cameraPreset: 'face',
         category: 'secondary',
-        audioUrl: '/assets/audio/u01_s1.wav',
         responseVideoUrl: '/assets/videos/u01_s1.mp4',
         responseVideoHasAudio: true,
         doctorAudioUrlMale: '/assets/audio/u01_doc_m_s1.mp3',
@@ -97,11 +138,10 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         doctorSpeech: 'Míreme a los ojos, por favor: ¿recuerda su nombre completo y qué día es hoy?',
         keywords: ['nombre', 'dia', 'conciencia', 'orientado', 'ordenes', 'donde esta', 'llama'],
         patientReply:
-          'Me llamo Mateo Benítez... estoy en Ciudad del Este, pero me cuesta concentrarme porque me falta aire.',
+          'Me llamo Mateo Benítez... estoy acá en Ciudad del Este, pero me cuesta concentrarme porque me falta el aire.',
         clinicalClue: 'Obedece órdenes simples, pero taquipnea > 30 y llenado capilar lento confirman código ROJO.',
         cameraPreset: 'face',
         category: 'critical',
-        audioUrl: '/assets/audio/u01_q3.wav',
         responseVideoUrl: '/assets/videos/u01_q3.mp4',
         responseVideoHasAudio: true,
         doctorAudioUrlMale: '/assets/audio/u01_doc_m_q3.mp3',
@@ -117,7 +157,6 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         clinicalClue: 'Distractor clínico: irrelevante frente a compromiso respiratorio agudo.',
         cameraPreset: 'face',
         category: 'distractor',
-        audioUrl: '/assets/audio/u01_d2.wav',
         responseVideoUrl: '/assets/videos/u01_d2.mp4',
         responseVideoHasAudio: true,
         doctorAudioUrlMale: '/assets/audio/u01_doc_m_d2.mp3',
@@ -133,7 +172,6 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         clinicalClue: 'Piel pálida y fría, llenado capilar > 2 s → activar Cadena de Socorro y traslado inmediato.',
         cameraPreset: 'focal',
         category: 'critical',
-        audioUrl: '/assets/audio/u01_q4.wav',
         responseVideoUrl: '/assets/videos/u01_q4.mp4',
         responseVideoHasAudio: true,
         doctorAudioUrlMale: '/assets/audio/u01_doc_m_q4.mp3',
@@ -145,11 +183,10 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         doctorSpeech: 'Muy importante, Mateo: ¿se golpeó la cabeza o perdió el conocimiento en algún momento?',
         keywords: ['cabeza', 'conocimiento', 'desmayo', 'golpe', 'inconsciente', 'cervical', 'cuello'],
         patientReply:
-          'Me golpeé el costado contra el asiento pero no me desmayé; me duele un poco la nuca al moverme.',
+          'Me golpeé el costado contra el asiento pero no me desmayé doctor; me duele un poco la nuca al moverme.',
         clinicalClue: 'Sospecha de trauma asociado: mantener control cervical mientras se trata la hipoxia.',
         cameraPreset: 'face',
         category: 'critical',
-        audioUrl: '/assets/audio/u01_q5.wav',
         responseVideoUrl: '/assets/videos/u01_q5.mp4',
         responseVideoHasAudio: true,
         doctorAudioUrlMale: '/assets/audio/u01_doc_m_q5.mp3',
@@ -161,11 +198,10 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         doctorSpeech: 'Un dato más para tener en cuenta: ¿a qué hora comió por última vez?',
         keywords: ['comio', 'comida', 'almuerzo', 'desayuno', 'ayuno', 'ultima ingesta'],
         patientReply:
-          'Almorcé liviano al mediodía doctor, hace como cuatro horas.',
+          'Almorcé liviano al mediodía nomás doctor, hace como cuatro horas.',
         clinicalClue: 'SAMPLE (L): última ingesta hace 4 h; dato complementario para eventual vía aérea.',
         cameraPreset: 'overview',
         category: 'secondary',
-        audioUrl: '/assets/audio/u01_s2.wav',
         responseVideoUrl: '/assets/videos/u01_s2.mp4',
         responseVideoHasAudio: true,
         doctorAudioUrlMale: '/assets/audio/u01_doc_m_s2.mp3',
@@ -177,11 +213,10 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         doctorSpeech: 'Antes de seguir, ¿quiere que avisemos primero en su trabajo?',
         keywords: ['trabajo', 'jefe', 'avisar', 'empleo', 'oficina'],
         patientReply:
-          'Después avisamos doctor, ahora por favor revíseme el pecho que me ahogo.',
+          'Después avisamos en el trabajo doctor, ahora por favor revíseme el pecho que me ahogo.',
         clinicalClue: 'Distractor: en prioridad ROJA primero se estabiliza ABCDE / MARCH.',
         cameraPreset: 'chest',
         category: 'distractor',
-        audioUrl: '/assets/audio/u01_d3.wav',
         responseVideoUrl: '/assets/videos/u01_d3.mp4',
         responseVideoHasAudio: true,
         doctorAudioUrlMale: '/assets/audio/u01_doc_m_d3.mp3',
@@ -207,35 +242,228 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
     spo2: 91,
     bpText: '88/54 mmHg',
     perfusionState: 'pale',
+    posterUrl: '/assets/images/u02_paciente_lucas_frame.jpg',
+    videoUrl: '/assets/videos/u02_idle.mp4',
+    idleVideoUrl: '/assets/videos/u02_idle.mp4',
     scenarioMode: 'march',
     scenarioId: 'march-moto-trauma',
+    diagnosticStudies: [
+      {
+        id: 'u2-st-fast',
+        label: 'Eco-FAST Abdominal / Torácico',
+        tag: 'ECO',
+        result:
+          'Líquido libre en espacio de Morison (hemoperitoneo por trauma cerrado contra manubrio) y deslizamiento pleural disminuido en hemitórax derecho.',
+      },
+      {
+        id: 'u2-st-rx',
+        label: 'Rx de Tórax Portátil',
+        tag: 'IMAGEN',
+        result:
+          'Fracturas costales derechas con hiperclaridad periférica compatible con trauma torácico cerrado de alta energía.',
+      },
+      {
+        id: 'u2-st-lab',
+        label: 'Gasometría Arterial y Lactato',
+        tag: 'LAB',
+        result: 'PaO₂ 61 mmHg, Lactato 3.6 mmol/L, Hb 9.8 g/dL → shock hipovolémico hemorrágico en curso.',
+      },
+      {
+        id: 'u2-st-ecg',
+        label: 'ECG 12 Derivaciones',
+        tag: 'CARDIO',
+        result: 'Taquicardia sinusal 126 lpm compensatoria a hipovolemia.',
+      },
+    ],
+    differentialOptions: [
+      {
+        id: 'u2-dx-minor',
+        label: 'Politraumatismo leve sin lesiones internas (alta con analgésicos)',
+        correct: false,
+        feedback: 'Peligroso: eyección a 70 km/h (Ec = ½ m·v²) con PA 88/54 y abdomen rígido obliga a asumir lesión interna grave.',
+      },
+      {
+        id: 'u2-dx-isolated',
+        label: 'Fractura aislada de fémur sin compromiso hemodinámico',
+        correct: false,
+        feedback: 'Incompleto: ignora el hemoperitoneo por impacto contra el manubrio y el trauma torácico/TEC (GCS 14).',
+      },
+      {
+        id: 'u2-dx-shock',
+        label: 'Trauma cerrado de alta energía con shock hipovolémico, sospecha de hemoperitoneo y TEC leve (GCS 14)',
+        correct: true,
+        feedback: 'Correcto: integra mecanismo cinético (eyección 5 m, ausencia de cinturón/carrocería protectora), shock (88/54) y control espinal.',
+      },
+    ],
     questions: [
       {
         id: 'u2-q1',
         label: '¿A qué velocidad circulaba y cómo fue el impacto?',
-        keywords: ['velocidad', 'choque', 'moto', 'como', 'impacto'],
+        doctorSpeech:
+          'Lucas, dígame rápido: ¿a qué velocidad iba y cómo fue el golpe con el auto?',
+        keywords: ['velocidad', 'choque', 'moto', 'como', 'impacto', 'setenta'],
         patientReply:
           'Iba como a setenta por hora, frené de golpe y salí despedido por encima del manubrio unos cinco metros.',
-        clinicalClue: 'Energía cinética alta (Ec = ½ m·v²): asumir trauma cervical, torácico y abdominal oculto.',
+        clinicalClue:
+          'Energía cinética alta (Ec = ½ m·v²): a diferencia de un automóvil con cinturón de seguridad, en moto toda la energía se transmite al cuerpo → asumir trauma cervical, torácico y abdominal oculto.',
         cameraPreset: 'overview',
+        category: 'critical',
+        responseVideoUrl: '/assets/videos/u02_q1.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u02_doc_m_q1.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u02_doc_f_q1.mp3',
+      },
+      {
+        id: 'u2-d1',
+        label: '¿Qué marca y cilindrada es la motocicleta?',
+        doctorSpeech: 'Disculpe, ¿qué marca y cilindrada era su motocicleta?',
+        keywords: ['marca', 'cilindrada', 'modelo', 'moto', 'motor'],
+        patientReply:
+          'Es una moto ciento cincuenta doctor, pero ahora me duele muchísimo el pecho y la pierna.',
+        clinicalClue:
+          'Distractor: la marca del vehículo no cambia la prioridad clínica frente a un trauma de alta energía.',
+        cameraPreset: 'face',
+        category: 'distractor',
+        responseVideoUrl: '/assets/videos/u02_d1.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u02_doc_m_d1.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u02_doc_f_d1.mp3',
       },
       {
         id: 'u2-q2',
         label: '¿Golpeó la cabeza o perdió el conocimiento?',
-        keywords: ['cabeza', 'casco', 'conocimiento', 'desmayo'],
+        doctorSpeech:
+          'Muy importante, Lucas: ¿se golpeó la cabeza con el casco o perdió el conocimiento?',
+        keywords: ['cabeza', 'casco', 'conocimiento', 'desmayo', 'aturdido', 'tec'],
         patientReply:
           'El casco se rajó en el frente... creo que me quedé aturdido unos segundos antes de que llegara la ambulancia.',
-        clinicalClue: 'Sospecha obligatoria de lesión cervical y TEC: mantener restricción espinal neutra.',
+        clinicalClue:
+          'Sospecha obligatoria de lesión cervical y TEC: mantener restricción espinal neutra y reevaluar Glasgow.',
         cameraPreset: 'face',
+        category: 'critical',
+        responseVideoUrl: '/assets/videos/u02_q2.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u02_doc_m_q2.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u02_doc_f_q2.mp3',
+      },
+      {
+        id: 'u2-s1',
+        label: '¿Tiene alergias o toma medicación diaria?',
+        doctorSpeech:
+          'Respóndame breve: ¿tiene alguna alergia a medicamentos o toma medicación diaria?',
+        keywords: ['alergia', 'medicacion', 'remedio', 'pastilla', 'enfermedad'],
+        patientReply:
+          'No soy alérgico a nada doctor, y no tomo ninguna medicación de base.',
+        clinicalClue:
+          'SAMPLE (A/M): sin alergias ni anticoagulantes previos; dato clave antes de analgesia o cirugía.',
+        cameraPreset: 'face',
+        category: 'secondary',
+        responseVideoUrl: '/assets/videos/u02_s1.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u02_doc_m_s1.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u02_doc_f_s1.mp3',
       },
       {
         id: 'u2-q3',
         label: '¿Dónde siente el dolor más intenso ahora?',
-        keywords: ['dolor', 'donde', 'pecho', 'pierna'],
+        doctorSpeech:
+          'Sin mover el cuello, dígame exactamente dónde siente el dolor más fuerte ahora.',
+        keywords: ['dolor', 'donde', 'pecho', 'pierna', 'muslo', 'sangre'],
         patientReply:
-          'En el lado derecho del tórax cuando tomo aire y en la pierna izquierda, siento caliente y mojado el pantalón.',
-        clinicalClue: 'Priorizar protocolo XABCDE / MARCH: controlar sangrado activo antes de evaluación secundaria.',
+          'En el lado derecho del tórax cuando tomo aire y en el muslo izquierdo, siento caliente y mojado el pantalón.',
+        clinicalClue:
+          'Priorizar protocolo XABCDE / MARCH: controlar sangrado activo en muslo antes de evaluación secundaria.',
         cameraPreset: 'focal',
+        category: 'critical',
+        responseVideoUrl: '/assets/videos/u02_q3.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u02_doc_m_q3.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u02_doc_f_q3.mp3',
+      },
+      {
+        id: 'u2-d2',
+        label: '¿Tenía la habilitación y el seguro al día?',
+        doctorSpeech:
+          'Una consulta administrativa: ¿tenía la habilitación y el seguro de la moto al día?',
+        keywords: ['habilitacion', 'seguro', 'documentos', 'registro', 'papeles'],
+        patientReply:
+          'Sí está todo en la billetera doctor, pero me estoy mareando mucho, revíseme por favor.',
+        clinicalClue:
+          'Distractor administrativo: retrasar la reanimación en un paciente hipotenso (88/54) aumenta la mortalidad.',
+        cameraPreset: 'face',
+        category: 'distractor',
+        responseVideoUrl: '/assets/videos/u02_d2.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u02_doc_m_d2.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u02_doc_f_d2.mp3',
+      },
+      {
+        id: 'u2-q4',
+        label: '¿Golpeó el abdomen contra el manubrio o siente náuseas?',
+        doctorSpeech:
+          'Necesito saber esto por el mecanismo del impacto: ¿golpeó la panza contra el manubrio o siente náuseas?',
+        keywords: ['abdomen', 'panza', 'manubrio', 'nauseas', 'vomito', 'cavitacion'],
+        patientReply:
+          'Sí doctor, primero me golpeé el abdomen y el muslo contra el manubrio antes de volar; siento la panza dura y ganas de vomitar.',
+        clinicalClue:
+          'Trauma abdominal cerrado por cavitación + hipotensión: sospechar hemoperitoneo (FAST prioritario).',
+        cameraPreset: 'chest',
+        category: 'critical',
+        responseVideoUrl: '/assets/videos/u02_q4.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u02_doc_m_q4.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u02_doc_f_q4.mp3',
+      },
+      {
+        id: 'u2-q5',
+        label: '¿Siente hormigueo en extremidades, frío o mareo?',
+        doctorSpeech:
+          'No mueva la cabeza: ¿siente hormigueo en los brazos o piernas, o mucho frío y mareo?',
+        keywords: ['hormigueo', 'frio', 'mareo', 'sed', 'shock', 'perfusion', 'dedos'],
+        patientReply:
+          'Puedo mover los dedos sin hormigueo doctor, pero tengo mucho frío, sed y siento que se me nubla la vista.',
+        clinicalClue:
+          'Sed, frío y visión borrosa con PA 88/54 y FC 126 → shock hipovolémico hemorrágico en progresión.',
+        cameraPreset: 'face',
+        category: 'critical',
+        responseVideoUrl: '/assets/videos/u02_q5.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u02_doc_m_q5.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u02_doc_f_q5.mp3',
+      },
+      {
+        id: 'u2-s2',
+        label: '¿A qué hora comió o bebió por última vez?',
+        doctorSpeech:
+          'Un dato importante por si entra a quirófano: ¿a qué hora comió por última vez?',
+        keywords: ['comio', 'desayuno', 'ayuno', 'comida', 'ultima ingesta'],
+        patientReply:
+          'Desayuné café con pan hace como tres horas doctor.',
+        clinicalClue:
+          'SAMPLE (L): última ingesta hace 3 h; información útil para inducción de secuencia rápida o cirugía.',
+        cameraPreset: 'overview',
+        category: 'secondary',
+        responseVideoUrl: '/assets/videos/u02_s2.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u02_doc_m_s2.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u02_doc_f_s2.mp3',
+      },
+      {
+        id: 'u2-d3',
+        label: '¿Quiere que llamemos primero a un mecánico por la moto?',
+        doctorSpeech:
+          'Antes de seguir, ¿quiere que llamemos primero a un mecánico para retirar la moto?',
+        keywords: ['mecanico', 'grua', 'retirar', 'taller', 'moto'],
+        patientReply:
+          'No importa la moto doctor, me falta el aire y me duele todo el cuerpo.',
+        clinicalClue:
+          'Distractor: en trauma cerrado de alta energía la prioridad absoluta es estabilizar XABCDE / MARCH.',
+        cameraPreset: 'chest',
+        category: 'distractor',
+        responseVideoUrl: '/assets/videos/u02_d3.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u02_doc_m_d3.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u02_doc_f_d3.mp3',
       },
     ],
   },
@@ -257,35 +485,231 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
     spo2: 97,
     bpText: '116/74 mmHg',
     perfusionState: 'normal',
+    posterUrl: '/assets/images/u03_paciente_sofia_frame.jpg',
+    videoUrl: '/assets/videos/u03_idle.mp4',
+    idleVideoUrl: '/assets/videos/u03_idle.mp4',
     scenarioMode: 'march',
     scenarioId: 'march-moto-trauma',
+    diagnosticStudies: [
+      {
+        id: 'u3-st-scene',
+        label: 'Check de Seguridad de Escena (Perímetro)',
+        tag: 'ESCENA',
+        result:
+          'Riesgo eléctrico activo (cable caído sobre capot), olor a combustible y tránsito rápido → mantener zona segura, señalizar ruta y solicitar ANDE + Bomberos Voluntarios.',
+      },
+      {
+        id: 'u3-st-nv',
+        label: 'Evaluación Neurovascular Brazo Izq.',
+        tag: 'FÍSICO',
+        result:
+          'Pulso radial presente y simétrico, llenado capilar < 2 s, sensibilidad y motricidad digital conservadas; herida cortante superficial en antebrazo.',
+      },
+      {
+        id: 'u3-st-vitals',
+        label: 'Control de Signos Vitales en Ruta',
+        tag: 'MONITOR',
+        result: 'PA 116/74 mmHg, FC 104 lpm, SpO₂ 97 %, FR 22 rpm (taquipnea leve reactiva al susto).',
+      },
+      {
+        id: 'u3-st-glu',
+        label: 'Glucemia Capilar Prehospitalaria',
+        tag: 'LAB',
+        result: '98 mg/dL (normal; paciente plenamente lúcida y capaz de otorgar consentimiento informado).',
+      },
+    ],
+    differentialOptions: [
+      {
+        id: 'u3-dx-enter',
+        label: 'Ingresar de inmediato al vehículo para rescatar pertenencias y revisar el motor',
+        correct: false,
+        feedback: 'Error crítico de seguridad: nunca se expone al equipo ante cables energizados y combustible derramado.',
+      },
+      {
+        id: 'u3-dx-safe',
+        label: 'Escena insegura (riesgo eléctrico/incendio) + víctima lúcida estable (GCS 15) con herida en antebrazo',
+        correct: true,
+        feedback: 'Correcto: prioridad #1 asegurar perímetro y activar bomberos/ANDE; respetar consentimiento expreso y confidencialidad de la víctima.',
+      },
+      {
+        id: 'u3-dx-shock',
+        label: 'Shock hemorrágico grave con pérdida de conciencia (consentimiento implícito)',
+        correct: false,
+        feedback: 'Incorrecto: PA 116/74, SpO₂ 97 % y GCS 15/15 confirman paciente estable y lúcida (requiere consentimiento expreso, no implícito).',
+      },
+    ],
     questions: [
       {
         id: 'u3-q1',
         label: '¿Me autoriza a evaluarla tras asegurar el perímetro?',
-        keywords: ['autoriza', 'permiso', 'consentimiento', 'legal'],
+        doctorSpeech:
+          'Sofía, soy del equipo de salud. La zona está señalizada: ¿me autoriza a evaluarla?',
+        keywords: ['autoriza', 'permiso', 'consentimiento', 'legal', 'asistir'],
         patientReply:
-          'Sí doctor, por favor ayúdeme, pero primero avisemos a los bomberos por los cables.',
-        clinicalClue: 'Paciente lúcida otorga consentimiento expreso; prioridad #1 absoluta: seguridad de escena.',
+          'Sí doctor, por favor ayúdeme, pero primero avisemos a los bomberos por los cables caídos.',
+        clinicalClue:
+          'Paciente lúcida otorga consentimiento expreso; prioridad #1 absoluta: seguridad de escena (yo, equipo, víctima).',
         cameraPreset: 'face',
+        category: 'critical',
+        audioUrl: '/assets/audio/u03_q1.mp3',
+        responseVideoUrl: '/assets/videos/u03_q1.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u03_doc_m_q1.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u03_doc_f_q1.mp3',
+      },
+      {
+        id: 'u3-d1',
+        label: '¿Voy rápido al auto a sacar su cartera antes de los bomberos?',
+        doctorSpeech:
+          '¿Quiere que vaya rápido al auto a sacar su cartera antes de los bomberos?',
+        keywords: ['cartera', 'bolso', 'auto', 'entrar', 'sacar', 'pertenencias'],
+        patientReply:
+          '¡No doctor, ni se acerque! Hay cables chispeando en el suelo y olor fuerte a nafta, no arriesgue su vida por la cartera.',
+        clinicalClue:
+          'Distractor crítico de seguridad: nunca ingresar a una escena con riesgo eléctrico o de incendio activo.',
+        cameraPreset: 'overview',
+        category: 'distractor',
+        responseVideoUrl: '/assets/videos/u03_d1.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u03_doc_m_d1.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u03_doc_f_d1.mp3',
       },
       {
         id: 'u3-q2',
         label: '¿Qué riesgos visibles hay alrededor del vehículo?',
-        keywords: ['riesgo', 'escena', 'cable', 'combustible', 'seguro'],
+        doctorSpeech:
+          '¿Qué peligros visibles hay cerca del auto para reportar a bomberos y policía?',
+        keywords: ['riesgo', 'escena', 'cable', 'combustible', 'seguro', 'humo', 'trafico'],
         patientReply:
-          'El motor sigue humeando y hay tráfico pasando muy rápido por el carril de al lado.',
-        clinicalClue: 'Regla prehospitalaria: señalizar, cortar riesgos eléctricos/combustibles y proteger al equipo.',
+          'El motor sigue humeando, se cortó un cable de luz sobre el capot y hay tráfico pasando muy rápido por el carril de al lado, ¡y peligrosoiterei doctor!',
+        clinicalClue:
+          'Regla prehospitalaria: señalizar tránsito, solicitar corte eléctrico/bomberos y mantener distancia de seguridad.',
         cameraPreset: 'overview',
+        category: 'critical',
+        responseVideoUrl: '/assets/videos/u03_q2.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u03_doc_m_q2.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u03_doc_f_q2.mp3',
+      },
+      {
+        id: 'u3-s1',
+        label: '¿Tiene alergias o toma medicación diaria?',
+        doctorSpeech:
+          'Para su ficha: ¿tiene alguna alergia a medicamentos o toma pastillas diarias?',
+        keywords: ['alergia', 'medicacion', 'remedio', 'enfermedad', 'antecedente'],
+        patientReply:
+          'No tengo alergias a medicamentos ni tomo pastillas todos los días, doctor.',
+        clinicalClue:
+          'SAMPLE (A/M): sin alergias ni anticoagulantes; dato complementario seguro para analgesia o curación.',
+        cameraPreset: 'face',
+        category: 'secondary',
+        responseVideoUrl: '/assets/videos/u03_s1.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u03_doc_m_s1.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u03_doc_f_s1.mp3',
       },
       {
         id: 'u3-q3',
-        label: 'Inspeccionar extremidad lesionada',
-        keywords: ['brazo', 'herida', 'dolor', 'inspeccion'],
+        label: 'Inspeccionar herida y sensibilidad en brazo izquierdo',
+        doctorSpeech:
+          'Con su permiso reviso su brazo izquierdo. ¿Mueve los dedos y siente cuando los toco?',
+        keywords: ['brazo', 'herida', 'dolor', 'inspeccion', 'dedos', 'antebrazo', 'sensibilidad'],
         patientReply:
-          'Tengo un corte en el antebrazo izquierdo, duele al mover la muñeca pero puedo sentir los dedos.',
-        clinicalClue: 'Sensibilidad distal conservada; documentar hallazgos respetando derechos de la víctima.',
+          'Tengo un corte en el antebrazo izquierdo, me arde y me duele al girar la muñeca, pero siento bien todos los dedos.',
+        clinicalClue:
+          'Perfusión y sensibilidad distal conservadas; cubrir con gasa estéril tras asegurar la escena.',
         cameraPreset: 'focal',
+        category: 'critical',
+        responseVideoUrl: '/assets/videos/u03_q3.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u03_doc_m_q3.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u03_doc_f_q3.mp3',
+      },
+      {
+        id: 'u3-d2',
+        label: '¿Quién tuvo la culpa del choque y qué seguro tiene?',
+        doctorSpeech:
+          'Disculpe, ¿quién tuvo la culpa del choque y qué seguro tiene su auto?',
+        keywords: ['culpa', 'seguro', 'aseguradora', 'choque', 'demanda', 'policia'],
+        patientReply:
+          'Eso lo verá la policía después, doctor... ahora me duele el brazo y necesito que aseguren los cables.',
+        clinicalClue:
+          'Distractor administrativo: el equipo de salud no arbitra culpas ni seguros durante la emergencia.',
+        cameraPreset: 'face',
+        category: 'distractor',
+        responseVideoUrl: '/assets/videos/u03_d2.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u03_doc_m_d2.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u03_doc_f_d2.mp3',
+      },
+      {
+        id: 'u3-q4',
+        label: '¿Viajaba sola o hay otras víctimas en el auto?',
+        doctorSpeech:
+          'Muy importante, Sofía: ¿viajaba sola o quedó alguien más dentro del auto?',
+        keywords: ['sola', 'acompanante', 'victimas', 'alguien', 'adentro', 'pasajeros'],
+        patientReply:
+          'Venía completamente sola doctor, pude bajarme por la puerta del acompañante apenas frenó el auto.',
+        clinicalClue:
+          'Evaluación de escena: víctima única confirmada; evita movilizar recursos innecesarios de rescate vehicular.',
+        cameraPreset: 'overview',
+        category: 'critical',
+        responseVideoUrl: '/assets/videos/u03_q4.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u03_doc_m_q4.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u03_doc_f_q4.mp3',
+      },
+      {
+        id: 'u3-q5',
+        label: '¿Siente falta de aire, mareo o dolor de cuello/pecho?',
+        doctorSpeech:
+          'Además del brazo, ¿siente falta de aire, mareos o dolor en pecho o cuello?',
+        keywords: ['aire', 'mareo', 'cuello', 'pecho', 'cabeza', 'dolor', 'respirar'],
+        patientReply:
+          'Respiro un poco acelerada por el susto, pero no me duele el pecho ni el cuello y no perdí el conocimiento.',
+        clinicalClue:
+          'ABCDE estable (SpO₂ 97%, GCS 15/15): taquipnea leve reactiva al estrés, sin signos de trauma torácico ni cervical.',
+        cameraPreset: 'chest',
+        category: 'critical',
+        responseVideoUrl: '/assets/videos/u03_q5.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u03_doc_m_q5.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u03_doc_f_q5.mp3',
+      },
+      {
+        id: 'u3-s2',
+        label: '¿Quiere que avisemos a un familiar tras estabilizarla?',
+        doctorSpeech:
+          'Cuando terminemos de atenderla, ¿quiere que avisemos a algún familiar?',
+        keywords: ['familiar', 'llamar', 'avisar', 'contacto', 'mama', 'esposo'],
+        patientReply:
+          'Sí por favor doctor, cuando estemos más tranquilos me gustaría avisarle a mi hermana.',
+        clinicalClue:
+          'Trato humanizado y respeto de los derechos de la víctima sin retrasar la evaluación primaria.',
+        cameraPreset: 'face',
+        category: 'secondary',
+        audioUrl: '/assets/audio/u03_s2.mp3',
+        responseVideoUrl: '/assets/videos/u03_s2.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u03_doc_m_s2.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u03_doc_f_s2.mp3',
+      },
+      {
+        id: 'u3-d3',
+        label: '¿Puedo sacarle una foto para compartir en el grupo?',
+        doctorSpeech:
+          '¿Le molesta si saco una foto del accidente para compartirla en un grupo?',
+        keywords: ['foto', 'filmar', 'video', 'whatsapp', 'redes', 'grupo'],
+        patientReply:
+          '¡No doctor, de ninguna manera! No quiero que circulen fotos mías ni del accidente.',
+        clinicalClue:
+          'Distractor ético-legal grave: vulnera confidencialidad médica y derechos de imagen del paciente.',
+        cameraPreset: 'face',
+        category: 'distractor',
+        responseVideoUrl: '/assets/videos/u03_d3.mp4',
+        responseVideoHasAudio: true,
+        doctorAudioUrlMale: '/assets/audio/u03_doc_m_d3.mp3',
+        doctorAudioUrlFemale: '/assets/audio/u03_doc_f_d3.mp3',
       },
     ],
   },

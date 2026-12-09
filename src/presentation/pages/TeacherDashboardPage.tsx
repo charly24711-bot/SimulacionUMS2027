@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -6,9 +6,20 @@ import {
   CheckCircle2,
   Download,
   FileText,
+  MessageSquare,
+  Radio,
+  Send,
+  Tablet,
   Users,
 } from 'lucide-react';
 import type { DebriefingReport } from '../../domain/debriefing/debriefingEngine';
+import {
+  fetchLiveSnapshot,
+  sendTeacherFeedback,
+  subscribeLiveStream,
+  type LiveAttempt,
+  type LiveSnapshot,
+} from '../../application/backendClient';
 
 interface TeacherDashboardPageProps {
   reports: DebriefingReport[];
@@ -21,6 +32,52 @@ export function TeacherDashboardPage({
   onOpenReport,
   onStartGuardia,
 }: TeacherDashboardPageProps) {
+  const [liveSnapshot, setLiveSnapshot] = useState<LiveSnapshot | null>(null);
+  const [liveConnected, setLiveConnected] = useState(false);
+  const [onlyAlerts, setOnlyAlerts] = useState(false);
+  const [selectedAttemptId, setSelectedAttemptId] = useState<string | null>(null);
+  const [noteInput, setNoteInput] = useState('');
+  const [gradeInput, setGradeInput] = useState<string>('');
+  const [savingFeedback, setSavingFeedback] = useState(false);
+
+  useEffect(() => {
+    void fetchLiveSnapshot().then((snap) => {
+      if (snap) setLiveSnapshot(snap);
+    });
+    const unsubscribe = subscribeLiveStream(
+      (snap) => setLiveSnapshot(snap),
+      (connected) => setLiveConnected(connected),
+    );
+    return unsubscribe;
+  }, []);
+
+  const visibleAttempts = useMemo<LiveAttempt[]>(() => {
+    const list = liveSnapshot?.attempts ?? [];
+    return onlyAlerts ? list.filter((a) => a.trafficLight !== 'green') : list;
+  }, [liveSnapshot, onlyAlerts]);
+
+  const selectedAttempt = useMemo<LiveAttempt | null>(() => {
+    if (!selectedAttemptId || !liveSnapshot) return null;
+    return liveSnapshot.attempts.find((a) => a.attemptId === selectedAttemptId) ?? null;
+  }, [selectedAttemptId, liveSnapshot]);
+
+  const handleSelectAttempt = (att: LiveAttempt) => {
+    setSelectedAttemptId(att.attemptId);
+    setNoteInput(att.teacherNote ?? '');
+    setGradeInput(att.teacherGrade ? String(att.teacherGrade) : '');
+  };
+
+  const handleSaveFeedback = async () => {
+    if (!selectedAttempt) return;
+    setSavingFeedback(true);
+    const updated = await sendTeacherFeedback({
+      attemptId: selectedAttempt.attemptId,
+      note: noteInput.trim(),
+      grade: gradeInput ? Number(gradeInput) : null,
+    });
+    if (updated) setLiveSnapshot(updated);
+    setSavingFeedback(false);
+  };
   const stats = useMemo(() => {
     const total = reports.length;
     if (total === 0) {
@@ -94,6 +151,248 @@ export function TeacherDashboardPage({
           </button>
         </div>
       </div>
+
+      {/* TORRE DE CONTROL EN VIVO (PC & Tablet Aula) */}
+      <section className="mb-8 border border-[#c5a059]/45 bg-[#07170e]/95 p-5 shadow-xl">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 border px-2.5 py-0.5 font-mono-tech text-[10px] font-bold tracking-wider uppercase ${
+                  liveConnected
+                    ? 'border-emerald-400/60 bg-emerald-950/60 text-emerald-300'
+                    : 'border-amber-400/50 bg-amber-950/40 text-amber-200'
+                }`}
+              >
+                <Radio className={`h-3 w-3 ${liveConnected ? 'animate-pulse' : ''}`} />
+                {liveConnected ? 'EN VIVO · SSE SQLite' : 'RECONECTANDO...'}
+              </span>
+              <span className="inline-flex items-center gap-1 border border-white/15 bg-black/40 px-2 py-0.5 font-mono-tech text-[10px] text-[#a1b2a8] uppercase">
+                <Tablet className="h-3 w-3 text-[#c5a059]" /> Modo Tablet / Aula
+              </span>
+            </div>
+            <h2 className="font-display mt-2 text-2xl text-white">
+              Torre de Control Clínica en Tiempo Real
+            </h2>
+            <p className="mt-1 text-xs text-[#a1b2a8]">
+              Monitoreo instantáneo de respuestas, distractores, Glasgow y diagnósticos para intervenir puesto por puesto.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex gap-2 font-mono-tech text-[11px]">
+              <span className="border border-emerald-400/40 bg-emerald-950/40 px-2.5 py-1.5 text-emerald-300">
+                Activos: <strong>{liveSnapshot?.summary.activeCount ?? 0}</strong>
+              </span>
+              <span className="border border-[#ff5a64]/50 bg-[#ff2e3b]/15 px-2.5 py-1.5 text-[#ff8e96]">
+                Alertas: <strong>{liveSnapshot?.summary.dangerCount ?? 0}</strong>
+              </span>
+              <span className="border border-white/20 bg-black/40 px-2.5 py-1.5 text-white">
+                Finalizados: <strong>{liveSnapshot?.summary.completedCount ?? 0}</strong>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOnlyAlerts((v) => !v)}
+              className={`cursor-pointer border px-3 py-1.5 font-mono-tech text-[11px] font-bold tracking-wider uppercase transition-colors ${
+                onlyAlerts
+                  ? 'border-[#ff5a64] bg-[#ff2e3b]/25 text-[#ffb3b8]'
+                  : 'border-white/25 bg-[#0d2e1c] text-[#e2c275] hover:border-[#c5a059]'
+              }`}
+            >
+              {onlyAlerts ? 'Mostrando Solo Alertas' : 'Filtrar Solo Alertas'}
+            </button>
+          </div>
+        </div>
+
+        {/* Radar de Brechas del Aula */}
+        {liveSnapshot && liveSnapshot.classroomAlerts.length > 0 && (
+          <div className="mb-4 border border-amber-400/35 bg-amber-950/25 p-3">
+            <p className="mb-2 font-mono-tech text-[10px] font-bold tracking-wider text-amber-300 uppercase">
+              Radar de Deficiencias Repetidas en el Aula
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {liveSnapshot.classroomAlerts.map((al) => (
+                <span
+                  key={al.label}
+                  className="inline-flex items-center gap-1.5 border border-amber-400/40 bg-black/50 px-2.5 py-1 text-xs text-amber-100"
+                >
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+                  {al.label}
+                  <strong className="font-mono-tech text-amber-300">×{al.count}</strong>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="grid gap-4 lg:grid-cols-12">
+          {/* Semáforo Grid */}
+          <div className={selectedAttempt ? 'lg:col-span-7' : 'lg:col-span-12'}>
+            {visibleAttempts.length === 0 ? (
+              <div className="border border-dashed border-white/15 bg-black/30 p-6 text-center text-sm text-[#a1b2a8]">
+                Aún no hay alumnos transmitiendo en vivo. Apenas un estudiante abra el Módulo 1, 2 o 3 y haga su primera interacción, aparecerá aquí automáticamente.
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {visibleAttempts.map((att) => {
+                  const borderStyle =
+                    att.trafficLight === 'red'
+                      ? 'border-[#ff5a64] bg-[#2a1015]/85'
+                      : att.trafficLight === 'amber'
+                        ? 'border-amber-400/70 bg-amber-950/35'
+                        : 'border-emerald-400/45 bg-[#0d2e1c]/60';
+                  const badgeStyle =
+                    att.trafficLight === 'red'
+                      ? 'bg-[#ff2e3b]/25 text-[#ffb3b8]'
+                      : att.trafficLight === 'amber'
+                        ? 'bg-amber-400/20 text-amber-200'
+                        : 'bg-emerald-400/20 text-emerald-200';
+                  const selected = selectedAttempt?.attemptId === att.attemptId;
+
+                  return (
+                    <button
+                      key={att.attemptId}
+                      type="button"
+                      onClick={() => handleSelectAttempt(att)}
+                      className={`cursor-pointer border p-3.5 text-left transition-all hover:brightness-110 ${borderStyle} ${
+                        selected ? 'ring-2 ring-[#e2c275]' : ''
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-semibold text-white">{att.studentName}</p>
+                          <p className="font-mono-tech text-[10px] text-[#a1b2a8]">
+                            U{att.unitNumber} · {att.patientName} · {att.currentStep}
+                          </p>
+                        </div>
+                        <span className={`px-2 py-0.5 font-mono-tech text-[10px] font-bold uppercase ${badgeStyle}`}>
+                          {att.trafficLight === 'red'
+                            ? 'Intervenir'
+                            : att.trafficLight === 'amber'
+                              ? 'Revisar'
+                              : att.status === 'completed'
+                                ? 'Listo'
+                                : 'En curso'}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 grid grid-cols-3 gap-1.5 font-mono-tech text-[10px]">
+                        <div className="bg-black/40 px-2 py-1 text-emerald-200">
+                          Claves {att.criticalDone}/{att.criticalTotal}
+                        </div>
+                        <div
+                          className={`px-2 py-1 ${
+                            att.distractorsCount > 0
+                              ? 'bg-amber-950/70 text-amber-200'
+                              : 'bg-black/40 text-[#a1b2a8]'
+                          }`}
+                        >
+                          Distr. {att.distractorsCount}
+                        </div>
+                        <div className="bg-black/40 px-2 py-1 text-cyan-200">
+                          GCS {att.glasgowTotal ?? '—'}
+                        </div>
+                      </div>
+
+                      {att.dxLabel && (
+                        <p
+                          className={`mt-2 truncate text-[11px] font-medium ${
+                            att.dxCorrect ? 'text-emerald-300' : 'text-[#ff8e96]'
+                          }`}
+                        >
+                          {att.dxCorrect ? '✓' : '✕'} Dx: {att.dxLabel}
+                        </p>
+                      )}
+                      {att.teacherGrade && (
+                        <p className="mt-1 font-mono-tech text-[10px] text-[#e2c275]">
+                          Nota docente: {att.teacherGrade}/5
+                        </p>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Panel Lateral de Intervención y Corrección */}
+          {selectedAttempt && (
+            <div className="border border-[#c5a059]/55 bg-[#041009] p-4 lg:col-span-5">
+              <div className="mb-3 flex items-start justify-between gap-2 border-b border-white/10 pb-2.5">
+                <div>
+                  <p className="font-mono-tech text-[10px] tracking-wider text-[#e2c275] uppercase">
+                    Seguimiento en Vivo · U{selectedAttempt.unitNumber}
+                  </p>
+                  <h3 className="text-lg font-bold text-white">{selectedAttempt.studentName}</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedAttemptId(null)}
+                  className="border border-white/20 px-2 py-0.5 font-mono-tech text-[10px] text-[#a1b2a8] hover:text-white"
+                >
+                  Cerrar
+                </button>
+              </div>
+
+              <div className="mb-3 max-h-52 space-y-1.5 overflow-y-auto pr-1">
+                {selectedAttempt.events.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className={`border-l-2 bg-black/45 px-2.5 py-1.5 text-xs ${
+                      ev.severity === 'danger'
+                        ? 'border-l-[#ff5a64] text-red-100'
+                        : ev.severity === 'warn'
+                          ? 'border-l-amber-400 text-amber-100'
+                          : ev.severity === 'ok'
+                            ? 'border-l-emerald-400 text-emerald-100'
+                            : 'border-l-cyan-400 text-slate-200'
+                    }`}
+                  >
+                    <p className="font-semibold">{ev.label}</p>
+                    {ev.detail && <p className="mt-0.5 text-[11px] text-[#a1b2a8]">{ev.detail}</p>}
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-2 border-t border-white/10 pt-3">
+                <p className="flex items-center gap-1.5 font-mono-tech text-[10px] font-bold tracking-wider text-[#e2c275] uppercase">
+                  <MessageSquare className="h-3.5 w-3.5" /> Corrección y Nota de Proceso
+                </p>
+                <textarea
+                  value={noteInput}
+                  onChange={(e) => setNoteInput(e.target.value)}
+                  rows={2}
+                  placeholder="Observación clínica para el alumno (ej. reforzar seguridad eléctrica antes de acercarse)..."
+                  className="w-full border border-white/20 bg-black/60 p-2 text-xs text-white placeholder-[#7a8f82] focus:border-[#c5a059] focus:outline-none"
+                />
+                <div className="flex items-center gap-2">
+                  <select
+                    value={gradeInput}
+                    onChange={(e) => setGradeInput(e.target.value)}
+                    className="border border-white/20 bg-black/60 px-2.5 py-1.5 font-mono-tech text-xs text-white focus:border-[#c5a059] focus:outline-none"
+                  >
+                    <option value="">Nota proceso (1–5)</option>
+                    <option value="5">5 · Excelente</option>
+                    <option value="4">4 · Muy Bueno</option>
+                    <option value="3">3 · Bueno</option>
+                    <option value="2">2 · Aceptable</option>
+                    <option value="1">1 · Refuerzo</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={savingFeedback}
+                    onClick={() => void handleSaveFeedback()}
+                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 border border-[#c5a059] bg-[#c5a059] px-3 py-1.5 font-mono-tech text-xs font-bold text-[#07170e] uppercase hover:bg-[#e2c275] disabled:opacity-50"
+                  >
+                    <Send className="h-3.5 w-3.5" /> {savingFeedback ? 'Guardando...' : 'Guardar Devolución'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

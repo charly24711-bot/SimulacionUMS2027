@@ -51,9 +51,79 @@ export function IntroSplash({ startWithAudio = false, onFinish }: IntroSplashPro
   const v1Ref = useRef<HTMLVideoElement | null>(null);
   const v2Ref = useRef<HTMLVideoElement | null>(null);
   const v3Ref = useRef<HTMLVideoElement | null>(null);
+  const heartbeatRef = useRef<HTMLAudioElement | null>(null);
   const finishedRef = useRef(false);
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+
+  const getElapsedIntroSec = () => {
+    const curPhase = phaseRef.current;
+    if (curPhase === 'clip1') {
+      return Math.max(0, (v1Ref.current?.currentTime ?? 0) - CLIPS[0].startAt);
+    }
+    if (curPhase === 'dip12') return 5.5;
+    if (curPhase === 'clip2') {
+      return 5.72 + Math.max(0, (v2Ref.current?.currentTime ?? 0) - CLIPS[1].startAt);
+    }
+    if (curPhase === 'dip23') return 10.12;
+    if (curPhase === 'clip3') {
+      return 10.34 + Math.max(0, (v3Ref.current?.currentTime ?? 0) - CLIPS[2].startAt);
+    }
+    return 17.34;
+  };
+
+  const getActiveVideo = (): HTMLVideoElement | null => {
+    const curPhase = phaseRef.current;
+    if (curPhase === 'clip1') return v1Ref.current;
+    if (curPhase === 'clip2') return v2Ref.current;
+    if (curPhase === 'clip3') return v3Ref.current;
+    return null;
+  };
+
+  const enableAudioNow = () => {
+    mutedRef.current = false;
+    setMuted(false);
+
+    const activeVid = getActiveVideo();
+    if (activeVid) {
+      activeVid.muted = false;
+      activeVid.volume = 0.36;
+      if (activeVid.paused) {
+        void activeVid.play().catch(() => {});
+      }
+    }
+
+    const hb = heartbeatRef.current;
+    if (hb && phaseRef.current !== 'exiting') {
+      hb.muted = false;
+      hb.volume = 1.0;
+      const targetSec = getElapsedIntroSec();
+      const maxSec = Number.isFinite(hb.duration) && hb.duration > 0.5 ? hb.duration - 0.3 : 18.5;
+      try {
+        hb.currentTime = Math.min(targetSec, maxSec);
+      } catch {
+        // Ignore seek if audio metadata is still loading
+      }
+      void hb.play().catch(() => {});
+    }
+  };
+
+  const handleToggleSound = () => {
+    if (mutedRef.current) {
+      enableAudioNow();
+      return;
+    }
+    mutedRef.current = true;
+    setMuted(true);
+    [v1Ref.current, v2Ref.current, v3Ref.current].forEach((v) => {
+      if (v) v.muted = true;
+    });
+    if (heartbeatRef.current) {
+      heartbeatRef.current.muted = true;
+    }
+  };
 
   const completeIntro = () => {
     if (finishedRef.current) return;
@@ -62,6 +132,9 @@ export function IntroSplash({ startWithAudio = false, onFinish }: IntroSplashPro
     [v1Ref.current, v2Ref.current, v3Ref.current].forEach((v) => {
       if (v) v.pause();
     });
+    if (heartbeatRef.current) {
+      heartbeatRef.current.pause();
+    }
     window.setTimeout(() => onFinish(), 520);
   };
 
@@ -97,6 +170,20 @@ export function IntroSplash({ startWithAudio = false, onFinish }: IntroSplashPro
         (phase === 'clip3' && idx === 2);
       v.muted = muted || !isCurrent;
     });
+
+    // Layer accelerating cardiac heartbeat track ON TOP of existing video audio
+    const hb = heartbeatRef.current;
+    if (hb) {
+      hb.volume = 1.0;
+      hb.muted = muted;
+      if (!muted && phase !== 'exiting') {
+        if (hb.paused) {
+          void hb.play().catch(() => {});
+        }
+      } else if (phase === 'exiting') {
+        hb.pause();
+      }
+    }
   }, [muted, phase]);
 
   useEffect(() => {
@@ -115,11 +202,15 @@ export function IntroSplash({ startWithAudio = false, onFinish }: IntroSplashPro
       });
 
       vid.currentTime = spec.startAt;
-      vid.volume = 0.85;
+      vid.volume = 0.36;
       vid.muted = mutedRef.current;
       vid.play().catch(() => {
         vid.muted = true;
+        mutedRef.current = true;
         setMuted(true);
+        if (heartbeatRef.current) {
+          heartbeatRef.current.muted = true;
+        }
         vid.play().catch(() => {
           setNeonVisible(true);
           setPhase('hold');
@@ -129,6 +220,14 @@ export function IntroSplash({ startWithAudio = false, onFinish }: IntroSplashPro
 
     if (phase === 'clip1') {
       setNeonVisible(false);
+      if (heartbeatRef.current) {
+        heartbeatRef.current.currentTime = 0;
+        heartbeatRef.current.volume = 1.0;
+        heartbeatRef.current.muted = mutedRef.current;
+        if (!mutedRef.current) {
+          void heartbeatRef.current.play().catch(() => {});
+        }
+      }
       playClip(0);
       return undefined;
     }
@@ -194,7 +293,7 @@ export function IntroSplash({ startWithAudio = false, onFinish }: IntroSplashPro
       }
       if (!vid.muted && elapsedInClip > clipDuration - 1.8) {
         const fade = Math.max(0, (clipDuration - elapsedInClip) / 1.8);
-        vid.volume = Math.max(0.05, fade * 0.85);
+        vid.volume = Math.max(0.05, fade * 0.36);
       }
     }
 
@@ -220,10 +319,37 @@ export function IntroSplash({ startWithAudio = false, onFinish }: IntroSplashPro
     <div
       role="dialog"
       aria-label="Apertura UPMS Sistema de Simulación Clínica"
+      onClick={() => {
+        if (mutedRef.current) enableAudioNow();
+      }}
       className={`no-print fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#030a06] transition-opacity duration-500 ${
         phase === 'exiting' ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
     >
+      {/* Layered accelerating heartbeat soundtrack (62 -> 136 BPM) mixed with video audio */}
+      <audio
+        ref={heartbeatRef}
+        src="/assets/audio/intro_heartbeat_accel.mp3"
+        preload="auto"
+        muted={muted}
+        onCanPlay={() => {
+          const hb = heartbeatRef.current;
+          if (!hb || mutedRef.current || phaseRef.current === 'exiting') return;
+          hb.volume = 1.0;
+          hb.muted = false;
+          if (hb.paused) {
+            try {
+              const targetSec = getElapsedIntroSec();
+              const maxSec = Number.isFinite(hb.duration) && hb.duration > 0.5 ? hb.duration - 0.3 : 18.5;
+              hb.currentTime = Math.min(targetSec, maxSec);
+            } catch {
+              // Ignore seek errors
+            }
+            void hb.play().catch(() => {});
+          }
+        }}
+      />
+
       {/* 3 Hardware-Decoded Video Layers with Crisp Cut-Through-Black Transitions */}
       {CLIPS.map((clip, idx) => {
         const ref = idx === 0 ? v1Ref : idx === 1 ? v2Ref : v3Ref;
@@ -355,23 +481,33 @@ export function IntroSplash({ startWithAudio = false, onFinish }: IntroSplashPro
       <div className="absolute right-6 bottom-6 left-6 z-10 flex items-center justify-between gap-3">
         <button
           type="button"
-          onClick={() => setMuted((prev) => !prev)}
-          className="inline-flex cursor-pointer items-center gap-2 border border-[#c5a059]/55 bg-[#07170e]/90 px-3.5 py-2 font-mono-tech text-[11px] tracking-wider text-[#e2c275] uppercase transition-colors hover:bg-[#c5a059] hover:text-[#07170e]"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleToggleSound();
+          }}
+          className={`inline-flex cursor-pointer items-center gap-2 border px-3.5 py-2 font-mono-tech text-[11px] tracking-wider uppercase transition-colors ${
+            muted
+              ? 'animate-pulse border-[#e2c275] bg-[#07170e]/95 text-[#fde68a] hover:bg-[#c5a059] hover:text-[#07170e]'
+              : 'border-[#c5a059]/55 bg-[#07170e]/90 text-[#e2c275] hover:bg-[#c5a059] hover:text-[#07170e]'
+          }`}
         >
           {muted ? (
             <>
-              <VolumeX className="h-4 w-4 text-[#ff5a64]" /> Activar sonido
+              <VolumeX className="h-4 w-4 text-[#ff5a64]" /> Tocar para activar sonido y latido
             </>
           ) : (
             <>
-              <Volume2 className="h-4 w-4 text-emerald-400" /> Sonido ON
+              <Volume2 className="h-4 w-4 text-emerald-400" /> Sonido + Latido ON
             </>
           )}
         </button>
 
         <button
           type="button"
-          onClick={completeIntro}
+          onClick={(e) => {
+            e.stopPropagation();
+            completeIntro();
+          }}
           className="inline-flex cursor-pointer items-center gap-2 border border-white/30 bg-[#07170e]/90 px-4 py-2 font-mono-tech text-[11px] tracking-wider text-white uppercase transition-colors hover:border-[#c5a059] hover:text-[#e2c275]"
         >
           Saltar intro <SkipForward className="h-4 w-4" />

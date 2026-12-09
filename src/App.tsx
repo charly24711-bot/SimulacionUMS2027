@@ -45,9 +45,9 @@ export function App() {
   const [introState, setIntroState] = useState<{ open: boolean; withAudio: boolean }>(() => {
     try {
       const seen = sessionStorage.getItem('upms_intro_seen_v1') === '1';
-      return { open: !seen, withAudio: false };
+      return { open: !seen, withAudio: true };
     } catch {
-      return { open: true, withAudio: false };
+      return { open: true, withAudio: true };
     }
   });
   const studentName = studentProfile.name;

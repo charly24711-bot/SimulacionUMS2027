@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PIZZA AL PASO — Visor 3D CAD Interactivo (2.00 m × 1.55 m)</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: rgba(13, 19, 27, 0.88);
+      --border: rgba(148, 163, 184, 0.22);
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.16);
+      --cyan: #38bdf8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Top Header HUD */
+    .hud-top {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .brand-card, .view-controls {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      border-radius: 10px;
+      padding: 10px 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-card h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      letter-spacing: 0.06em;
+    }
+
+    .brand-card p {
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .view-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.72);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: #fde68a;
+      background: rgba(51, 65, 85, 0.85);
+    }
+
+    .btn.active {
+      background: var(--accent);
+      color: #0b0f14;
+      border-color: #fde68a;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #fbbf24, #d97706);
+      color: #0b0f14;
+      border-color: #fde68a;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #fcd34d, #f59e0b);
+      color: #0b0f14;
+    }
+
+    /* Right Floating Spec Panel */
+    .spec-panel {
+      position: fixed;
+      top: 84px;
+      right: 14px;
+      width: 300px;
+      max-width: calc(100vw - 28px);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      border-radius: 10px;
+      padding: 14px;
+      z-index: 10;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .spec-step-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .spec-title {
+      margin-top: 4px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .spec-desc {
+      margin-top: 6px;
+      font-size: 12px;
+      line-height: 1.48;
+      color: #cbd5e1;
+    }
+
+    .spec-meta {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .meta-item {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 6px;
+      padding: 5px 7px;
+    }
+
+    .meta-item span {
+      display: block;
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .meta-item strong {
+      color: #f8fafc;
+      font-size: 11.5px;
+    }
+
+    .slider-row {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .slider-label strong { color: var(--accent); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Bottom Timeline & Playback Deck */
+    .hud-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      border-radius: 12px;
+      padding: 10px 14px;
+      z-index: 10;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .playback-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+
+    .playback-buttons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Interactive CAD Hover Measurement Tooltip */
+    #part-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 25;
+      display: none;
+      min-width: 220px;
+      max-width: 290px;
+      background: rgba(9, 14, 22, 0.94);
+      border: 1px solid var(--cyan);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 11px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+    }
+
+    #part-tooltip .tt-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    #part-tooltip .tt-cut {
+      margin-top: 3px;
+      font-size: 11px;
+      color: #38bdf8;
+      font-weight: 600;
+    }
+
+    #part-tooltip .tt-sep {
+      margin-top: 3px;
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.38;
+    }
+
+    .steps-bar {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .step-pill {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 6px 5px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .step-pill:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .step-pill.done {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.12);
+      color: #e0f2fe;
+    }
+
+    .step-pill.current {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #fde68a;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.25);
+    }
+
+    .step-pill .num {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .step-pill .lbl {
+      display: block;
+      margin-top: 2px;
+      font-size: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 900px) {
+      .spec-panel { display: none; }
+      .steps-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="part-tooltip">
+    <div class="tt-name" id="tt-name"></div>
+    <div class="tt-cut" id="tt-cut"></div>
+    <div class="tt-sep" id="tt-sep"></div>
+  </div>
+
+  <!-- Top Bar -->
+  <div class="hud-top">
+    <div class="brand-card">
+      <h1>PIZZA AL PASO <span class="badge">CAD 3D · 2.00 × 1.55 m</span></h1>
+      <p>Ensamblaje secuencial interactivo · Trailer móvil gastronómico</p>
+    </div>
+
+    <div class="view-controls">
+      <button class="btn active" id="btn-orbit" title="Rotación orbital 360°">↻ Órbita 360°</button>
+      <button class="btn active" id="btn-dims" title="Mostrar u ocultar cotas de taller">📏 Cotas</button>
+      <button class="btn" id="btn-xray" title="Ver interior a través de la chapa">◎ Rayos X</button>
+      <button class="btn" id="btn-hatch" title="Abrir o cerrar portón lateral">⇕ Portón</button>
+      <button class="btn" data-cam="iso">Isométrica</button>
+      <button class="btn" data-cam="front">Lanza</button>
+      <button class="btn" data-cam="interior">Interior</button>
+      <button class="btn" data-cam="top">Planta</button>
+    </div>
+  </div>
+
+  <!-- Right Spec Card -->
+  <aside class="spec-panel">
+    <div class="spec-step-tag" id="spec-tag">PASO 1 DE 9</div>
+    <div class="spec-title" id="spec-title">Chasis Tubular 60×40 mm y Lanza V</div>
+    <div class="spec-desc" id="spec-desc"></div>
+
+    <div class="spec-meta">
+      <div class="meta-item"><span>Dimensiones</span><strong>2.00 × 1.55 m</strong></div>
+      <div class="meta-item"><span>Altura caja</span><strong>2.05 m útil</strong></div>
+      <div class="meta-item"><span>Estructura</span><strong>60×40 / 25×25 mm</strong></div>
+      <div class="meta-item"><span>Equipamiento</span><strong>Horno + 300 L + Gas</strong></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-label">
+        <span>Vista Explosionada</span>
+        <strong id="explode-val">0%</strong>
+      </div>
+      <input type="range" id="explode-slider" min="0" max="100" value="0" />
+    </div>
+  </aside>
+
+  <!-- Bottom Playback & Step Timeline -->
+  <div class="hud-bottom">
+    <div class="playback-row">
+      <div class="playback-buttons">
+        <button class="btn btn-primary" id="btn-play">▶ Reproducir ensamblaje</button>
+        <button class="btn" id="btn-prev">◀ Anterior</button>
+        <button class="btn" id="btn-next">Siguiente ▶</button>
+        <button class="btn" id="btn-all">Mostrar completo</button>
+        <button class="btn" id="btn-reset">↺ Reiniciar</button>
+      </div>
+      <div class="hint">Arrastrá para rotar · Rueda para zoom · Clic derecho para desplazar</div>
+    </div>
+
+    <div class="steps-bar" id="steps-bar"></div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ---------------------------------------------------------
+    // 1. Metadata of the 9 Assembly Steps
+    // ---------------------------------------------------------
+    const STEPS = [
+      {
+        id: 1,
+        short: 'Chasis 60×40',
+        title: 'Chasis Tubular 60×40 mm y Lanza en V',
+        desc: 'Bastidor base en caño estructural negro 60×40 mm (2.00 × 1.55 m) con travesaños de refuerzo y lanza triangular en V con cabezal de enganche frontal.'
+      },
+      {
+        id: 2,
+        short: 'Eje y Ruedas',
+        title: 'Eje Simple, Elásticos, Ruedas y Timonera',
+        desc: 'Montaje inferior del eje rígido, paquetes de elásticos parabólicos, neumáticos de carga con llantas y rueda timonera delantera rebatible.'
+      },
+      {
+        id: 3,
+        short: 'Jaula 25×25',
+        title: 'Jaula Estructural Superior (25×25 mm)',
+        desc: 'Columnas esquineras, bastidor de techo, marco de portón lateral de atención y puerta trasera soldados en caño cuadrado negro 25×25 mm.'
+      },
+      {
+        id: 4,
+        short: 'Piso y Mesada',
+        title: 'Piso Fenólico Oscuro y Mesada en L',
+        desc: 'Placas de fenólico oscuro atornilladas al chasis y estructura metálica interior para mesada de trabajo en L con cubierta de acero inoxidable.'
+      },
+      {
+        id: 5,
+        short: 'Chapa y Techo',
+        title: 'Chapa Negra Lisa y Techo Trapezoidal',
+        desc: 'Cierre perimetral en chapa negra lisa (laterales inferiores, frente y contrafrente) más cubierta superior en chapa sinusoidal/trapezoidal.'
+      },
+      {
+        id: 6,
+        short: 'Portón y Puerta',
+        title: 'Portón Lateral con Pistones y Puerta Trasera',
+        desc: 'Instalación del portón lateral de despacho con bisagras y amortiguadores a gas de apertura exterior, junto con la puerta trasera de acceso.'
+      },
+      {
+        id: 7,
+        short: 'Equipamiento',
+        title: 'Heladera 300 L, Horno Pizzero y Bacha',
+        desc: 'Ingreso del equipamiento interior: heladera vertical puerta de vidrio de 300 L atrás-izquierda, horno pizzero a gas sobre mesada adelante-derecha y bacha con bidón de agua.'
+      },
+      {
+        id: 8,
+        short: 'Garrafa 13 kg',
+        title: 'Garrafa de Gas 13 kg en Jaula Frontal',
+        desc: 'Soporte protector ventilado montado sobre la lanza en V para alojar la garrafa de 13 kg con regulador de presión fuera de la cabina.'
+      },
+      {
+        id: 9,
+        short: 'Barra y Luces',
+        title: 'Barra Rebatible, Luces Edison y Cartel',
+        desc: 'Extensión de barra exterior de atención, guirnalda cálida de lámparas Edison sobre el portón abierto y gráfica "PIZZA AL PASO" en el lateral.'
+      }
+    ];
+
+    // ---------------------------------------------------------
+    // 2. Scene, Renderer, Camera & Studio Workshop Lighting
+    // ---------------------------------------------------------
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x111720);
+    scene.fog = new THREE.Fog(0x111720, 12, 28);
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.05, 100);
+    camera.position.set(4.1, 3.1, 4.3);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0.15, 1.25, 0);
+    controls.minDistance = 2.1;
+    controls.maxDistance = 12;
+    controls.maxPolarAngle = Math.PI * 0.49;
+
+    // Workshop studio lights
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.2);
+    keyLight.position.set(6, 9, 6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 25;
+    keyLight.shadow.camera.left = -4;
+    keyLight.shadow.camera.right = 4;
+    keyLight.shadow.camera.top = 4;
+    keyLight.shadow.camera.bottom = -4;
+    keyLight.shadow.bias = -0.0004;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    rimLight.position.set(-6, 5, -5);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.45);
+    fillLight.position.set(0, 3, -6);
+    scene.add(fillLight);
+
+    // ---------------------------------------------------------
+    // 3. Concrete Workshop Floor + Technical Blueprint Grid
+    // ---------------------------------------------------------
+    const floorGeo = new THREE.PlaneGeometry(40, 40);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x1a222d,
+      roughness: 0.86,
+      metalness: 0.08
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const gridMajor = new THREE.GridHelper(16, 16, 0x38bdf8, 0x263445);
+    gridMajor.position.y = 0.002;
+    gridMajor.material.opacity = 0.32;
+    gridMajor.material.transparent = true;
+    scene.add(gridMajor);
+
+    const gridMinor = new THREE.GridHelper(16, 64, 0x1e293b, 0x1e293b);
+    gridMinor.position.y = 0.001;
+    gridMinor.material.opacity = 0.25;
+    gridMinor.material.transparent = true;
+    scene.add(gridMinor);
+
+    // Dimension lines on floor (2.00 m × 1.55 m)
+    function makeLabelSprite(text, bgColor = '#0f172a', fgColor = '#38bdf8') {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.strokeStyle = fgColor;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(6, 6, 244, 52, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = fgColor;
+      ctx.font = 'bold 28px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 33);
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(0.62, 0.16, 1);
+      return sp;
+    }
+
+    const dimL = makeLabelSprite('Largo: 2.00 m');
+    dimL.position.set(0, 0.09, 1.25);
+    scene.add(dimL);
+
+    const dimW = makeLabelSprite('Ancho: 1.55 m');
+    dimW.position.set(-1.42, 0.09, 0);
+    scene.add(dimW);
+
+    // Floating workshop dimension callouts (toggleable via "📏 Cotas")
+    const dimsGroup = new THREE.Group();
+    scene.add(dimsGroup);
+
+    function addDimTag(text, x, y, z, fg = '#fde68a') {
+      const sp = makeLabelSprite(text, 'rgba(11, 17, 26, 0.9)', fg);
+      sp.position.set(x, y, z);
+      sp.scale.set(0.74, 0.17, 1);
+      dimsGroup.add(sp);
+      return sp;
+    }
+    addDimTag('Altura caja: 2.02 m', -1.28, 1.55, 0.92, '#38bdf8');
+    addDimTag('Cintura: 0.90 m', 1.24, 1.45, 0.88, '#fde68a');
+    addDimTag('Portón: 1.56 × 0.88 m', 0, 1.90, 1.05, '#fde68a');
+    addDimTag('Costillas c/ 0.50 m', 0, 2.74, 0, '#38bdf8');
+    addDimTag('Travesaños c/ 0.50 m', 0, 0.56, -1.06, '#38bdf8');
+    addDimTag('Lanza V: 0.98 m', 1.52, 0.72, 0.45, '#fde68a');
+    addDimTag('Puerta tras.: 0.68 m', -1.35, 1.55, 0, '#fde68a');
+
+    // ---------------------------------------------------------
+    // 4. Shared PBR Materials
+    // ---------------------------------------------------------
+    const matSteelChassis = new THREE.MeshStandardMaterial({ color: 0x1c2128, metalness: 0.72, roughness: 0.36 });
+    const matSteelTube = new THREE.MeshStandardMaterial({ color: 0x262d36, metalness: 0.7, roughness: 0.34 });
+    const matSheetBlack = new THREE.MeshStandardMaterial({ color: 0x16191f, metalness: 0.55, roughness: 0.42, side: THREE.DoubleSide });
+    const matRoofZinc = new THREE.MeshStandardMaterial({ color: 0x7c8794, metalness: 0.78, roughness: 0.32 });
+    const matPlywood = new THREE.MeshStandardMaterial({ color: 0x3b2a20, metalness: 0.05, roughness: 0.82 });
+    const matStainless = new THREE.MeshStandardMaterial({ color: 0xd4dbe3, metalness: 0.88, roughness: 0.22 });
+    const matRubber = new THREE.MeshStandardMaterial({ color: 0x141416, metalness: 0.08, roughness: 0.9 });
+    const matRim = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.82, roughness: 0.26 });
+    const matGlass = new THREE.MeshPhysicalMaterial({
+      color: 0xe0f2fe,
+      transparent: true,
+      opacity: 0.34,
+      roughness: 0.08,
+      metalness: 0.1,
+      transmission: 0.55
+    });
+    const matGasTank = new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.45, roughness: 0.35 });
+    const matWaterTank = new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.7, roughness: 0.25 });
+    const matWoodBar = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.55, metalness: 0.08 });
+    const matBulbOn = new THREE.MeshStandardMaterial({
+      color: 0xfffbeb,
+      emissive: 0xffb347,
+      emissiveIntensity: 3.2,
+      roughness: 0.15
+    });
+    const matOvenGlow = new THREE.MeshStandardMaterial({
+      color: 0xff7b00,
+      emissive: 0xff5500,
+      emissiveIntensity: 2.0
+    });
+
+    const xrayMaterials = [matSheetBlack, matRoofZinc];
+
+    // Trailer dimensions (meters)
+    const L = 2.00;
+    const W = 1.55;
+    const BASE_Y = 0.52;
+    const BOX_H = 2.02;
+
+    const trailerRoot = new THREE.Group();
+    scene.add(trailerRoot);
+
+    const stepGroups = [];
+    const stepOffsets = [
+      new THREE.Vector3(0, 1.4, 0),    // 1 chassis drops from above
+      new THREE.Vector3(0, -0.8, 0),   // 2 axle & wheels rise/attach under
+      new THREE.Vector3(0, 1.8, 0),    // 3 upper cage drops
+      new THREE.Vector3(0, 1.2, 0),    // 4 floor & L workbench
+      new THREE.Vector3(0, 0.9, 0.8),  // 5 black sheet walls & roof
+      new THREE.Vector3(0, 0.6, 1.1),  // 6 hatch & rear door
+      new THREE.Vector3(0, 1.1, 0),    // 7 interior equipment
+      new THREE.Vector3(0.8, 1.1, 0),  // 8 13kg gas cylinder
+      new THREE.Vector3(0, 0.5, 0.9)   // 9 serving counter, Edison lights, sign
+    ];
+
+    const inspectableMeshes = [];
+
+    function tagPart(mesh, name, cut, sep) {
+      mesh.userData.spec = { name, cut, sep };
+      inspectableMeshes.push(mesh);
+      return mesh;
+    }
+
+    function addBox(parent, w, h, d, mat, x, y, z, spec = null) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      if (spec) tagPart(mesh, spec.name, spec.cut, spec.sep);
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function createStepGroup() {
+      const g = new THREE.Group();
+      trailerRoot.add(g);
+      stepGroups.push(g);
+      return g;
+    }
+
+    // ---------------------------------------------------------
+    // STEP 1: Black Steel Chassis (60×40mm) + V-Tongue Hitch
+    // ---------------------------------------------------------
+    const g1 = createStepGroup();
+    const tW = 0.04, tH = 0.06;
+    // Longitudinal rails
+    addBox(g1, L, tH, tW, matSteelChassis, 0, BASE_Y, W / 2 - tW / 2, {
+      name: 'Larguero lateral de chasis (lado atención)',
+      cut: 'Caño 60×40 mm · Corte: 2.00 m',
+      sep: 'Separación entre largueros: 1.55 m ext. (1.47 m luz interior) · Altura desde suelo: 52 cm'
+    });
+    addBox(g1, L, tH, tW, matSteelChassis, 0, BASE_Y, -W / 2 + tW / 2, {
+      name: 'Larguero lateral de chasis (lado trasero)',
+      cut: 'Caño 60×40 mm · Corte: 2.00 m',
+      sep: 'Separación entre largueros: 1.55 m ext. (1.47 m luz interior) · Altura desde suelo: 52 cm'
+    });
+    // Crossmembers
+    for (let i = 0; i <= 4; i++) {
+      const x = -L / 2 + (L / 4) * i;
+      addBox(g1, tW, tH, W - tW * 2, matSteelChassis, x, BASE_Y, 0, {
+        name: i === 0 || i === 4 ? 'Travesaño extremo de chasis' : `Travesaño intermedio de chasis #${i}`,
+        cut: 'Caño 60×40 mm · Corte: 1.47 m',
+        sep: 'Separación entre travesaños: 50 cm a ejes (5 unidades en 2.00 m)'
+      });
+    }
+    // Triangular V-tongue hitch (+X front)
+    const tongueLen = 0.98;
+    const leftBeam = new THREE.Mesh(new THREE.BoxGeometry(tongueLen, tH, tW), matSteelChassis);
+    leftBeam.position.set(L / 2 + 0.42, BASE_Y, 0.25);
+    leftBeam.rotation.y = 0.49;
+    leftBeam.castShadow = true;
+    tagPart(leftBeam, 'Brazo izquierdo lanza en V', 'Caño 60×40 mm · Corte: 0.98 m', 'Proyección frontal: 95 cm · Apertura base en chasis: 94 cm');
+    g1.add(leftBeam);
+
+    const rightBeam = new THREE.Mesh(new THREE.BoxGeometry(tongueLen, tH, tW), matSteelChassis);
+    rightBeam.position.set(L / 2 + 0.42, BASE_Y, -0.25);
+    rightBeam.rotation.y = -0.49;
+    rightBeam.castShadow = true;
+    tagPart(rightBeam, 'Brazo derecho lanza en V', 'Caño 60×40 mm · Corte: 0.98 m', 'Proyección frontal: 95 cm · Apertura base en chasis: 94 cm');
+    g1.add(rightBeam);
+
+    // Coupler head
+    addBox(g1, 0.22, 0.07, 0.09, matRim, L / 2 + 0.94, BASE_Y + 0.01, 0, {
+      name: 'Cabezal de enganche (tortuga)',
+      cut: 'Acero fundido · 22 × 9 cm',
+      sep: 'Punta de lanza a 95 cm del frente de caja · Altura: 53 cm'
+    });
+
+    // ---------------------------------------------------------
+    // STEP 2: Single Axle, Leaf Springs, Wheels & Jockey Wheel
+    // ---------------------------------------------------------
+    const g2 = createStepGroup();
+    const AXLE_Y = 0.30;
+    // Axle beam
+    addBox(g2, 0.055, 0.055, W + 0.26, matSteelChassis, 0, AXLE_Y, 0);
+    // Leaf springs (left & right)
+    [-W / 2 + 0.14, W / 2 - 0.14].forEach((zPos) => {
+      addBox(g2, 0.68, 0.025, 0.05, matSteelTube, 0, AXLE_Y + 0.08, zPos);
+      addBox(g2, 0.54, 0.02, 0.05, matSteelTube, 0, AXLE_Y + 0.11, zPos);
+      // Shackle mounts to chassis
+      addBox(g2, 0.05, 0.13, 0.06, matSteelChassis, -0.32, AXLE_Y + 0.15, zPos);
+      addBox(g2, 0.05, 0.13, 0.06, matSteelChassis, 0.32, AXLE_Y + 0.15, zPos);
+    });
+    // Trailer wheels
+    function createWheel(zPos) {
+      const wg = new THREE.Group();
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.17, 32), matRubber);
+      tire.rotation.x = Math.PI / 2;
+      tire.castShadow = true;
+      wg.add(tire);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.18, 24), matRim);
+      rim.rotation.x = Math.PI / 2;
+      wg.add(rim);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.20, 16), matSteelChassis);
+      hub.rotation.x = Math.PI / 2;
+      wg.add(hub);
+      wg.position.set(0, AXLE_Y, zPos);
+      return wg;
+    }
+    g2.add(createWheel(W / 2 + 0.11));
+    g2.add(createWheel(-W / 2 - 0.11));
+
+    // Front jockey wheel
+    const jockeyTube = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.56, 16), matRim);
+    jockeyTube.position.set(L / 2 + 0.68, 0.36, 0.08);
+    g2.add(jockeyTube);
+    const jockeyWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 20), matRubber);
+    jockeyWheel.rotation.x = Math.PI / 2;
+    jockeyWheel.position.set(L / 2 + 0.68, 0.09, 0.08);
+    g2.add(jockeyWheel);
+
+    // ---------------------------------------------------------
+    // STEP 3: Upper Structural Cage (25×25mm square steel)
+    // ---------------------------------------------------------
+    const g3 = createStepGroup();
+    const s = 0.025;
+    const yBot = BASE_Y + tH / 2;
+    const yTop = yBot + BOX_H;
+    // 4 corner posts
+    [
+      [-L / 2 + s / 2, W / 2 - s / 2, 'Columna esquinera trasera-atención'],
+      [L / 2 - s / 2, W / 2 - s / 2, 'Columna esquinera frontal-atención'],
+      [-L / 2 + s / 2, -W / 2 + s / 2, 'Columna esquinera trasera-opuesta'],
+      [L / 2 - s / 2, -W / 2 + s / 2, 'Columna esquinera frontal-opuesta']
+    ].forEach(([x, z, label]) => {
+      addBox(g3, s, BOX_H, s, matSteelTube, x, yBot + BOX_H / 2, z, {
+        name: label,
+        cut: 'Caño cuadrado 25×25 mm · Corte: 2.02 m',
+        sep: 'Separación entre columnas: 2.00 m largo × 1.55 m ancho'
+      });
+    });
+    // Roof perimeter frame
+    addBox(g3, L, s, s, matSteelTube, 0, yTop, W / 2 - s / 2, {
+      name: 'Viga superior de techo (lado portón)',
+      cut: 'Caño 25×25 mm · Corte: 2.00 m',
+      sep: 'Altura desde piso: 2.02 m · Altura total desde suelo: 2.57 m'
+    });
+    addBox(g3, L, s, s, matSteelTube, 0, yTop, -W / 2 + s / 2, {
+      name: 'Viga superior de techo (lado trasero)',
+      cut: 'Caño 25×25 mm · Corte: 2.00 m',
+      sep: 'Altura desde piso: 2.02 m · Separación entre vigas: 1.55 m'
+    });
+    addBox(g3, s, s, W, matSteelTube, L / 2 - s / 2, yTop, 0, {
+      name: 'Travesaño superior frontal de techo',
+      cut: 'Caño 25×25 mm · Corte: 1.55 m',
+      sep: 'Separación a 1ra costilla de techo: 50 cm'
+    });
+    addBox(g3, s, s, W, matSteelTube, -L / 2 + s / 2, yTop, 0, {
+      name: 'Travesaño superior trasero de techo',
+      cut: 'Caño 25×25 mm · Corte: 1.55 m',
+      sep: 'Separación a costilla trasera de techo: 50 cm'
+    });
+    // Roof ribs
+    [-0.5, 0, 0.5].forEach((x, idx) =>
+      addBox(g3, s, s, W - s * 2, matSteelTube, x, yTop, 0, {
+        name: `Costilla de techo #${idx + 1}`,
+        cut: 'Caño 25×25 mm · Corte: 1.50 m',
+        sep: 'Separación entre costillas de techo: 50 cm a ejes (módulos de 50 cm)'
+      })
+    );
+    // Waist rail (hatch sill on +Z side, waist on -Z and +X)
+    const waistY = yBot + 0.90;
+    addBox(g3, L, s, s, matSteelTube, 0, waistY, W / 2 - s / 2, {
+      name: 'Travesaño de cintura / apoyo de portón',
+      cut: 'Caño 25×25 mm · Corte: 2.00 m',
+      sep: 'Altura desde piso: 90 cm · Distancia al dintel del portón: 88 cm'
+    });
+    addBox(g3, L, s, s, matSteelTube, 0, waistY, -W / 2 + s / 2, {
+      name: 'Travesaño de cintura posterior',
+      cut: 'Caño 25×25 mm · Corte: 2.00 m',
+      sep: 'Altura desde piso: 90 cm (refuerzo horizontal medio)'
+    });
+    addBox(g3, s, s, W, matSteelTube, L / 2 - s / 2, waistY, 0, {
+      name: 'Travesaño de cintura frontal',
+      cut: 'Caño 25×25 mm · Corte: 1.55 m',
+      sep: 'Altura desde piso: 90 cm (nivel de mesada interior)'
+    });
+    // Service hatch vertical jambs (+Z)
+    addBox(g3, s, BOX_H - 0.90, s, matSteelTube, -0.78, waistY + (BOX_H - 0.90) / 2, W / 2 - s / 2, {
+      name: 'Parante izquierdo de portón lateral',
+      cut: 'Caño 25×25 mm · Corte: 1.12 m',
+      sep: 'A 22 cm de la columna esquinera · Abertura libre del portón: 1.56 m'
+    });
+    addBox(g3, s, BOX_H - 0.90, s, matSteelTube, 0.78, waistY + (BOX_H - 0.90) / 2, W / 2 - s / 2, {
+      name: 'Parante derecho de portón lateral',
+      cut: 'Caño 25×25 mm · Corte: 1.12 m',
+      sep: 'A 22 cm de la columna esquinera · Abertura libre del portón: 1.56 m'
+    });
+    // Hatch header bar
+    addBox(g3, 1.56, s, s, matSteelTube, 0, yTop - 0.24, W / 2 - s / 2, {
+      name: 'Dintel superior del portón (bisagra)',
+      cut: 'Caño 25×25 mm · Corte: 1.56 m',
+      sep: 'A 24 cm debajo del techo · Altura libre de ventana: 88 cm'
+    });
+    // Rear door vertical frame (-X)
+    addBox(g3, s, BOX_H, s, matSteelTube, -L / 2 + s / 2, yBot + BOX_H / 2, -0.34, {
+      name: 'Parante izquierdo puerta trasera',
+      cut: 'Caño 25×25 mm · Corte: 2.02 m',
+      sep: 'A 43.5 cm de la esquina · Ancho libre de puerta trasera: 68 cm'
+    });
+    addBox(g3, s, BOX_H, s, matSteelTube, -L / 2 + s / 2, yBot + BOX_H / 2, 0.34, {
+      name: 'Parante derecho puerta trasera',
+      cut: 'Caño 25×25 mm · Corte: 2.02 m',
+      sep: 'A 43.5 cm de la esquina · Ancho libre de puerta trasera: 68 cm'
+    });
+
+    // Subtle welding spark particles (visible during step 3 entry)
+    const sparkCount = 48;
+    const sparkPos = new Float32Array(sparkCount * 3);
+    for (let i = 0; i < sparkCount; i++) {
+      sparkPos[i * 3] = (Math.random() - 0.5) * L;
+      sparkPos[i * 3 + 1] = yBot + Math.random() * BOX_H;
+      sparkPos[i * 3 + 2] = (Math.random() - 0.5) * W;
+    }
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+    const sparkMat = new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.045, transparent: true, opacity: 0 });
+    const weldSparks = new THREE.Points(sparkGeo, sparkMat);
+    g3.add(weldSparks);
+
+    // ---------------------------------------------------------
+    // STEP 4: Dark Plywood Floor + L-Shaped Workbench Framework
+    // ---------------------------------------------------------
+    const g4 = createStepGroup();
+    const floorThick = 0.022;
+    addBox(g4, L - 0.05, floorThick, W - 0.05, matPlywood, 0, yBot + floorThick / 2, 0);
+
+    // Interior L-shaped workbench (along +Z service side & +X front wall)
+    const benchH = 0.86;
+    const benchY = yBot + floorThick;
+    // Main counter along +Z (service side)
+    addBox(g4, 1.78, 0.03, 0.50, matStainless, 0.06, benchY + benchH, W / 2 - 0.28);
+    // Front return counter along +X (for pizza oven)
+    addBox(g4, 0.55, 0.03, 0.96, matStainless, L / 2 - 0.31, benchY + benchH, -0.02);
+    // Steel legs under L workbench
+    [
+      [-0.80, W / 2 - 0.06], [-0.80, W / 2 - 0.50],
+      [0.92, W / 2 - 0.06], [0.92, -0.46],
+      [0.44, -0.46], [0.05, W / 2 - 0.50]
+    ].forEach(([lx, lz]) => {
+      addBox(g4, 0.025, benchH, 0.025, matSteelTube, lx, benchY + benchH / 2, lz);
+    });
+    // Lower storage shelf
+    addBox(g4, 1.72, 0.02, 0.44, matSteelChassis, 0.06, benchY + 0.28, W / 2 - 0.28);
+
+    // ---------------------------------------------------------
+    // STEP 5: Black Sheet Metal Panels + Corrugated Roof
+    // ---------------------------------------------------------
+    const g5 = createStepGroup();
+    const pT = 0.008;
+    // Back closed wall (-Z)
+    addBox(g5, L, BOX_H, pT, matSheetBlack, 0, yBot + BOX_H / 2, -W / 2 - pT / 2);
+    // Front closed wall (+X)
+    addBox(g5, pT, BOX_H, W, matSheetBlack, L / 2 + pT / 2, yBot + BOX_H / 2, 0);
+    // Rear wall left & right of rear door (-X)
+    addBox(g5, pT, BOX_H, 0.43, matSheetBlack, -L / 2 - pT / 2, yBot + BOX_H / 2, -W / 2 + 0.215);
+    addBox(g5, pT, BOX_H, 0.43, matSheetBlack, -L / 2 - pT / 2, yBot + BOX_H / 2, W / 2 - 0.215);
+    // Service side (+Z): lower panel, left/right pillars, upper fascia
+    addBox(g5, L, 0.90, pT, matSheetBlack, 0, yBot + 0.45, W / 2 + pT / 2);
+    addBox(g5, 0.22, BOX_H - 0.90, pT, matSheetBlack, -L / 2 + 0.11, waistY + (BOX_H - 0.90) / 2, W / 2 + pT / 2);
+    addBox(g5, 0.22, BOX_H - 0.90, pT, matSheetBlack, L / 2 - 0.11, waistY + (BOX_H - 0.90) / 2, W / 2 + pT / 2);
+    addBox(g5, 1.56, 0.24, pT, matSheetBlack, 0, yTop - 0.12, W / 2 + pT / 2);
+    // Fender arches over tires
+    [-W / 2 - 0.11, W / 2 + 0.11].forEach((fz) => {
+      addBox(g5, 0.72, 0.025, 0.22, matSheetBlack, 0, AXLE_Y + 0.36, fz);
+    });
+    // Corrugated trapezoidal roof sheet
+    const roofGroup = new THREE.Group();
+    const ribCount = 16;
+    for (let i = 0; i < ribCount; i++) {
+      const rx = -L / 2 - 0.03 + ((L + 0.06) / (ribCount - 1)) * i;
+      addBox(roofGroup, 0.045, 0.028, W + 0.08, matRoofZinc, rx, yTop + 0.03, 0);
+    }
+    addBox(roofGroup, L + 0.08, 0.012, W + 0.08, matRoofZinc, 0, yTop + 0.018, 0);
+    g5.add(roofGroup);
+
+    // ---------------------------------------------------------
+    // STEP 6: Service Hatch Door (Gas Struts) + Rear Door
+    // ---------------------------------------------------------
+    const g6 = createStepGroup();
+    const hatchH = BOX_H - 0.90 - 0.24; // ~0.88 m
+    const hatchW = 1.55;
+    const hatchPivot = new THREE.Group();
+    hatchPivot.position.set(0, yTop - 0.24, W / 2 + pT);
+    g6.add(hatchPivot);
+
+    // Hatch panel hangs down from top hinge
+    addBox(hatchPivot, hatchW, hatchH, 0.022, matSheetBlack, 0, -hatchH / 2, 0.011);
+    // Interior white/metallic backing
+    addBox(hatchPivot, hatchW - 0.06, hatchH - 0.06, 0.006, matStainless, 0, -hatchH / 2, -0.002);
+
+    // Twin gas struts (animated with hatch)
+    const strutLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.52, 10), matRim);
+    const strutRight = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.52, 10), matRim);
+    g6.add(strutLeft, strutRight);
+
+    // Rear door (-X)
+    const rearDoorPivot = new THREE.Group();
+    rearDoorPivot.position.set(-L / 2 - pT, yBot + BOX_H / 2, -0.34);
+    addBox(rearDoorPivot, 0.024, BOX_H - 0.04, 0.67, matSheetBlack, 0, 0, 0.335);
+    addBox(rearDoorPivot, 0.04, 0.12, 0.03, matRim, -0.02, -0.05, 0.60); // handle
+    rearDoorPivot.rotation.y = 0.22; // slightly ajar for depth
+    g6.add(rearDoorPivot);
+
+    // ---------------------------------------------------------
+    // STEP 7: Interior Equipment (300L Fridge, Pizza Oven, Sink)
+    // ---------------------------------------------------------
+    const g7 = createStepGroup();
+    // 1) 300L vertical glass-door refrigerator (back-left: -X, -Z)
+    const fridgeX = -0.58, fridgeZ = -0.44;
+    const fridgeH = 1.58, fridgeW = 0.56, fridgeD = 0.52;
+    addBox(g7, fridgeW, fridgeH, fridgeD, matStainless, fridgeX, benchY + fridgeH / 2, fridgeZ);
+    // Glass door facing +Z
+    addBox(g7, fridgeW - 0.06, fridgeH - 0.24, 0.02, matGlass, fridgeX, benchY + fridgeH / 2 + 0.05, fridgeZ + fridgeD / 2 + 0.008);
+    // Interior shelves + cold LED strip
+    for (let sIdx = 0; sIdx < 4; sIdx++) {
+      addBox(g7, fridgeW - 0.09, 0.012, fridgeD - 0.08, matRim, fridgeX, benchY + 0.36 + sIdx * 0.30, fridgeZ + 0.02);
+    }
+    const fridgeLight = new THREE.PointLight(0xe0f2fe, 0.6, 1.4);
+    fridgeLight.position.set(fridgeX, benchY + fridgeH - 0.18, fridgeZ + 0.15);
+    g7.add(fridgeLight);
+
+    // 2) Compact countertop gas pizza oven (front-right: +X on counter)
+    const ovenX = L / 2 - 0.32, ovenZ = 0.05;
+    const ovenY = benchY + benchH + 0.015;
+    addBox(g7, 0.48, 0.42, 0.58, matStainless, ovenX, ovenY + 0.21, ovenZ);
+    // Oven glowing hearth window facing -X (toward operator)
+    addBox(g7, 0.02, 0.16, 0.42, matOvenGlow, ovenX - 0.245, ovenY + 0.16, ovenZ);
+    // Oven chimney flue
+    const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.78, 16), matStainless);
+    chimney.position.set(ovenX + 0.10, ovenY + 0.42 + 0.39, ovenZ);
+    g7.add(chimney);
+
+    // 3) Compact sink cabinet + faucet + water tank (rear-right along +Z)
+    const sinkX = -0.45, sinkZ = W / 2 - 0.28;
+    addBox(g7, 0.36, 0.04, 0.32, matSteelTube, sinkX, benchY + benchH + 0.005, sinkZ); // recessed basin
+    const faucet = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.22, 12), matRim);
+    faucet.position.set(sinkX, benchY + benchH + 0.12, sinkZ + 0.15);
+    g7.add(faucet);
+    const waterTank = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.36, 0.28), matWaterTank);
+    waterTank.position.set(sinkX, benchY + 0.48, sinkZ);
+    g7.add(waterTank);
+
+    // ---------------------------------------------------------
+    // STEP 8: 13kg Gas Cylinder on Front Tongue Bracket Cage
+    // ---------------------------------------------------------
+    const g8 = createStepGroup();
+    const gasX = L / 2 + 0.34, gasZ = 0;
+    // Protective steel cage on tongue
+    addBox(g8, 0.36, 0.025, 0.36, matSteelChassis, gasX, BASE_Y + 0.04, gasZ);
+    [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]].forEach(([dx, dz]) => {
+      addBox(g8, 0.02, 0.48, 0.02, matSteelTube, gasX + dx, BASE_Y + 0.28, gasZ + dz);
+    });
+    addBox(g8, 0.36, 0.02, 0.02, matSteelTube, gasX, BASE_Y + 0.50, gasZ + 0.17);
+    addBox(g8, 0.36, 0.02, 0.02, matSteelTube, gasX, BASE_Y + 0.50, gasZ - 0.17);
+    // 13kg LPG cylinder
+    const cylBody = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.44, 24), matGasTank);
+    cylBody.position.set(gasX, BASE_Y + 0.28, gasZ);
+    cylBody.castShadow = true;
+    g8.add(cylBody);
+    const cylDome = new THREE.Mesh(new THREE.SphereGeometry(0.155, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), matGasTank);
+    cylDome.position.set(gasX, BASE_Y + 0.50, gasZ);
+    g8.add(cylDome);
+    const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.08, 12), matRim);
+    valve.position.set(gasX, BASE_Y + 0.67, gasZ);
+    g8.add(valve);
+
+    // ---------------------------------------------------------
+    // STEP 9: Fold-Out Serving Counter, Edison Lights & Sign
+    // ---------------------------------------------------------
+    const g9 = createStepGroup();
+    // Fold-out serving counter outside +Z waist
+    addBox(g9, 1.54, 0.035, 0.30, matWoodBar, 0, waistY - 0.01, W / 2 + 0.17);
+    [-0.58, 0.58].forEach((bx) => {
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, 0.30), matSteelTube);
+      bracket.position.set(bx, waistY - 0.11, W / 2 + 0.13);
+      bracket.rotation.x = 0.65;
+      g9.add(bracket);
+    });
+
+    // Warm Edison bulb string lights along service hatch
+    const edisonGroup = new THREE.Group();
+    const bulbCount = 7;
+    for (let i = 0; i < bulbCount; i++) {
+      const bx = -0.68 + (1.36 / (bulbCount - 1)) * i;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 12), matBulbOn);
+      bulb.position.set(bx, yTop - 0.27, W / 2 + 0.06);
+      edisonGroup.add(bulb);
+    }
+    const warmLight1 = new THREE.PointLight(0xffb347, 2.4, 3.2);
+    warmLight1.position.set(-0.45, yTop - 0.36, W / 2 + 0.35);
+    const warmLight2 = new THREE.PointLight(0xffb347, 2.4, 3.2);
+    warmLight2.position.set(0.45, yTop - 0.36, W / 2 + 0.35);
+    edisonGroup.add(warmLight1, warmLight2);
+    g9.add(edisonGroup);
+
+    // "PIZZA AL PASO" graphic sign on upper fascia & lower side panel
+    function createSignMesh(text, w, h, fontSize = 82) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#14171d';
+      ctx.fillRect(0, 0, 1024, 256);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(14, 14, 996, 228);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = `900 ${fontSize}px Segoe UI, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 512, 134);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 8;
+      return new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.25 })
+      );
+    }
+
+    const signFront = createSignMesh('PIZZA AL PASO', 1.48, 0.21, 96);
+    signFront.position.set(0, yTop - 0.12, W / 2 + 0.015);
+    g9.add(signFront);
+
+    const signLower = createSignMesh('PIZZA AL PASO', 1.50, 0.38, 104);
+    signLower.position.set(0, yBot + 0.45, W / 2 + 0.015);
+    g9.add(signLower);
+
+    const signBack = createSignMesh('PIZZA AL PASO', 1.65, 0.42, 108);
+    signBack.position.set(0, yBot + 1.15, -W / 2 - 0.015);
+    signBack.rotation.y = Math.PI;
+    g9.add(signBack);
+
+    // ---------------------------------------------------------
+    // 5. Animation & Assembly State Machine
+    // ---------------------------------------------------------
+    let currentStep = 1; // 1..9
+    let isPlaying = false;
+    let playTimer = 0;
+    const STEP_DURATION = 2.6; // seconds per step in auto-play
+    let autoOrbit = true;
+    let xrayOn = false;
+    let hatchOpen = true;
+    let hatchAngle = 0; // animated 0 -> -1.35 rad
+    let explodeFactor = 0;
+
+    // Per-step animated progress (0 = hidden/offset, 1 = assembled)
+    const stepProgress = new Array(9).fill(0);
+    stepProgress[0] = 0.01;
+
+    // Camera tween target
+    let camTween = null;
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    // Build Step Timeline UI
+    const stepsBar = document.getElementById('steps-bar');
+    const stepButtons = [];
+    STEPS.forEach((st) => {
+      const btn = document.createElement('button');
+      btn.className = 'step-pill';
+      btn.innerHTML = `<span class="num">0${st.id}</span><span class="lbl">${st.short}</span>`;
+      btn.addEventListener('click', () => {
+        isPlaying = false;
+        setStep(st.id);
+        updatePlayButton();
+      });
+      stepsBar.appendChild(btn);
+      stepButtons.push(btn);
+    });
+
+    function updateHUD() {
+      const st = STEPS[currentStep - 1];
+      document.getElementById('spec-tag').textContent = `PASO ${st.id} DE 9`;
+      document.getElementById('spec-title').textContent = st.title;
+      document.getElementById('spec-desc').textContent = st.desc;
+
+      stepButtons.forEach((b, idx) => {
+        b.classList.toggle('current', idx + 1 === currentStep);
+        b.classList.toggle('done', idx + 1 < currentStep);
+      });
+    }
+
+    function updatePlayButton() {
+      const btn = document.getElementById('btn-play');
+      btn.textContent = isPlaying ? '⏸ Pausar' : '▶ Reproducir ensamblaje';
+    }
+
+    function setStep(n) {
+      currentStep = Math.max(1, Math.min(9, n));
+      playTimer = 0;
+      updateHUD();
+    }
+
+    // Controls wiring
+    document.getElementById('btn-play').addEventListener('click', () => {
+      if (!isPlaying && currentStep === 9 && stepProgress[8] > 0.98) {
+        stepProgress.fill(0);
+        setStep(1);
+      }
+      isPlaying = !isPlaying;
+      updatePlayButton();
+    });
+
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      isPlaying = false;
+      setStep(currentStep - 1);
+      updatePlayButton();
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      isPlaying = false;
+      setStep(currentStep + 1);
+      updatePlayButton();
+    });
+
+    document.getElementById('btn-all').addEventListener('click', () => {
+      isPlaying = false;
+      setStep(9);
+      updatePlayButton();
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      isPlaying = false;
+      stepProgress.fill(0);
+      setStep(1);
+      explodeFactor = 0;
+      document.getElementById('explode-slider').value = '0';
+      document.getElementById('explode-val').textContent = '0%';
+      updatePlayButton();
+    });
+
+    document.getElementById('btn-orbit').addEventListener('click', (e) => {
+      autoOrbit = !autoOrbit;
+      e.currentTarget.classList.toggle('active', autoOrbit);
+    });
+
+    document.getElementById('btn-dims').addEventListener('click', (e) => {
+      dimsGroup.visible = !dimsGroup.visible;
+      e.currentTarget.classList.toggle('active', dimsGroup.visible);
+    });
+
+    // ---------------------------------------------------------
+    // 5b. Interactive Hover / Tap Raycaster for Welder Specs
+    // ---------------------------------------------------------
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2(-99, -99);
+    const tooltip = document.getElementById('part-tooltip');
+    const ttName = document.getElementById('tt-name');
+    const ttCut = document.getElementById('tt-cut');
+    const ttSep = document.getElementById('tt-sep');
+    let hoveredMesh = null;
+    let hoveredOrigMat = null;
+    const highlightMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.85,
+      metalness: 0.4,
+      roughness: 0.2
+    });
+
+    function clearHover() {
+      if (hoveredMesh && hoveredOrigMat) {
+        hoveredMesh.material = hoveredOrigMat;
+      }
+      hoveredMesh = null;
+      hoveredOrigMat = null;
+      tooltip.style.display = 'none';
+    }
+
+    function inspectPointer(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const visibleTargets = inspectableMeshes.filter((m) => m.parent && m.parent.visible);
+      const hits = raycaster.intersectObjects(visibleTargets, false);
+      if (hits.length > 0 && hits[0].object.userData.spec) {
+        const hitMesh = hits[0].object;
+        if (hoveredMesh !== hitMesh) {
+          clearHover();
+          hoveredMesh = hitMesh;
+          hoveredOrigMat = hitMesh.material;
+          hitMesh.material = highlightMat;
+        }
+        const sp = hitMesh.userData.spec;
+        ttName.textContent = sp.name;
+        ttCut.textContent = sp.cut;
+        ttSep.textContent = sp.sep;
+        tooltip.style.display = 'block';
+        const tx = Math.min(window.innerWidth - 305, clientX + 16);
+        const ty = Math.min(window.innerHeight - 130, clientY + 16);
+        tooltip.style.left = `${Math.max(10, tx)}px`;
+        tooltip.style.top = `${Math.max(10, ty)}px`;
+        renderer.domElement.style.cursor = 'pointer';
+      } else {
+        clearHover();
+        renderer.domElement.style.cursor = 'grab';
+      }
+    }
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      inspectPointer(e.clientX, e.clientY);
+    });
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') inspectPointer(e.clientX, e.clientY);
+    });
+    renderer.domElement.addEventListener('pointerleave', clearHover);
+
+    document.getElementById('btn-xray').addEventListener('click', (e) => {
+      xrayOn = !xrayOn;
+      e.currentTarget.classList.toggle('active', xrayOn);
+      xrayMaterials.forEach((m) => {
+        m.transparent = xrayOn;
+        m.opacity = xrayOn ? 0.22 : 1.0;
+        m.needsUpdate = true;
+      });
+    });
+
+    document.getElementById('btn-hatch').addEventListener('click', (e) => {
+      hatchOpen = !hatchOpen;
+      e.currentTarget.classList.toggle('active', hatchOpen);
+    });
+
+    document.getElementById('explode-slider').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      explodeFactor = val / 100;
+      document.getElementById('explode-val').textContent = `${val}%`;
+    });
+
+    // Camera Presets
+    const CAM_PRESETS = {
+      iso: { pos: new THREE.Vector3(4.1, 3.1, 4.3), target: new THREE.Vector3(0.15, 1.25, 0) },
+      front: { pos: new THREE.Vector3(4.4, 1.8, 1.8), target: new THREE.Vector3(0.7, 1.0, 0) },
+      interior: { pos: new THREE.Vector3(-0.3, 1.85, 2.75), target: new THREE.Vector3(0.1, 1.35, -0.1) },
+      top: { pos: new THREE.Vector3(0.15, 6.2, 0.01), target: new THREE.Vector3(0.15, 1.0, 0) }
+    };
+
+    document.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-cam');
+        const p = CAM_PRESETS[key];
+        if (!p) return;
+        camTween = {
+          startPos: camera.position.clone(),
+          endPos: p.pos.clone(),
+          startTarget: controls.target.clone(),
+          endTarget: p.target.clone(),
+          t: 0
+        };
+      });
+    });
+
+    // Start in full auto-play so user immediately sees the sequential assembly
+    isPlaying = true;
+    updateHUD();
+    updatePlayButton();
+    document.getElementById('btn-hatch').classList.add('active');
+
+    // ---------------------------------------------------------
+    // 6. Main Render Loop
+    // ---------------------------------------------------------
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // Auto-advance steps when playing
+      if (isPlaying) {
+        playTimer += dt;
+        if (playTimer >= STEP_DURATION) {
+          playTimer = 0;
+          if (currentStep < 9) {
+            currentStep += 1;
+            updateHUD();
+          } else {
+            isPlaying = false;
+            updatePlayButton();
+          }
+        }
+      }
+
+      // Smoothly animate each step group's assembly + exploded view
+      for (let i = 0; i < 9; i++) {
+        const target = i < currentStep ? 1 : 0;
+        const speed = target > stepProgress[i] ? 1.85 : 3.2;
+        stepProgress[i] += (target - stepProgress[i]) * Math.min(1, dt * speed * 2.2);
+        if (Math.abs(target - stepProgress[i]) < 0.002) stepProgress[i] = target;
+
+        const p = stepProgress[i];
+        const grp = stepGroups[i];
+        grp.visible = p > 0.01;
+
+        const eased = easeOutCubic(p);
+        const offset = stepOffsets[i];
+        const totalOffset = (1 - eased) + explodeFactor * 0.85;
+        grp.position.set(offset.x * totalOffset, offset.y * totalOffset, offset.z * totalOffset);
+      }
+
+      // Subtle welding spark burst during step 3 entry
+      const p3 = stepProgress[2];
+      sparkMat.opacity = p3 > 0.15 && p3 < 0.94 ? Math.sin(clock.elapsedTime * 28) * 0.5 + 0.5 : 0;
+
+      // Smoothly open/close side service hatch & update gas struts
+      const targetHatchAngle = currentStep >= 6 && hatchOpen ? -1.42 : 0;
+      hatchAngle += (targetHatchAngle - hatchAngle) * Math.min(1, dt * 5);
+      hatchPivot.rotation.x = hatchAngle;
+
+      // Update twin gas struts between frame and hatch
+      const strutAnchorY = yTop - 0.54;
+      const strutTipY = yTop - 0.24 - Math.cos(hatchAngle) * 0.44;
+      const strutTipZ = W / 2 + pT + Math.sin(-hatchAngle) * 0.44;
+      [-0.72, 0.72].forEach((sx, idx) => {
+        const strut = idx === 0 ? strutLeft : strutRight;
+        const a = new THREE.Vector3(sx, strutAnchorY, W / 2 - 0.02);
+        const b = new THREE.Vector3(sx, strutTipY, strutTipZ);
+        strut.position.copy(a).add(b).multiplyScalar(0.5);
+        strut.scale.y = a.distanceTo(b) / 0.52;
+        strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      });
+
+      // Edison lights intensity synced to step 9
+      const lightAmp = easeOutCubic(stepProgress[8]);
+      warmLight1.intensity = 2.4 * lightAmp;
+      warmLight2.intensity = 2.4 * lightAmp;
+
+      // Smooth camera preset transitions
+      if (camTween) {
+        camTween.t = Math.min(1, camTween.t + dt * 2.2);
+        const k = easeOutCubic(camTween.t);
+        camera.position.lerpVectors(camTween.startPos, camTween.endPos, k);
+        controls.target.lerpVectors(camTween.startTarget, camTween.endTarget, k);
+        if (camTween.t >= 1) camTween = null;
+      } else if (autoOrbit) {
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 0.75;
+      } else {
+        controls.autoRotate = false;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

@@ -1,6 +1,30 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { addTeacherFeedback, getLiveSnapshot, recordLiveEvent } from './liveStore.mjs';
+
+const liveClients = new Set();
+
+function broadcastLiveSnapshot(snapshot) {
+  const payload = `data: ${JSON.stringify(snapshot)}\n\n`;
+  for (const res of liveClients) {
+    try {
+      res.write(payload);
+    } catch {
+      liveClients.delete(res);
+    }
+  }
+}
+
+setInterval(() => {
+  for (const res of liveClients) {
+    try {
+      res.write(': keepalive\n\n');
+    } catch {
+      liveClients.delete(res);
+    }
+  }
+}, 20000);
 
 // Load .env.local without extra dependencies (.env.local takes precedence over stale shell env)
 const envPath = path.resolve(process.cwd(), '.env.local');
@@ -432,6 +456,48 @@ const server = http.createServer(async (req, res) => {
       writeDb(db);
       return sendJson(res, 201, { reply });
     }
+    if (req.method === 'GET' && pathname === '/api/live/snapshot') {
+      return sendJson(res, 200, getLiveSnapshot());
+    }
+    if (req.method === 'GET' && pathname === '/api/live/stream') {
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'Access-Control-Allow-Origin': '*',
+      });
+      res.write(`data: ${JSON.stringify(getLiveSnapshot())}\n\n`);
+      liveClients.add(res);
+      req.on('close', () => {
+        liveClients.delete(res);
+      });
+      return;
+    }
+    if (req.method === 'POST' && pathname === '/api/live/event') {
+      const body = await readJsonBody(req);
+      if (!body.attemptId) {
+        return sendJson(res, 400, { error: 'Missing attemptId' });
+      }
+      const snapshot = recordLiveEvent(body);
+      broadcastLiveSnapshot(snapshot);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && pathname === '/api/live/feedback') {
+      const body = await readJsonBody(req);
+      if (!body.attemptId) {
+        return sendJson(res, 400, { error: 'Missing attemptId' });
+      }
+      const snapshot = addTeacherFeedback({
+        attemptId: body.attemptId,
+        note: body.note,
+        grade: body.grade,
+      });
+      if (!snapshot) {
+        return sendJson(res, 404, { error: 'Attempt not found' });
+      }
+      broadcastLiveSnapshot(snapshot);
+      return sendJson(res, 200, { ok: true, snapshot });
+    }
     if (req.method === 'POST' && pathname === '/api/patient/chat') {
       const body = await readJsonBody(req);
       return await handleChat(body, res);
@@ -446,6 +512,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`[UPMS Gemini Proxy] listening on http://127.0.0.1:${PORT} (key=${Boolean(API_KEY)})`);
+const HOST = process.env.API_PROXY_HOST || '0.0.0.0';
+server.listen(PORT, HOST, () => {
+  console.log(`[UPMS Gemini Proxy] listening on http://${HOST}:${PORT} (key=${Boolean(API_KEY)})`);
 });

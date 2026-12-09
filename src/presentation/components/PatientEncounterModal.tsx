@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
+  ArrowLeft,
+  Brain,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -23,8 +25,21 @@ import {
   type PatientQuestionOption,
   type PatientSceneSpec,
 } from '../../domain/dialogue/patientDialogue';
+import {
+  classifyGlasgowSeverity,
+  evaluateGlasgowSubmission,
+  getExpectedGlasgowForScene,
+  GLASGOW_EYE_OPTIONS,
+  GLASGOW_MOTOR_OPTIONS,
+  GLASGOW_VERBAL_OPTIONS,
+  PUPIL_OPTIONS,
+  type GlasgowEvaluation,
+  type PupilFinding,
+} from '../../domain/clinical/glasgowScale';
 import type { StudentProfile, StudentSex } from '../../application/storage';
+import { sendLiveTelemetryEvent } from '../../application/backendClient';
 import { PatientVideoStage, type CameraPreset, type VideoClipPhase } from './PatientVideoStage';
+import { GlasgowPupilLight } from './GlasgowPupilLight';
 
 interface PatientEncounterModalProps {
   scene: PatientSceneSpec;
@@ -70,10 +85,13 @@ export function PatientEncounterModal({
   onClose,
   onLaunchSimulator,
 }: PatientEncounterModalProps) {
+  const hasSilentIdle = Boolean(scene.idleVideoUrl);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [activeSpeaker, setActiveSpeaker] = useState<'idle' | 'doctor' | 'patient'>('idle');
   const [speakingTurnId, setSpeakingTurnId] = useState<string | null>(null);
-  const [subtitle, setSubtitle] = useState(scene.initialSpeech);
+  const [subtitle, setSubtitle] = useState(
+    hasSilentIdle ? `En espera · ${scene.chiefComplaint}` : scene.initialSpeech,
+  );
   const [subtitleSpeaker, setSubtitleSpeaker] = useState<'doctor' | 'patient'>('patient');
   const [elapsedSec, setElapsedSec] = useState(0);
   const [askedIds, setAskedIds] = useState<string[]>([]);
@@ -82,11 +100,26 @@ export function PatientEncounterModal({
   const [orderedLabIds, setOrderedLabIds] = useState<string[]>([]);
   const [selectedDxId, setSelectedDxId] = useState<string | null>(null);
   const [activeToolTab, setActiveToolTab] = useState<
-    'anamnesis' | 'estetoscopio' | 'estudios' | 'diagnostico'
+    'anamnesis' | 'estetoscopio' | 'glasgow' | 'estudios' | 'diagnostico'
   >('anamnesis');
+  const [glasgowEye, setGlasgowEye] = useState<number>(4);
+  const [glasgowVerbal, setGlasgowVerbal] = useState<number>(5);
+  const [glasgowMotor, setGlasgowMotor] = useState<number>(6);
+  const [glasgowPupils, setGlasgowPupils] = useState<PupilFinding>('isocoricas_reactivas');
+  const [glasgowResult, setGlasgowResult] = useState<GlasgowEvaluation | null>(null);
+  const [testedGlasgowSteps, setTestedGlasgowSteps] = useState<{
+    eye: boolean;
+    verbal: boolean;
+    motor: boolean;
+    pupils: boolean;
+  }>({ eye: false, verbal: false, motor: false, pupils: false });
+  const [activeManeuverNote, setActiveManeuverNote] = useState<string | null>(null);
+  const expectedGlasgow = getExpectedGlasgowForScene(scene);
+  const currentGlasgowTotal = glasgowEye + glasgowVerbal + glasgowMotor;
+  const currentGlasgowSeverity = classifyGlasgowSeverity(currentGlasgowTotal);
   const [auscultatingId, setAuscultatingId] = useState<string | null>(null);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
-  const [clipPhase, setClipPhase] = useState<VideoClipPhase>('intro');
+  const [clipPhase, setClipPhase] = useState<VideoClipPhase>(hasSilentIdle ? 'idle' : 'intro');
   const [activeResponseVideo, setActiveResponseVideo] = useState<{
     url: string;
     hasAudio: boolean;
@@ -96,10 +129,43 @@ export function PatientEncounterModal({
     token: number;
   } | null>(null);
 
+  const attemptIdRef = useRef<string>(
+    `att-u${scene.unitNumber}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+  );
   const doctorSex: StudentSex = studentProfile.sex;
   const doctorRoleLabel = doctorSex === 'F' ? 'Médica Tratante' : 'Médico Tratante';
 
-  const diagnosticStudies = [
+  const emitLive = (partial: {
+    eventType: string;
+    currentStep?: string;
+    label: string;
+    detail?: string;
+    severity?: 'info' | 'ok' | 'warn' | 'danger';
+    criticalDone?: number;
+    distractorsCount?: number;
+    examDone?: number;
+    glasgowTotal?: number;
+    glasgowExpected?: number;
+    glasgowExact?: boolean;
+    studiesCount?: number;
+    dxLabel?: string;
+    dxCorrect?: boolean;
+  }) => {
+    const critTotal = scene.questions.filter((q) => (q.category ?? 'critical') === 'critical').length;
+    sendLiveTelemetryEvent({
+      attemptId: attemptIdRef.current,
+      studentName: studentProfile.name || 'Estudiante UPMS',
+      studentSex: doctorSex,
+      unitNumber: scene.unitNumber,
+      unitTitle: scene.unitTitle,
+      patientName: scene.patientName,
+      criticalTotal: critTotal,
+      examTotal: examPoints.length,
+      ...partial,
+    });
+  };
+
+  const diagnosticStudies = scene.diagnosticStudies ?? [
     {
       id: 'st-ecg',
       label: 'ECG 12 Derivaciones',
@@ -135,7 +201,7 @@ export function PatientEncounterModal({
     },
   ];
 
-  const differentialOptions = [
+  const differentialOptions = scene.differentialOptions ?? [
     {
       id: 'dx-primary',
       label: `Cuadro agudo prioritario: ${scene.focalLabel}`,
@@ -164,16 +230,37 @@ export function PatientEncounterModal({
     perfusionState: scene.perfusionState,
   });
 
-  const [turns, setTurns] = useState<EncounterTurn[]>([
-    {
-      id: 'intro',
-      speaker: 'patient',
-      text: scene.initialSpeech,
-      clue: `Motivo de consulta: ${scene.chiefComplaint}`,
-      audioUrl: scene.introAudioUrl,
-      voiceSex: scene.sex,
-    },
-  ]);
+  const [turns, setTurns] = useState<EncounterTurn[]>(() =>
+    hasSilentIdle
+      ? [
+          {
+            id: 'intake',
+            speaker: 'finding',
+            text: `Ingreso a evaluación · ${scene.chiefComplaint}`,
+            clue: 'El paciente aguarda tu primera consulta en silencio. Seleccioná una pregunta en 1. Diálogo o iniciá el examen físico.',
+            category: 'secondary',
+          },
+        ]
+      : [
+          {
+            id: 'intro',
+            speaker: 'patient',
+            text: scene.initialSpeech,
+            clue: `Motivo de consulta: ${scene.chiefComplaint}`,
+            audioUrl: scene.introAudioUrl,
+            voiceSex: scene.sex,
+          },
+        ],
+  );
+
+  const hasStartedInteraction =
+    askedIds.length > 0 ||
+    distractorIds.length > 0 ||
+    examinedIds.length > 0 ||
+    orderedLabIds.length > 0 ||
+    glasgowResult !== null ||
+    selectedDxId !== null;
+  const showStartNudge = !hasStartedInteraction && elapsedSec >= 8;
 
   const speakTimerRef = useRef<number | null>(null);
   const pauseTimerRef = useRef<number | null>(null);
@@ -386,7 +473,16 @@ export function PatientEncounterModal({
     }
     const token = seqTokenRef.current;
     const role = turn.speaker;
-    const sex = turn.voiceSex ?? (role === 'doctor' ? doctorSex : scene.sex);
+    const sex = role === 'doctor' ? doctorSex : (turn.voiceSex ?? scene.sex);
+    const resolvedReplayAudioUrl =
+      role === 'doctor'
+        ? (() => {
+            const matched = scene.questions.find(
+              (q) => (q.doctorSpeech ?? q.label) === turn.text || q.label === turn.text,
+            );
+            return matched ? resolveDoctorAudioUrl(matched, doctorSex) : turn.audioUrl;
+          })()
+        : turn.audioUrl;
     setSubtitle(turn.text);
     setSubtitleSpeaker(role);
     if (role === 'patient' && turn.responseVideoUrl) {
@@ -407,30 +503,61 @@ export function PatientEncounterModal({
       return;
     }
     if (!voiceEnabled) return;
-    playClipOrFallback(turn.audioUrl, turn.text, sex, role, turn.id, token);
+    playClipOrFallback(resolvedReplayAudioUrl, turn.text, sex, role, turn.id, token);
   };
 
   useEffect(() => {
     window.dispatchEvent(new Event('upms:stop-doctor-guide'));
-    if (!scene.videoUrl) {
+    emitLive({
+      eventType: 'encounter_started',
+      currentStep: '1. Diálogo',
+      label: `Inició Unidad ${scene.unitNumber} (${scene.patientName})`,
+      detail: scene.chiefComplaint,
+      severity: 'info',
+      criticalDone: 0,
+      distractorsCount: 0,
+      examDone: 0,
+      studiesCount: 0,
+    });
+    if (!scene.videoUrl && !scene.idleVideoUrl) {
       playStudioIntroAudio();
     }
     return () => stopSpeech();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene.unitNumber, scene.videoUrl, scene.introAudioUrl]);
+  }, [scene.unitNumber, scene.videoUrl, scene.idleVideoUrl, scene.introAudioUrl]);
 
   const handleSelectQuestion = (option: PatientQuestionOption) => {
     stopSpeech();
     const token = seqTokenRef.current;
     const category = option.category ?? 'critical';
 
+    const nextDistractors =
+      category === 'distractor' && !distractorIds.includes(option.id)
+        ? [...distractorIds, option.id]
+        : distractorIds;
+    const nextAsked =
+      category !== 'distractor' && !askedIds.includes(option.id)
+        ? [...askedIds, option.id]
+        : askedIds;
     if (category === 'distractor') {
       if (!distractorIds.includes(option.id)) {
-        setDistractorIds((prev) => [...prev, option.id]);
+        setDistractorIds(nextDistractors);
       }
     } else if (!askedIds.includes(option.id)) {
-      setAskedIds((prev) => [...prev, option.id]);
+      setAskedIds(nextAsked);
     }
+    const nextCriticalCount = scene.questions.filter(
+      (q) => (q.category ?? 'critical') === 'critical' && nextAsked.includes(q.id),
+    ).length;
+    emitLive({
+      eventType: 'question_asked',
+      currentStep: '1. Diálogo',
+      label: category === 'distractor' ? `Distractor: ${option.label}` : option.label,
+      detail: option.clinicalClue,
+      severity: category === 'distractor' ? 'warn' : 'ok',
+      criticalDone: nextCriticalCount,
+      distractorsCount: nextDistractors.length,
+    });
 
     const now = Date.now();
     const doctorTurnId = `d-${now}`;
@@ -541,9 +668,18 @@ export function PatientEncounterModal({
 
   const handleAuscultate = (point: PhysicalExamPoint) => {
     stopSpeech();
+    const nextExamined = examinedIds.includes(point.id) ? examinedIds : [...examinedIds, point.id];
     if (!examinedIds.includes(point.id)) {
-      setExaminedIds((prev) => [...prev, point.id]);
+      setExaminedIds(nextExamined);
     }
+    emitLive({
+      eventType: 'exam_performed',
+      currentStep: '2. Físico',
+      label: `Examen físico: ${point.label}`,
+      detail: point.finding,
+      severity: point.isAbnormal ? 'info' : 'ok',
+      examDone: nextExamined.length,
+    });
     setCameraPreset(
       point.id === 'exam-airway'
         ? 'face'
@@ -634,7 +770,10 @@ export function PatientEncounterModal({
               </button>
               <button
                 type="button"
-                onClick={() => onChangeStudentSex?.('M')}
+                onClick={() => {
+                  stopSpeech();
+                  onChangeStudentSex?.('M');
+                }}
                 className={`px-2 py-1 font-mono-tech text-[10px] font-bold uppercase transition-colors ${
                   doctorSex === 'M'
                     ? 'bg-[#c5a059] text-[#07170e]'
@@ -645,7 +784,10 @@ export function PatientEncounterModal({
               </button>
               <button
                 type="button"
-                onClick={() => onChangeStudentSex?.('F')}
+                onClick={() => {
+                  stopSpeech();
+                  onChangeStudentSex?.('F');
+                }}
                 className={`px-2 py-1 font-mono-tech text-[10px] font-bold uppercase transition-colors ${
                   doctorSex === 'F'
                     ? 'bg-[#c5a059] text-[#07170e]'
@@ -674,7 +816,7 @@ export function PatientEncounterModal({
         <div className="grid min-h-0 flex-1 overflow-hidden lg:grid-cols-12">
           {/* LEFT 7 COLS: VIDEO STAGE */}
           <div className="flex min-h-0 flex-col border-b border-white/10 bg-black lg:col-span-7 lg:border-r lg:border-b-0">
-            {/* Patient Live Vitals HUD Strip */}
+            {/* Patient Live Vitals HUD Strip (4 multiparameter badges with clinical thresholds) */}
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#07170e] px-4 py-2 font-mono-tech text-xs">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#ff2e3b]" />
@@ -682,11 +824,43 @@ export function PatientEncounterModal({
                   {scene.patientName} ({scene.age} años · {scene.sex})
                 </strong>
               </div>
-              <div className="flex flex-wrap gap-3 text-[11px]">
-                <span className="text-emerald-400">FC {scene.heartRate}</span>
-                <span className="text-amber-300">PA {scene.bpText}</span>
-                <span className="text-cyan-300">SpO₂ {scene.spo2}%</span>
-                <span className="text-[#ff5a64]">FR {scene.respiratoryRate} rpm</span>
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                <span
+                  className={`border px-2 py-0.5 font-bold ${
+                    scene.heartRate >= 115
+                      ? 'border-[#ff5a64]/60 bg-[#ff2e3b]/15 text-[#ff8e96]'
+                      : 'border-emerald-400/35 bg-emerald-950/50 text-emerald-300'
+                  }`}
+                >
+                  FC {scene.heartRate}
+                </span>
+                <span
+                  className={`border px-2 py-0.5 font-bold ${
+                    parseInt(scene.bpText, 10) < 100
+                      ? 'border-amber-400/60 bg-amber-950/50 text-amber-200'
+                      : 'border-amber-300/30 bg-black/40 text-amber-200'
+                  }`}
+                >
+                  PA {scene.bpText}
+                </span>
+                <span
+                  className={`border px-2 py-0.5 font-bold ${
+                    scene.spo2 < 94
+                      ? 'border-[#ff5a64]/60 bg-[#ff2e3b]/15 text-[#ff8e96]'
+                      : 'border-cyan-400/35 bg-cyan-950/45 text-cyan-200'
+                  }`}
+                >
+                  SpO₂ {scene.spo2}%
+                </span>
+                <span
+                  className={`border px-2 py-0.5 font-bold ${
+                    scene.respiratoryRate >= 24
+                      ? 'border-[#ff5a64]/60 bg-[#ff2e3b]/15 text-[#ff8e96]'
+                      : 'border-white/20 bg-black/40 text-slate-200'
+                  }`}
+                >
+                  FR {scene.respiratoryRate} rpm
+                </span>
               </div>
             </div>
 
@@ -982,9 +1156,20 @@ export function PatientEncounterModal({
               <div ref={chatEndRef} />
             </div>
 
-            {/* Bottom Tool Deck (Preset Questions, Physical Exam, Studies, Dx) */}
+            {/* Bottom Tool Deck (Preset Questions, Physical Exam, Glasgow, Studies, Dx) */}
             <div className="shrink-0 border-t border-white/15 bg-[#0d2e1c]/80 p-3.5">
-              <div className="mb-2.5 grid grid-cols-4 gap-1.5 border-b border-white/10 pb-2.5">
+              {showStartNudge && (
+                <div className="mb-2.5 flex items-center justify-between gap-2 border border-[#e2c275]/70 bg-[#c5a059]/20 px-3 py-2 text-xs text-[#fde68a]">
+                  <span className="font-medium">
+                    El paciente aguarda tu evaluación. Iniciá la serie de interacciones eligiendo tu primera pregunta o maniobra clínica.
+                  </span>
+                  <span className="shrink-0 animate-pulse font-mono-tech text-[10px] font-bold tracking-wider uppercase">
+                    Iniciar
+                  </span>
+                </div>
+              )}
+
+              <div className="mb-2.5 grid grid-cols-5 gap-1.5 border-b border-white/10 pb-2.5">
                 <button
                   type="button"
                   onClick={() => setActiveToolTab('anamnesis')}
@@ -994,7 +1179,7 @@ export function PatientEncounterModal({
                       : 'border-white/15 bg-[#07170e] text-[#a1b2a8] hover:text-white'
                   }`}
                 >
-                  Diálogo ({criticalDone}/{criticalTotal})
+                  1. Diálogo ({criticalDone}/{criticalTotal})
                 </button>
                 <button
                   type="button"
@@ -1006,7 +1191,26 @@ export function PatientEncounterModal({
                   }`}
                 >
                   <Stethoscope className="h-3.5 w-3.5" />
-                  Físico ({examinedIds.length}/{examPoints.length})
+                  2. Físico ({examinedIds.length}/{examPoints.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveToolTab('glasgow');
+                    setCameraPreset('face');
+                  }}
+                  className={`inline-flex items-center justify-center gap-1 border px-2 py-1.5 font-mono-tech text-[11px] font-bold tracking-wider uppercase transition-colors ${
+                    activeToolTab === 'glasgow'
+                      ? 'border-[#c5a059] bg-[#c5a059]/25 text-[#e2c275]'
+                      : glasgowResult
+                        ? glasgowResult.isWithinOnePoint && glasgowResult.pupilsCorrect
+                          ? 'border-emerald-400/50 bg-emerald-950/40 text-emerald-300'
+                          : 'border-amber-400/60 bg-amber-950/35 text-amber-200'
+                        : 'border-white/15 bg-[#07170e] text-[#a1b2a8] hover:text-white'
+                  }`}
+                >
+                  <Brain className="h-3.5 w-3.5" />
+                  {glasgowResult ? `3. GCS ${glasgowResult.submittedTotal}` : '3. Glasgow'}
                 </button>
                 <button
                   type="button"
@@ -1018,7 +1222,7 @@ export function PatientEncounterModal({
                   }`}
                 >
                   <FileSearch className="h-3.5 w-3.5" />
-                  Estudios ({orderedLabIds.length})
+                  4. Estudios ({orderedLabIds.length})
                 </button>
                 <button
                   type="button"
@@ -1030,7 +1234,7 @@ export function PatientEncounterModal({
                   }`}
                 >
                   <ClipboardCheck className="h-3.5 w-3.5" />
-                  Dx
+                  5. Dx
                 </button>
               </div>
 
@@ -1093,6 +1297,240 @@ export function PatientEncounterModal({
                 </div>
               )}
 
+              {activeToolTab === 'glasgow' && (
+                <div className="max-h-60 space-y-2.5 overflow-y-auto pr-1 text-xs">
+                  {/* Interactive Stimulus Maneuvers (Observe first, then score) */}
+                  <div className="border border-[#c5a059]/35 bg-[#07170e] p-2.5">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-mono-tech text-[10px] tracking-wider text-[#c5a059] uppercase">
+                        1 · Ejecutar Maniobras Neurológicas
+                      </p>
+                      <p
+                        className={`font-mono-tech text-[11px] font-bold uppercase ${
+                          currentGlasgowTotal <= 8
+                            ? 'text-[#ff5c66]'
+                            : currentGlasgowTotal <= 12
+                              ? 'text-amber-300'
+                              : 'text-emerald-300'
+                        }`}
+                      >
+                        GCS {currentGlasgowTotal}/15 · O{glasgowEye} V{glasgowVerbal} M{glasgowMotor} · {currentGlasgowSeverity}
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        {
+                          key: 'eye' as const,
+                          label: 'Estímulo Ocular',
+                          preset: 'face' as CameraPreset,
+                          note: expectedGlasgow.eyeManeuverResult,
+                        },
+                        {
+                          key: 'verbal' as const,
+                          label: 'Estímulo Verbal',
+                          preset: 'face' as CameraPreset,
+                          note: expectedGlasgow.verbalManeuverResult,
+                        },
+                        {
+                          key: 'motor' as const,
+                          label: 'Estímulo Motor',
+                          preset: 'overview' as CameraPreset,
+                          note: expectedGlasgow.motorManeuverResult,
+                        },
+                      ].map((m) => {
+                        const done = testedGlasgowSteps[m.key];
+                        return (
+                          <button
+                            key={m.key}
+                            type="button"
+                            onClick={() => {
+                              setTestedGlasgowSteps((prev) => ({ ...prev, [m.key]: true }));
+                              setActiveManeuverNote(m.note);
+                              setCameraPreset(m.preset);
+                              setClipPhase('reaction');
+                            }}
+                            className={`border px-2 py-1.5 font-mono-tech text-[10px] font-bold uppercase transition-colors ${
+                              done
+                                ? 'border-emerald-400/60 bg-emerald-950/45 text-emerald-200'
+                                : 'border-[#c5a059]/50 bg-[#0d2e1c] text-[#e2c275] hover:border-[#e2c275]'
+                            }`}
+                          >
+                            {done ? `✓ ${m.label}` : m.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <p className="mt-2 border-t border-white/10 pt-2 text-[11px] leading-relaxed text-[#d7e2dc]">
+                      {activeManeuverNote ??
+                        'Ejecute cada maniobra y la linterna pupilar para observar la respuesta del paciente antes de puntuar.'}
+                    </p>
+                  </div>
+
+                  {/* Interactive Pupil Penlight Exam */}
+                  <GlasgowPupilLight
+                    reaction={expectedGlasgow.pupilReaction}
+                    onExamined={() =>
+                      setTestedGlasgowSteps((prev) => ({ ...prev, pupils: true }))
+                    }
+                  />
+
+                  <div className="space-y-1.5">
+                    <div>
+                      <p className="mb-1 font-mono-tech text-[10px] text-[#a1b2a8] uppercase">
+                        Apertura Ocular (1–4)
+                      </p>
+                      <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+                        {GLASGOW_EYE_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.score}
+                            type="button"
+                            onClick={() => setGlasgowEye(opt.score)}
+                            className={`border px-2 py-1 text-left font-mono-tech text-[10px] transition-colors ${
+                              glasgowEye === opt.score
+                                ? 'border-[#c5a059] bg-[#c5a059]/25 text-[#e2c275]'
+                                : 'border-white/15 bg-[#07170e] text-[#c7d3cc] hover:border-white/35'
+                            }`}
+                          >
+                            {opt.shortLabel}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="mb-1 font-mono-tech text-[10px] text-[#a1b2a8] uppercase">
+                        Respuesta Verbal (1–5)
+                      </p>
+                      <div className="grid grid-cols-2 gap-1 sm:grid-cols-5">
+                        {GLASGOW_VERBAL_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.score}
+                            type="button"
+                            onClick={() => setGlasgowVerbal(opt.score)}
+                            className={`border px-2 py-1 text-left font-mono-tech text-[10px] transition-colors ${
+                              glasgowVerbal === opt.score
+                                ? 'border-[#c5a059] bg-[#c5a059]/25 text-[#e2c275]'
+                                : 'border-white/15 bg-[#07170e] text-[#c7d3cc] hover:border-white/35'
+                            }`}
+                          >
+                            {opt.shortLabel}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="mb-1 font-mono-tech text-[10px] text-[#a1b2a8] uppercase">
+                        Respuesta Motora (1–6)
+                      </p>
+                      <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+                        {GLASGOW_MOTOR_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.score}
+                            type="button"
+                            onClick={() => setGlasgowMotor(opt.score)}
+                            className={`border px-2 py-1 text-left font-mono-tech text-[10px] transition-colors ${
+                              glasgowMotor === opt.score
+                                ? 'border-[#c5a059] bg-[#c5a059]/25 text-[#e2c275]'
+                                : 'border-white/15 bg-[#07170e] text-[#c7d3cc] hover:border-white/35'
+                            }`}
+                          >
+                            {opt.shortLabel}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="mb-1 font-mono-tech text-[10px] text-[#a1b2a8] uppercase">
+                        Reflejo Pupilar
+                      </p>
+                      <div className="grid grid-cols-2 gap-1">
+                        {PUPIL_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setGlasgowPupils(opt.id)}
+                            className={`border px-2 py-1 text-left text-[11px] transition-colors ${
+                              glasgowPupils === opt.id
+                                ? 'border-[#c5a059] bg-[#c5a059]/25 text-[#e2c275]'
+                                : 'border-white/15 bg-[#07170e] text-[#c7d3cc] hover:border-white/35'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const evalRes = evaluateGlasgowSubmission(expectedGlasgow, {
+                          eye: glasgowEye,
+                          verbal: glasgowVerbal,
+                          motor: glasgowMotor,
+                          pupils: glasgowPupils,
+                        });
+                        setGlasgowResult(evalRes);
+                        setCameraPreset('face');
+                        emitLive({
+                          eventType: 'glasgow_submitted',
+                          currentStep: '3. Glasgow',
+                          label: `Glasgow registrado: ${evalRes.submittedTotal}/15 (esperado ${evalRes.expectedTotal}/15)`,
+                          detail: evalRes.feedback,
+                          severity:
+                            evalRes.isWithinOnePoint && evalRes.pupilsCorrect ? 'ok' : 'warn',
+                          glasgowTotal: evalRes.submittedTotal,
+                          glasgowExpected: evalRes.expectedTotal,
+                          glasgowExact: evalRes.isExactMatch && evalRes.pupilsCorrect,
+                        });
+                        const pupilLabel =
+                          PUPIL_OPTIONS.find((p) => p.id === glasgowPupils)?.label ?? glasgowPupils;
+                        setTurns((prev) => [
+                          ...prev,
+                          {
+                            id: `gcs-doc-${Date.now()}`,
+                            speaker: 'doctor',
+                            text: `Evaluación neurológica Glasgow: O${glasgowEye} V${glasgowVerbal} M${glasgowMotor} = ${evalRes.submittedTotal}/15 · Pupilas: ${pupilLabel}.`,
+                            voiceSex: doctorSex,
+                          },
+                          {
+                            id: `gcs-res-${Date.now() + 1}`,
+                            speaker: 'finding',
+                            text: evalRes.feedback,
+                            clue: evalRes.clinicalClue,
+                          },
+                        ]);
+                      }}
+                      className="border border-[#c5a059] bg-[#c5a059]/25 px-3.5 py-1.5 font-mono-tech text-[11px] font-bold tracking-wider text-[#e2c275] uppercase transition-colors hover:bg-[#c5a059]/35"
+                    >
+                      Registrar Escala de Glasgow ({currentGlasgowTotal}/15)
+                    </button>
+
+                    {glasgowResult && (
+                      <span
+                        className={`font-mono-tech text-[10px] font-bold uppercase ${
+                          glasgowResult.isExactMatch && glasgowResult.pupilsCorrect
+                            ? 'text-emerald-300'
+                            : glasgowResult.isWithinOnePoint && glasgowResult.pupilsCorrect
+                              ? 'text-[#e2c275]'
+                              : 'text-amber-300'
+                        }`}
+                      >
+                        {glasgowResult.isExactMatch && glasgowResult.pupilsCorrect
+                          ? '✓ Puntuación exacta'
+                          : `Esperado: ${glasgowResult.expectedTotal}/15`}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {activeToolTab === 'estudios' && (
                 <div className="grid max-h-56 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
                   {diagnosticStudies.map((st) => {
@@ -1102,7 +1540,16 @@ export function PatientEncounterModal({
                         key={st.id}
                         type="button"
                         onClick={() => {
-                          if (!done) setOrderedLabIds((prev) => [...prev, st.id]);
+                          const nextLabs = done ? orderedLabIds : [...orderedLabIds, st.id];
+                          if (!done) setOrderedLabIds(nextLabs);
+                          emitLive({
+                            eventType: 'study_ordered',
+                            currentStep: '4. Estudios',
+                            label: `Estudio solicitado: ${st.label}`,
+                            detail: st.result,
+                            severity: 'info',
+                            studiesCount: nextLabs.length,
+                          });
                           setTurns((prev) => [
                             ...prev,
                             {
@@ -1146,6 +1593,17 @@ export function PatientEncounterModal({
                         type="button"
                         onClick={() => {
                           setSelectedDxId(dx.id);
+                          emitLive({
+                            eventType: 'diagnosis_submitted',
+                            currentStep: '5. Dx',
+                            label: dx.correct
+                              ? `Dx correcto: ${dx.label}`
+                              : `Dx incorrecto: ${dx.label}`,
+                            detail: dx.feedback,
+                            severity: dx.correct ? 'ok' : 'danger',
+                            dxLabel: dx.label,
+                            dxCorrect: dx.correct,
+                          });
                           setTurns((prev) => [
                             ...prev,
                             {
@@ -1180,25 +1638,44 @@ export function PatientEncounterModal({
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  stopSpeech();
-                  onClose();
-                  onLaunchSimulator(scene.scenarioMode, scene.scenarioId);
-                }}
-                className="btn-editorial btn-editorial-red mt-3 w-full !py-2.5 !text-xs"
-              >
-                {scene.scenarioMode === 'march' ? (
-                  <>
-                    <ShieldAlert className="h-4 w-4" /> Pasar a Tratar en Simulador MARCH
-                  </>
-                ) : (
-                  <>
-                    <Activity className="h-4 w-4" /> Pasar a Estabilizar en Sala Roja
-                  </>
-                )}
-              </button>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    emitLive({
+                      eventType: 'encounter_completed',
+                      currentStep: 'Finalizado',
+                      label: `Pasó a simulador (${scene.scenarioMode.toUpperCase()})`,
+                      severity: 'ok',
+                    });
+                    stopSpeech();
+                    onClose();
+                    onLaunchSimulator(scene.scenarioMode, scene.scenarioId);
+                  }}
+                  className="btn-editorial btn-editorial-red w-full !px-3 !py-2.5 !text-xs"
+                >
+                  {scene.scenarioMode === 'march' ? (
+                    <>
+                      <ShieldAlert className="h-4 w-4 shrink-0" /> Simulador MARCH
+                    </>
+                  ) : (
+                    <>
+                      <Activity className="h-4 w-4 shrink-0" /> Estabilizar en Sala Roja
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopSpeech();
+                    onClose();
+                  }}
+                  className="btn-editorial inline-flex w-full cursor-pointer items-center justify-center gap-2 !rounded-full border border-[#fef08a]/80 bg-gradient-to-b from-[#facc15] via-[#eab308] to-[#ca8a04] !px-3 !py-2.5 font-mono-tech !text-xs font-bold tracking-wider text-[#07170e] uppercase shadow-[0_0_18px_rgba(234,179,8,0.35)] transition-all hover:from-[#fde047] hover:via-[#facc15] hover:to-[#eab308]"
+                >
+                  <ArrowLeft className="h-4 w-4 shrink-0" /> Volver a Primeros Auxilios
+                </button>
+              </div>
             </div>
           </div>
         </div>
