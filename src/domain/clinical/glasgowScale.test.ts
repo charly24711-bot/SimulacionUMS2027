@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assessPupils,
   classifyGlasgowSeverity,
   evaluateGlasgowSubmission,
   getExpectedGlasgowForScene,
@@ -48,5 +49,30 @@ describe('glasgowScale', () => {
     expect(wrong.isExactMatch).toBe(false);
     expect(wrong.pupilsCorrect).toBe(false);
     expect(wrong.severity).toBe('Grave (≤ 8 · Vía aérea)');
+  });
+});
+
+describe('assessPupils', () => {
+  it('acepta simétricas y reactivas como correcto en un caso normal', () => {
+    const r = assessPupils('simetricas', 'reactivas', 'isocoricas_reactivas', false);
+    expect(r.correct).toBe(true);
+    expect(r.feedback).toMatch(/examen normal/i);
+  });
+
+  it('en trauma el feedback menciona herniación', () => {
+    const r = assessPupils('simetricas', 'reactivas', 'isocoricas_reactivas', true);
+    expect(r.correct).toBe(true);
+    expect(r.feedback).toMatch(/herniación/);
+  });
+
+  it('marcar asimétricas cuando el caso es normal es incorrecto', () => {
+    const r = assessPupils('asimetricas', 'reactivas', 'isocoricas_reactivas', true);
+    expect(r.correct).toBe(false);
+    expect(r.feedback).toMatch(/no coincide/i);
+  });
+
+  it('marcar arreactivas cuando el caso es reactivo es incorrecto', () => {
+    const r = assessPupils('simetricas', 'arreactivas', 'isocoricas_reactivas', false);
+    expect(r.correct).toBe(false);
   });
 });

@@ -44,7 +44,7 @@ El proyecto **no** es ni una web estática de apuntes ni un simulador aislado en
 ## 3. Reglas de Foco (Qué SÍ y Qué NO Hacer)
 
 ### SÍ hacemos (Diferenciadores Reales)
-- **Flujo clínico completo inspirado en Body Interact™:** las 7 herramientas clínicas (*Diálogos, Examen Físico + Auscultación, Monitor, Pruebas ECG/Labs/Rx, Intervenciones, Medicación con dosis/vía, Llamar/SBAR*).
+- **Flujo clínico completo inspirado en Body Interact™:** las herramientas clínicas (*Diálogos, Examen Físico + Auscultación, Monitor, Pruebas ECG/Labs/Rx, Intervenciones, Llamar/SBAR*), con el **reconocimiento clínico como competencia central evaluada** (ver Decisión D1).
 - **Escenas audiovisuales realistas con identidad UPMS:** fotogramas y clips cortos (Google Flow / Veo) protagonizados por voluntarios y **médicos docentes reales de la UPMS**, combinados con **IA conversacional real + voz humana de estudio**.
 - **Datos accionables en tiempo real para el docente** al cierre exacto de cada clase.
 - **Malla Curricular de Medicina UPMS usada internamente** (`data/`) como columna vertebral para organizar cátedras, unidades y rúbricas.
@@ -54,3 +54,18 @@ El proyecto **no** es ni una web estática de apuntes ni un simulador aislado en
 - **NO** exponer tablas administrativas (créditos, HTTA, horas docentes ANEAES) dentro de la interfaz de simulación del estudiante.
 - **NO** instalar modelos LLM pesados (Ollama) en CPU sobre el TrueNAS `192.168.3.4`; toda la IA conversacional liviana corre vía proxy seguro a Gemini Cloud.
 - **NO** depender de `localStorage` como almacenamiento definitivo: la fuente de verdad de sesiones, notas y refuerzo es el **Backend en TrueNAS**.
+- **NO** construir un módulo de medicación con dosis/vía/farmacodinamia. La cátedra piloto (`MED303`, 3º semestre) no evalúa prescripción: entrena **reconocimiento, comunicación y conducta segura**. La farmacología corresponde a `MED605`/`MED606` (5º–6º semestre) y no es parte de este alcance.
+
+---
+
+## 4. Decisiones de Diseño Registradas
+
+- **D1 — El reconocimiento es la competencia central (2026-12-10).** El simulador se define como **entrenador de reconocimiento clínico**, no como simulador de tratamiento: el alumno interroga al paciente, identifica hallazgos, los jerarquiza y decide la conducta. En primeros auxilios la conducta correcta con frecuencia es *no medicar* (asegurar escena, activar el SEME, trasladar).
+  - Consecuencia: **se descarta el módulo de Medicación**; toda mención a dosis/vía queda como contenido teórico y de flashcards de la cátedra, nunca como herramienta del simulador.
+  - Se prioriza: **rúbrica de anamnesis** (cobertura de preguntas críticas, distractores, tiempo), **marcado de hallazgos** (reconocimiento explícito) y **conducta/activación del SEME**.
+  - Requisito derivado (solo si en el futuro se habilita IA — ver D2): la respuesta del paciente debe estar **anclada al guion clínico**, sin inventar hallazgos, porque el puntaje se apoya en lo que el paciente dice.
+
+- **D2 — Banco curado como camino único de diálogo en la primera implementación (2026-12-10).** El alumno **no habla**: elige preguntas del banco curado con clic y escucha respuestas pregrabadas. No hay IA, ni voz sintetizada, ni reconocimiento de voz en la primera versión.
+  - Razón clínica y operativa: UPMS está en zona de frontera (español / portugués / guaraní). La pronunciación heterogénea hace que el reconocimiento de voz falle y que una transcripción errónea contamine la evaluación. El banco curado garantiza que **lo que el paciente dice es exactamente lo que el guion define**.
+  - Consecuencias técnicas: la app funciona **sin internet y sin clave de API**; el servidor de sala sirve frontend + API en un solo proceso (`npm run box`); la IA queda apagada por defecto (`AI_ENABLED=false`) y es una capa opcional futura.
+  - Lo que no se pierde: el reconocimiento se sigue evaluando, porque la rúbrica mide **qué preguntas del banco eligió, en qué orden y cuáles omitió**, no cómo las pronunció.

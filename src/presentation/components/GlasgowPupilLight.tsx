@@ -1,14 +1,29 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Flashlight } from 'lucide-react';
-import type { PupilReactionSpec } from '../../domain/clinical/glasgowScale';
+import type { PupilFinding, PupilReactionSpec } from '../../domain/clinical/glasgowScale';
+import { assessPupils } from '../../domain/clinical/glasgowScale';
+import type { PupilReflex, PupilSymmetry } from '../../domain/clinical/glasgowScale';
 
 interface GlasgowPupilLightProps {
   reaction: PupilReactionSpec;
+  /** Hallazgo esperado del caso (por defecto, normal). */
+  expected?: PupilFinding;
+  /** En trauma, el feedback enfatiza el signo de herniación. */
+  isTrauma?: boolean;
   onExamined?: () => void;
+  onAssessed?: (result: { symmetry: PupilSymmetry; reflex: PupilReflex; correct: boolean }) => void;
 }
 
-export function GlasgowPupilLight({ reaction, onExamined }: GlasgowPupilLightProps) {
+export function GlasgowPupilLight({
+  reaction,
+  expected = 'isocoricas_reactivas',
+  isTrauma = false,
+  onExamined,
+  onAssessed,
+}: GlasgowPupilLightProps) {
   const [litEye, setLitEye] = useState<'none' | 'right' | 'left'>('none');
+  const [symmetry, setSymmetry] = useState<PupilSymmetry | null>(null);
+  const [reflex, setReflex] = useState<PupilReflex | null>(null);
 
   const isLightOn = litEye !== 'none';
   // Direct + consensual light reflex animation
@@ -23,11 +38,57 @@ export function GlasgowPupilLight({ reaction, onExamined }: GlasgowPupilLightPro
     onExamined?.();
   };
 
+  const assessment = useMemo(
+    () => (symmetry && reflex ? assessPupils(symmetry, reflex, expected, isTrauma) : null),
+    [symmetry, reflex, expected, isTrauma],
+  );
+
+  const decidir = (campo: 'symmetry' | 'reflex', valor: PupilSymmetry | PupilReflex) => {
+    const nextSymmetry = campo === 'symmetry' ? (valor as PupilSymmetry) : symmetry;
+    const nextReflex = campo === 'reflex' ? (valor as PupilReflex) : reflex;
+    if (campo === 'symmetry') setSymmetry(valor as PupilSymmetry);
+    else setReflex(valor as PupilReflex);
+    onExamined?.();
+    if (nextSymmetry && nextReflex) {
+      onAssessed?.({
+        symmetry: nextSymmetry,
+        reflex: nextReflex,
+        correct: assessPupils(nextSymmetry, nextReflex, expected, isTrauma).correct,
+      });
+    }
+  };
+
+  const opciones: Array<{
+    campo: 'symmetry' | 'reflex';
+    etiqueta: string;
+    valores: Array<{ v: PupilSymmetry | PupilReflex; t: string }>;
+    activo: PupilSymmetry | PupilReflex | null;
+  }> = [
+    {
+      campo: 'symmetry',
+      etiqueta: 'Pupilas',
+      valores: [
+        { v: 'simetricas' as PupilSymmetry, t: 'Simétricas' },
+        { v: 'asimetricas' as PupilSymmetry, t: 'Asimétricas' },
+      ],
+      activo: symmetry,
+    },
+    {
+      campo: 'reflex',
+      etiqueta: 'Reflejo',
+      valores: [
+        { v: 'reactivas' as PupilReflex, t: 'Reactivas' },
+        { v: 'arreactivas' as PupilReflex, t: 'Arreactivas' },
+      ],
+      activo: reflex,
+    },
+  ];
+
   return (
     <div className="border border-[#c5a059]/35 bg-[#05110a] p-2.5">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <p className="font-mono-tech text-[10px] tracking-wider text-[#c5a059] uppercase">
-          Linterna Pupilar Interactiva (Reflejo Fotomotor + Consensual)
+          Linterna Pupilar — Observe y decida
         </p>
         <div className="flex items-center gap-1.5">
           <button
@@ -75,17 +136,14 @@ export function GlasgowPupilLight({ reaction, onExamined }: GlasgowPupilLightPro
               }`}
             >
               <svg viewBox="0 0 120 68" className="h-14 w-28">
-                {/* Sclera */}
                 <path
                   d="M 8 34 Q 60 2 112 34 Q 60 66 8 34 Z"
                   fill="#e7ecea"
                   stroke="#1b3c2b"
                   strokeWidth="2"
                 />
-                {/* Iris */}
                 <circle cx="60" cy="34" r="24" fill="#4f3b2b" stroke="#2c1f16" strokeWidth="1.5" />
                 <circle cx="60" cy="34" r="20" fill="#684d37" opacity="0.65" />
-                {/* Animated Pupil */}
                 <circle
                   cx="60"
                   cy="34"
@@ -93,20 +151,52 @@ export function GlasgowPupilLight({ reaction, onExamined }: GlasgowPupilLightPro
                   fill="#060807"
                   style={{ transition: 'r 260ms cubic-bezier(0.22, 1, 0.36, 1)' }}
                 />
-                {/* Specular highlight / Penlight beam */}
                 <circle cx="53" cy="27" r={eye.lit ? 5 : 2.5} fill="#ffffff" opacity={eye.lit ? 0.92 : 0.7} />
-                {eye.lit && (
-                  <circle cx="60" cy="34" r="26" fill="#fef08a" opacity="0.22" />
-                )}
+                {eye.lit && <circle cx="60" cy="34" r="26" fill="#fef08a" opacity="0.22" />}
               </svg>
-              <div className="mt-1 flex items-center gap-2 font-mono-tech text-[10px]">
-                <span className="text-[#a1b2a8]">{eye.label}</span>
-                <span className="font-bold text-[#e2c275]">{eye.mm.toFixed(1)} mm</span>
-              </div>
+              <span className="mt-1 font-mono-tech text-[10px] text-[#a1b2a8]">{eye.label}</span>
             </button>
           );
         })}
       </div>
+
+      <div className="mt-2 space-y-1.5">
+        {opciones.map((fila) => (
+          <div key={fila.campo} className="flex items-center gap-2">
+            <span className="w-16 font-mono-tech text-[9.5px] tracking-wide text-[#a1b2a8] uppercase">
+              {fila.etiqueta}
+            </span>
+            <div className="flex flex-1 gap-1.5">
+              {fila.valores.map((op) => (
+                <button
+                  key={op.v}
+                  type="button"
+                  onClick={() => decidir(fila.campo, op.v)}
+                  className={`flex-1 border px-2 py-1 font-mono-tech text-[10px] uppercase transition-colors ${
+                    fila.activo === op.v
+                      ? 'border-[#c5a059] bg-[#c5a059]/25 text-white'
+                      : 'border-white/15 bg-[#07170e] text-[#c9d6ce] hover:border-white/35'
+                  }`}
+                >
+                  {op.t}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {assessment && (
+        <p
+          className={`mt-2 border-l-2 pl-2 font-body text-[11px] leading-snug ${
+            assessment.correct
+              ? 'border-emerald-400/60 text-emerald-200'
+              : 'border-[#ff2e3b]/60 text-[#ff9aa1]'
+          }`}
+        >
+          {assessment.feedback}
+        </p>
+      )}
     </div>
   );
 }

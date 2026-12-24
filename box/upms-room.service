@@ -1,0 +1,26 @@
+[Unit]
+Description=UPMS Room Server — simulador clinico (API + frontend)
+Documentation=file:/opt/upms/box/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=upms
+Group=upms
+WorkingDirectory=/opt/upms
+Environment=NODE_ENV=production
+Environment=AI_ENABLED=false
+Environment=API_PROXY_HOST=127.0.0.1
+Environment=API_PROXY_PORT=5174
+ExecStart=/usr/bin/node server/api-proxy.mjs
+Restart=always
+RestartSec=3
+# Sin swap agresivo ni reinicios infinitos en bucle
+StartLimitIntervalSec=0
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=upms-room
+
+[Install]
+WantedBy=multi-user.target

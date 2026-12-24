@@ -4,12 +4,17 @@
   "version": "1.4.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --configLoader runner",
     "proxy": "node server/api-proxy.mjs",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview",
+    "start:local": "node scripts/dev-local.mjs",
+    "dev:all": "node scripts/dev-local.mjs",
+    "start:box": "node server/api-proxy.mjs",
+    "box": "npm run build && node server/api-proxy.mjs",
+    "build": "tsc -b && vite build --configLoader runner",
+    "preview": "vite preview --configLoader runner",
     "test": "vitest run",
     "test:watch": "vitest",
+    "audit:chapters": "node scripts/auditar_capitulos.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

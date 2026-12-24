@@ -354,7 +354,7 @@ export function App() {
         </button>
       ) : (
         <div
-          className={`no-print right-4 bottom-12 z-40 flex items-center gap-2 ${
+          className={`upms-guide-bar no-print right-4 bottom-12 z-40 flex items-center gap-2 ${
             kioskPortraitPreview ? 'absolute' : 'fixed'
           }`}
         >

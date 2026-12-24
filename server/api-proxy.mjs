@@ -2,6 +2,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { addTeacherFeedback, getLiveSnapshot, recordLiveEvent } from './liveStore.mjs';
+import { stampRecord, traceSummary } from './study.mjs';
+import { buildCsv, dictionaryFor, RECOGNITION_COLUMNS, SESSION_COLUMNS } from './export.mjs';
 
 const liveClients = new Set();
 
@@ -26,25 +28,112 @@ setInterval(() => {
   }
 }, 20000);
 
-// Load .env.local without extra dependencies (.env.local takes precedence over stale shell env)
-const envPath = path.resolve(process.cwd(), '.env.local');
-if (fs.existsSync(envPath)) {
-  for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const eq = trimmed.indexOf('=');
-    if (eq > 0) {
-      const key = trimmed.slice(0, eq).trim();
-      const val = trimmed.slice(eq + 1).trim();
-      process.env[key] = val;
-    }
-  }
-}
+// La carga de .env.local ocurre en server/env.mjs, importado por study.mjs
+// antes de que este módulo evalúe sus constantes.
 
 const PORT = Number(process.env.API_PROXY_PORT || 5174);
 const API_KEY = process.env.GEMINI_API_KEY;
+const API_ENABLED = String(process.env.AI_ENABLED || 'false').toLowerCase() === 'true';
 const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
 const DB_PATH = path.join(DATA_DIR, 'upms_db.json');
+const DIST_DIR = path.resolve(process.cwd(), 'dist');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+/**
+ * Modo sala / box: sirve el frontend compilado (dist/) desde este mismo proceso,
+ * con fallback a index.html y soporte de Range para video/audio.
+ */
+function serveFrontend(req, res, pathname) {
+  if (!fs.existsSync(DIST_DIR)) {
+    return sendJson(res, 503, {
+      error: 'Frontend no compilado. Ejecutá "npm run build" antes de iniciar el modo sala.',
+    });
+  }
+
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return sendJson(res, 400, { error: 'Ruta inválida' });
+  }
+
+  const relative = decoded === '/' ? 'index.html' : decoded.replace(/^\/+/, '');
+  let filePath = path.resolve(DIST_DIR, relative);
+  if (filePath !== DIST_DIR && !filePath.startsWith(DIST_DIR + path.sep)) {
+    return sendJson(res, 403, { error: 'Acceso denegado' });
+  }
+
+  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    // SPA: toda ruta desconocida devuelve la aplicación.
+    filePath = path.join(DIST_DIR, 'index.html');
+    if (!fs.existsSync(filePath)) {
+      return sendJson(res, 404, { error: 'index.html no encontrado en dist/' });
+    }
+  }
+
+  const stat = fs.statSync(filePath);
+  const ext = path.extname(filePath).toLowerCase();
+  const mime = MIME_TYPES[ext] || 'application/octet-stream';
+  const isHashedAsset = filePath.includes(`${path.sep}assets${path.sep}`);
+  const cacheControl = isHashedAsset ? 'public, max-age=31536000, immutable' : 'no-cache';
+
+  const rangeHeader = req.headers.range;
+  if (rangeHeader) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(String(rangeHeader));
+    if (match && (match[1] !== '' || match[2] !== '')) {
+      let start = match[1] === '' ? stat.size - Number(match[2]) : Number(match[1]);
+      let end = match[2] === '' ? stat.size - 1 : Number(match[2]);
+      start = Math.max(0, start);
+      end = Math.min(end, stat.size - 1);
+      if (Number.isNaN(start) || Number.isNaN(end) || start > end) {
+        res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+        return res.end();
+      }
+      res.writeHead(206, {
+        'Content-Type': mime,
+        'Content-Length': String(end - start + 1),
+        'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': cacheControl,
+      });
+      if (req.method === 'HEAD') return res.end();
+      return fs.createReadStream(filePath, { start, end }).pipe(res);
+    }
+  }
+
+  res.writeHead(200, {
+    'Content-Type': mime,
+    'Content-Length': String(stat.size),
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': cacheControl,
+  });
+  if (req.method === 'HEAD') return res.end();
+  return fs.createReadStream(filePath).pipe(res);
+}
 
 function ensureDb() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -53,6 +142,7 @@ function ensureDb() {
   if (!fs.existsSync(DB_PATH)) {
     const initial = {
       sessions: [],
+      recognition: [],
       forumPosts: [
         {
           id: 'fp-seed-1',
@@ -73,9 +163,13 @@ function ensureDb() {
 function readDb() {
   ensureDb();
   try {
-    return JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+    const db = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+    if (!Array.isArray(db.sessions)) db.sessions = [];
+    if (!Array.isArray(db.recognition)) db.recognition = [];
+    if (!Array.isArray(db.forumPosts)) db.forumPosts = [];
+    return db;
   } catch {
-    return { sessions: [], forumPosts: [] };
+    return { sessions: [], recognition: [], forumPosts: [] };
   }
 }
 
@@ -192,6 +286,12 @@ function sendJson(res, status, obj) {
 }
 
 async function handleChat(body, res) {
+  if (!API_ENABLED) {
+    return sendJson(res, 503, {
+      error: 'IA deshabilitada: esta sala funciona con banco curado (AI_ENABLED=false).',
+      aiEnabled: false,
+    });
+  }
   if (!API_KEY) {
     return sendJson(res, 500, { error: 'GEMINI_API_KEY not configured on server' });
   }
@@ -289,6 +389,12 @@ Devuelve EXCLUSIVAMENTE un JSON válido con esta estructura exacta (sin markdown
 }
 
 async function handleTts(body, res) {
+  if (!API_ENABLED) {
+    return sendJson(res, 503, {
+      error: 'Voz IA deshabilitada: esta sala usa audios pregrabados (AI_ENABLED=false).',
+      aiEnabled: false,
+    });
+  }
   if (!API_KEY) {
     return sendJson(res, 500, { error: 'GEMINI_API_KEY not configured on server' });
   }
@@ -361,6 +467,10 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         geminiConfigured: Boolean(API_KEY),
         persistenceReady: true,
+        // Modo sala: la app se sirve desde este mismo proceso (sin Vite).
+        frontendBuilt: fs.existsSync(DIST_DIR),
+        aiEnabled: Boolean(API_KEY) && API_ENABLED,
+        trace: traceSummary(),
       });
     }
     if (req.method === 'GET' && pathname === '/api/sessions') {
@@ -368,7 +478,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { sessions: db.sessions });
     }
     if (req.method === 'POST' && pathname === '/api/sessions') {
-      const report = await readJsonBody(req);
+      const report = stampRecord(await readJsonBody(req));
       if (!report || !report.actaCode) {
         return sendJson(res, 400, { error: 'Invalid session report' });
       }
@@ -379,6 +489,58 @@ const server = http.createServer(async (req, res) => {
         writeDb(db);
       }
       return sendJson(res, 201, { saved: true, total: db.sessions.length });
+    }
+    if (req.method === 'GET' && pathname === '/api/recognition') {
+      const db = readDb();
+      return sendJson(res, 200, { records: db.recognition });
+    }
+    if (req.method === 'POST' && pathname === '/api/recognition') {
+      const body = await readJsonBody(req);
+      if (
+        !body ||
+        typeof body.coveragePercent !== 'number' ||
+        typeof body.criticalAsked !== 'number' ||
+        typeof body.criticalTotal !== 'number'
+      ) {
+        return sendJson(res, 400, { error: 'Invalid recognition record' });
+      }
+      const db = readDb();
+      const record = {
+        id: `rec-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`,
+        createdAtIso: new Date().toISOString(),
+        studentName: String(body.studentName || 'Estudiante de Medicina UPMS').slice(0, 100),
+        unitNumber: Number(body.unitNumber) || 0,
+        unitTitle: String(body.unitTitle || '').slice(0, 160),
+        patientName: String(body.patientName || '').slice(0, 100),
+        criticalAsked: Number(body.criticalAsked),
+        criticalTotal: Number(body.criticalTotal),
+        coveragePercent: Number(body.coveragePercent),
+        distractors: Number(body.distractors) || 0,
+        missedLabels: Array.isArray(body.missedLabels)
+          ? body.missedLabels.map((l) => String(l).slice(0, 160)).slice(0, 30)
+          : [],
+        score: Number(body.score) || 0,
+        level: String(body.level || '').slice(0, 40),
+        findingKeyTotal: Number(body.findingKeyTotal) || 0,
+        findingKeyMarked: Number(body.findingKeyMarked) || 0,
+        findingScore: Number(body.findingScore) || 0,
+        findingFalsePositives: Array.isArray(body.findingFalsePositives)
+          ? body.findingFalsePositives.map((l) => String(l).slice(0, 160)).slice(0, 20)
+          : [],
+        conductaScore: Number(body.conductaScore) || 0,
+        conductaCorrect: Number(body.conductaCorrect) || 0,
+        conductaTotal: Number(body.conductaTotal) || 0,
+        conductaErrors: Array.isArray(body.conductaErrors)
+          ? body.conductaErrors.map((l) => String(l).slice(0, 160)).slice(0, 20)
+          : [],
+        pupilsSymmetry: body.pupilsSymmetry ? String(body.pupilsSymmetry).slice(0, 20) : null,
+        pupilsReflex: body.pupilsReflex ? String(body.pupilsReflex).slice(0, 20) : null,
+        pupilsCorrect:
+          typeof body.pupilsCorrect === 'boolean' ? body.pupilsCorrect : null,
+      };
+      db.recognition = [stampRecord(record, record.unitNumber), ...db.recognition].slice(0, 500);
+      writeDb(db);
+      return sendJson(res, 201, { saved: true, total: db.recognition.length, record });
     }
     if (req.method === 'GET' && pathname === '/api/analytics') {
       const db = readDb();
@@ -410,6 +572,29 @@ const server = http.createServer(async (req, res) => {
         'Content-Disposition': 'attachment; filename="upms-simulacion-cohorte.csv"',
       });
       return res.end(csv);
+    }
+    // Exportación para análisis (vía investigación): CSV con BOM + diccionario
+    if (req.method === 'GET' && pathname === '/api/export/recognition.csv') {
+      const db = readDb();
+      const csv = buildCsv(db.recognition, RECOGNITION_COLUMNS, 'recognition');
+      res.writeHead(200, {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="upms-reconocimiento.csv"',
+      });
+      return res.end(csv);
+    }
+    if (req.method === 'GET' && pathname === '/api/export/sessions.csv') {
+      const db = readDb();
+      const csv = buildCsv(db.sessions, SESSION_COLUMNS, 'sessions');
+      res.writeHead(200, {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="upms-actas.csv"',
+      });
+      return res.end(csv);
+    }
+    if (req.method === 'GET' && pathname === '/api/export/dictionary') {
+      const dataset = reqUrl.searchParams.get('dataset') === 'sessions' ? 'sessions' : 'recognition';
+      return sendJson(res, 200, dictionaryFor(dataset));
     }
     if (req.method === 'GET' && pathname === '/api/forum') {
       const db = readDb();
@@ -505,6 +690,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && pathname === '/api/patient/tts') {
       const body = await readJsonBody(req);
       return await handleTts(body, res);
+    }
+    // Modo sala: cualquier ruta que no sea /api sirve la aplicación compilada.
+    if ((req.method === 'GET' || req.method === 'HEAD') && !pathname.startsWith('/api/')) {
+      return serveFrontend(req, res, pathname);
     }
     sendJson(res, 404, { error: 'Not found' });
   } catch (err) {

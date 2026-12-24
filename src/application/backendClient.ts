@@ -1,4 +1,8 @@
 import type { DebriefingReport } from '../domain/debriefing/debriefingEngine';
+import { DEMO_LIVE, DEMO_RECOGNITION } from '../data/demo/demoData';
+
+/** Modo demostración: sin servidor se muestran datos de ejemplo (marcados). */
+export const isDemoMode = import.meta.env.VITE_DEMO_DATA === 'true';
 
 export interface ForumReply {
   id: string;
@@ -32,8 +36,65 @@ export async function syncSessionToBackend(report: DebriefingReport): Promise<bo
   }
 }
 
-export async function fetchBackendSessions(): Promise<DebriefingReport[] | null> {
+export interface RecognitionRecord {
+  id: string;
+  createdAtIso: string;
+  studentName: string;
+  unitNumber: number;
+  unitTitle: string;
+  patientName: string;
+  criticalAsked: number;
+  criticalTotal: number;
+  coveragePercent: number;
+  distractors: number;
+  missedLabels: string[];
+  score: number;
+  level: string;
+  /** M2 — marcado de hallazgos. */
+  findingKeyTotal?: number;
+  findingKeyMarked?: number;
+  findingScore?: number;
+  findingFalsePositives?: string[];
+  /** M3 — conducta final. */
+  conductaScore?: number;
+  conductaCorrect?: number;
+  conductaTotal?: number;
+  conductaErrors?: string[];
+  /** Evaluación pupilar (decisión clínica). */
+  pupilsSymmetry?: string;
+  pupilsReflex?: string;
+  pupilsCorrect?: boolean;
+}
+
+export type RecognitionRecordInput = Omit<RecognitionRecord, 'id' | 'createdAtIso'>;
+
+/** Persiste el informe de reconocimiento (anamnesis) de un encuentro MED303. */
+export async function syncRecognitionRecord(input: RecognitionRecordInput): Promise<boolean> {
   try {
+    const resp = await fetch('/api/recognition', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+      keepalive: true,
+    });
+    return resp.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchRecognitionRecords(): Promise<RecognitionRecord[] | null> {
+  try {
+    const resp = await fetch('/api/recognition');
+    if (!resp.ok) return isDemoMode ? DEMO_RECOGNITION : null;
+    const data = (await resp.json()) as { records?: RecognitionRecord[] };
+    return Array.isArray(data.records) ? data.records : null;
+  } catch {
+    return isDemoMode ? DEMO_RECOGNITION : null;
+  }
+}
+
+export async function fetchBackendSessions(): Promise<DebriefingReport[] | null> {  try {
     const resp = await fetch('/api/sessions');
     if (!resp.ok) return null;
     const data = (await resp.json()) as { sessions?: DebriefingReport[] };
@@ -181,10 +242,10 @@ export function sendLiveTelemetryEvent(payload: LiveTelemetryPayload): void {
 export async function fetchLiveSnapshot(): Promise<LiveSnapshot | null> {
   try {
     const resp = await fetch('/api/live/snapshot');
-    if (!resp.ok) return null;
+    if (!resp.ok) return isDemoMode ? DEMO_LIVE : null;
     return (await resp.json()) as LiveSnapshot;
   } catch {
-    return null;
+    return isDemoMode ? DEMO_LIVE : null;
   }
 }
 

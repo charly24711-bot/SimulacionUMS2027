@@ -1,0 +1,20 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  VITE_DEMO_DATA = "true"
+  NODE_VERSION = "22"
+  API_ENABLED = "false"
+
+# La app no usa router de URLs, pero esto evita 404 si algÃºn dÃ­a lo agrega.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"

@@ -1,5 +1,8 @@
 export type CameraPreset = 'overview' | 'face' | 'chest' | 'focal';
 
+import type { FindingSpec } from './findingRecognition';
+import type { ConductaOption } from '../simulation/conducta';
+
 export type PatientPosture =
   | 'distressed_chest'
   | 'hemorrhage_leg'
@@ -83,6 +86,10 @@ export interface PatientSceneSpec {
   scenarioId: string;
   diagnosticStudies?: DiagnosticStudySpec[];
   differentialOptions?: DifferentialOptionSpec[];
+  /** M2: hallazgos que el alumno puede reconocer y marcar. */
+  findings?: FindingSpec[];
+  /** M3: conductas que el alumno puede elegir al cerrar el caso. */
+  conductas?: ConductaOption[];
   questions: PatientQuestionOption[];
 }
 

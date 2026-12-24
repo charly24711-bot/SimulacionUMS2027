@@ -13,7 +13,7 @@ export const SALA_ROJA_SCENARIOS: ClinicalScenario[] = [
     difficulty: 'Crítico',
     durationLimitSec: 300,
     patientSummary:
-      'Varón de 26 años trasladado tras colisión en motocicleta. Presenta sangrado arterial pulsátil en muslo derecho, palidez intensa, diaforesis y confusión leve.',
+      'Varón de 26 años trasladado tras corte con amoladora en taller mecánico. Presenta sangrado arterial pulsátil en muslo derecho, palidez intensa, diaforesis y confusión leve.',
     initialPhysiology: createInitialPhysiology({
       hr: 132,
       sbp: 80,

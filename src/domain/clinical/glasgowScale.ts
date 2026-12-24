@@ -183,6 +183,230 @@ export function getExpectedGlasgowForScene(scene: PatientSceneSpec): GlasgowExpe
     };
   }
 
+  if (scene.unitNumber === 4) {
+    return {
+      eye: 4,
+      verbal: 5,
+      motor: 6,
+      total: 15,
+      pupils: 'isocoricas_reactivas',
+      observationCue:
+        'Ojos abiertos espontáneamente con angustia por la hemorragia; responde orientado y coherente; obedece órdenes motoras sin déficit craneal. Pupilas isocóricas reactivas.',
+      eyeManeuverResult:
+        'Mantiene apertura ocular espontánea y fija la mirada en el médico pese a la palidez.',
+      verbalManeuverResult:
+        'Responde orientado en persona, tiempo y espacio, describiendo el corte con la amoladora en el taller.',
+      motorManeuverResult:
+        'Aprieta ambas manos a la orden con fuerza simétrica; el pie derecho se siente frío por hipoperfusión local.',
+      pupilReaction: {
+        leftMmRest: 3.5,
+        rightMmRest: 3.5,
+        leftMmLight: 2.1,
+        rightMmLight: 2.1,
+        reactsLeft: true,
+        reactsRight: true,
+      },
+      clinicalRationale:
+        'GCS 15/15 (O4 V5 M6) en shock hemorrágico clase III: prioridad X (torniquete proximal) antes de que caiga la perfusión cerebral.',
+    };
+  }
+
+  if (scene.unitNumber === 5) {
+    return {
+      eye: 4,
+      verbal: 4,
+      motor: 6,
+      total: 14,
+      pupils: 'isocoricas_reactivas',
+      observationCue:
+        'Ojos abiertos con fatiga intensa; discurso entrecortado y levemente impreciso por hipoperfusión coronaria; obedece órdenes simples. Pupilas isocóricas reactivas.',
+      eyeManeuverResult:
+        'Abre los ojos espontáneamente con expresión de malestar torácico y sudoración fría.',
+      verbalManeuverResult:
+        'Responde con voz entrecortada y leve confusión por presíncope inminente.',
+      motorManeuverResult:
+        'Obedece órdenes simples sin focalidad motora; mantiene mano sobre el esternón.',
+      pupilReaction: {
+        leftMmRest: 3.8,
+        rightMmRest: 3.8,
+        leftMmLight: 2.3,
+        rightMmLight: 2.3,
+        reactsLeft: true,
+        reactsRight: true,
+      },
+      clinicalRationale:
+        'GCS 14/15 (O4 V4 M6) con pródromo de colapso: vigilar pérdida de conciencia y tener DEA listo.',
+    };
+  }
+
+  if (scene.unitNumber === 6) {
+    return {
+      eye: 3,
+      verbal: 4,
+      motor: 6,
+      total: 13,
+      pupils: 'isocoricas_reactivas',
+      observationCue:
+        'Abre los ojos al estímulo verbal; lenguaje lento y confuso por hipoxemia severa (SpO₂ 83 %); obedece órdenes moviendo dedos sin mover el cuello. Pupilas isocóricas con respuesta lenta.',
+      eyeManeuverResult:
+        'Párpados pesados por hipoxemia; abre claramente los ojos al llamado verbal.',
+      verbalManeuverResult:
+        'Responde con dificultad y confusión leve: "estoy en urgencias, me cuesta pensar por la falta de aire".',
+      motorManeuverResult:
+        'Moviliza brazos y piernas a la orden manteniendo el cuello inmóvil en el collarín rígido.',
+      pupilReaction: {
+        leftMmRest: 4.0,
+        rightMmRest: 4.0,
+        leftMmLight: 2.6,
+        rightMmLight: 2.6,
+        reactsLeft: true,
+        reactsRight: true,
+      },
+      clinicalRationale:
+        'GCS 13/15 (O3 V4 M6) secundario a hipoxemia y shock obstructivo: priorizar O₂ alto flujo y descompresión inmediata.',
+    };
+  }
+
+  if (scene.unitNumber === 7) {
+    return {
+      eye: 4,
+      verbal: 5,
+      motor: 6,
+      total: 15,
+      pupils: 'isocoricas_reactivas',
+      observationCue:
+        'Apertura ocular espontánea; totalmente lúcido y orientado; obedece órdenes con limitación únicamente por dolor mecánico en muñeca izquierda. Pupilas isocóricas reactivas.',
+      eyeManeuverResult:
+        'Mantiene contacto visual espontáneo y sostenido.',
+      verbalManeuverResult:
+        'Relata con precisión la caída de la escalera de 3 metros sin amnesia ni confusión.',
+      motorManeuverResult:
+        'Obedece órdenes motoras completas; sensibilidad conservada en los dedos de la mano izquierda.',
+      pupilReaction: {
+        leftMmRest: 3.5,
+        rightMmRest: 3.5,
+        leftMmLight: 2.0,
+        rightMmLight: 2.0,
+        reactsLeft: true,
+        reactsRight: true,
+      },
+      clinicalRationale:
+        'GCS 15/15 (O4 V5 M6) sin signos de TEC: permite completar evaluación secundaria SAMPLE e inmovilización.',
+    };
+  }
+
+  if (scene.unitNumber === 8) {
+    return {
+      eye: 4,
+      verbal: 4,
+      motor: 6,
+      total: 14,
+      pupils: 'isocoricas_reactivas',
+      observationCue:
+        'Ojos abiertos con malestar por humo; voz ronca y leve aturdimiento por hipoxemia/posible monóxido de carbono; obedece órdenes motoras. Pupilas isocóricas reactivas.',
+      eyeManeuverResult:
+        'Abre los ojos espontáneamente con leve lagrimeo irritativo por el humo.',
+      verbalManeuverResult:
+        'Responde con disfonía marcada y leve lentitud mental compatible con exposición a humo en ambiente cerrado.',
+      motorManeuverResult:
+        'Obedece órdenes motoras simples sin déficit focal.',
+      pupilReaction: {
+        leftMmRest: 3.6,
+        rightMmRest: 3.6,
+        leftMmLight: 2.2,
+        rightMmLight: 2.2,
+        reactsLeft: true,
+        reactsRight: true,
+      },
+      clinicalRationale:
+        'GCS 14/15 (O4 V4 M6) con disfonía y esputo carbonáceo: vigilar edema supraglótico y administrar O₂ 15 L/min.',
+    };
+  }
+
+  if (scene.unitNumber === 9) {
+    return {
+      eye: 3,
+      verbal: 4,
+      motor: 6,
+      total: 13,
+      pupils: 'isocoricas_reactivas',
+      observationCue:
+        'Abre los ojos al estímulo verbal por hipoperfusión e hipoxemia; habla con dificultad y leve confusión por angustia respiratoria; obedece órdenes simples. Pupilas isocóricas.',
+      eyeManeuverResult:
+        'Ojos entrecerrados por mareo intenso; los abre al llamado verbal.',
+      verbalManeuverResult:
+        'Habla entrecortado con voz alterada por edema laríngeo y leve confusión por hipotensión (76/44).',
+      motorManeuverResult:
+        'Aprieta la mano a la orden manteniendo decúbito supino sin incorporarse.',
+      pupilReaction: {
+        leftMmRest: 4.0,
+        rightMmRest: 4.0,
+        leftMmLight: 2.5,
+        rightMmLight: 2.5,
+        reactsLeft: true,
+        reactsRight: true,
+      },
+      clinicalRationale:
+        'GCS 13/15 (O3 V4 M6) por shock distributivo e hipoxemia: revertir de inmediato con adrenalina IM + O₂ 15 L/min.',
+    };
+  }
+
+  if (scene.unitNumber === 10) {
+    return {
+      eye: 4,
+      verbal: 5,
+      motor: 6,
+      total: 15,
+      pupils: 'isocoricas_reactivas',
+      observationCue:
+        'Ojos abiertos espontáneamente; completamente orientada y colaboradora entre contracciones; obedece indicaciones respiratorias sin déficit neurológico. Pupilas isocóricas reactivas.',
+      eyeManeuverResult:
+        'Contacto visual espontáneo y atento durante el acompañamiento obstétrico.',
+      verbalManeuverResult:
+        'Responde clara y orientada sobre semanas de gestación, ruptura de bolsa y controles.',
+      motorManeuverResult:
+        'Obedece órdenes completas y colabora con el posicionamiento lateral izquierdo.',
+      pupilReaction: {
+        leftMmRest: 3.5,
+        rightMmRest: 3.5,
+        leftMmLight: 2.0,
+        rightMmLight: 2.0,
+        reactsLeft: true,
+        reactsRight: true,
+      },
+      clinicalRationale:
+        'GCS 15/15 (O4 V5 M6) sin signos de preeclampsia ni focalidad; enfocar preparación de recepción neonatal y APGAR.',
+    };
+  }
+
+  if (scene.unitNumber === 11) {
+    return {
+      eye: 4,
+      verbal: 5,
+      motor: 6,
+      total: 15,
+      pupils: 'isocoricas_reactivas',
+      observationCue:
+        'Ojos abiertos mirando al techo sin mover el cuello; orientado y lúcido; mueve pies y dedos a la orden pero refiere parestesias en ambas manos. Pupilas isocóricas reactivas.',
+      eyeManeuverResult:
+        'Mantiene apertura ocular espontánea mirando fijo al techo por indicación de inmovilidad.',
+      verbalManeuverResult:
+        'Responde coherente y orientado, describiendo dolor cervical en línea media y corriente en manos.',
+      motorManeuverResult:
+        'Obedece órdenes moviendo dedos de pies y manos con alerta sensitiva medular bilateral.',
+      pupilReaction: {
+        leftMmRest: 3.5,
+        rightMmRest: 3.5,
+        leftMmLight: 2.0,
+        rightMmLight: 2.0,
+        reactsLeft: true,
+        reactsRight: true,
+      },
+      clinicalRationale:
+        'GCS 15/15 (O4 V5 M6) con parestesias bilaterales: un Glasgow normal NO descarta fractura cervical inestable; mantener restricción en bloque.',
+    };
+  }
+
   if (scene.spo2 < 88 || scene.perfusionState === 'cyanotic') {
     return {
       eye: 3,
@@ -298,4 +522,44 @@ export function evaluateGlasgowSubmission(
     feedback,
     clinicalClue: expected.clinicalRationale,
   };
+}
+
+// --- Evaluación pupilar como DECISIÓN clínica (no como formulario de milímetros) ---
+
+export type PupilSymmetry = 'simetricas' | 'asimetricas';
+export type PupilReflex = 'reactivas' | 'arreactivas';
+
+export interface PupilAssessment {
+  symmetry: PupilSymmetry;
+  reflex: PupilReflex;
+  correct: boolean;
+  feedback: string;
+}
+
+/**
+ * Evalúa la observación pupilar del alumno contra el hallazgo esperado del caso.
+ * En primeros auxilios, la decisión es "simétricas / reactivas", no medir mm.
+ */
+export function assessPupils(
+  symmetry: PupilSymmetry,
+  reflex: PupilReflex,
+  expected: PupilFinding,
+  isTrauma = false,
+): PupilAssessment {
+  const esperadoSimetricas = expected === 'isocoricas_reactivas';
+  const correct = symmetry === (esperadoSimetricas ? 'simetricas' : 'asimetricas') &&
+    reflex === (esperadoSimetricas ? 'reactivas' : 'arreactivas');
+
+  let feedback: string;
+  if (correct && isTrauma) {
+    feedback =
+      'Pupilas simétricas y reactivas: sin signo de herniación. En trauma, la anisocoria o la arreflexia pupilar son signos de alarma que obligan a reevaluar la conciencia y priorizar el traslado.';
+  } else if (correct) {
+    feedback = 'Pupilas simétricas y reactivas: examen normal, sin signos de compromiso del troncoencefalo.';
+  } else {
+    feedback =
+      'Lo observado no coincide con el examen del paciente. Con anisocoria o arreflexia en un traumatizado, sospeche herniación: reevalúe Glasgow y active el traslado prioritario.';
+  }
+
+  return { symmetry, reflex, correct, feedback };
 }

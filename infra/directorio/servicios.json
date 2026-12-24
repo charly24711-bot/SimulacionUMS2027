@@ -1,0 +1,194 @@
+[
+      {
+        name: "TrueNAS SCALE (Consola Maestra)",
+        container: "truenas-webui",
+        category: "Infraestructura & Red",
+        port: "80 / 443",
+        url: "http://192.168.3.4",
+        desc: "Consola principal del servidor: discos ZFS, carpetas compartidas SMB, snapshots y Docker."
+      },
+      {
+        name: "Centro de Impresión UMS",
+        container: "upms-centro-impresion",
+        category: "Administración",
+        port: "3085",
+        url: "http://192.168.3.4:3085",
+        desc: "Envío de impresiones desde PCs a la fotocopiadora Ricoh y control de tóner por contador."
+      },
+      {
+        name: "SGD UPMS (Gestión Documental)",
+        container: "sgd_upms_app",
+        category: "Administración",
+        port: "8087",
+        url: "http://192.168.3.4:8087",
+        desc: "Emisión, numeración y archivo oficial de notas CTI, resoluciones, circulares y memorandos."
+      },
+      {
+        name: "SisConTi UMS (Mesa de Ayuda TI)",
+        container: "siscontiums-app",
+        category: "Administración",
+        port: "8000",
+        url: "http://192.168.3.4:8000",
+        desc: "Registro de atenciones de soporte técnico TI, tickets, usuarios de red y equipos asignados."
+      },
+      {
+        name: "Inventario TI (Dashboard Pro)",
+        container: "inventory-app",
+        category: "Administración",
+        port: "8090",
+        url: "http://192.168.3.4:8090",
+        desc: "Control de activos tecnológicos: computadoras, monitores, impresoras y switches."
+      },
+      {
+        name: "Control de Molinetes y Accesos",
+        container: "control_molinetes",
+        category: "Administración",
+        port: "8088",
+        url: "http://192.168.3.4:8088",
+        desc: "Control de torniquetes, marcación biométrica y registro de entrada/salida de estudiantes."
+      },
+      {
+        name: "Franelógrafo Digital",
+        container: "franelografo_digital",
+        category: "Académico & Salud",
+        port: "3075",
+        url: "http://192.168.3.4:3075",
+        desc: "Gestión digital de actas académicas, aulas, docentes y horarios de la filial."
+      },
+      {
+        name: "Nextcloud Institucional",
+        container: "ix-nextcloud",
+        category: "Administración",
+        port: "8282",
+        url: "http://192.168.3.4:8282",
+        desc: "Nube privada interna para sincronizar y compartir archivos institucionales."
+      },
+      {
+        name: "Panel de Cuotas & Storage",
+        container: "portal_central_hub",
+        category: "Infraestructura & Red",
+        port: "3080",
+        url: "http://192.168.3.4:3080/cuotas.html",
+        desc: "Auditoría de cuotas de disco ZFS y consumo de espacio Nextcloud por departamento."
+      },
+      {
+        name: "Atlas Histopatológico Interactivo",
+        container: "upms-atlas-histopatologico",
+        category: "Académico & Salud",
+        port: "3065",
+        url: "http://192.168.3.4:3065",
+        desc: "Atlas web interactivo de láminas histopatológicas para práctica de Medicina."
+      },
+      {
+        name: "AtlasVital 3D (BioViewer 3D)",
+        container: "upms-bioviewer-3d",
+        category: "Académico & Salud",
+        port: "3060",
+        url: "http://192.168.3.4:3060",
+        desc: "Visualizador anatómico 3D interactivo de órganos y sistemas del cuerpo humano."
+      },
+      {
+        name: "UMS MedikQuest (RPG Clínico)",
+        container: "upms_medikquest",
+        category: "Académico & Salud",
+        port: "3040",
+        url: "http://192.168.3.4:3040",
+        desc: "Juego educativo tipo RPG clínico para entrenamiento de estudiantes de Medicina."
+      },
+      {
+        name: "Biblioteca Médica UMS",
+        container: "biblioteca_ums",
+        category: "Académico & Salud",
+        port: "5000",
+        url: "http://192.168.3.4:5000",
+        desc: "Catálogo digital de libros médicos, tesis y bibliografía académica."
+      },
+      {
+        name: "Qualiclass Portal",
+        container: "qualiclass-portal",
+        category: "Académico & Salud",
+        port: "8080",
+        url: "http://192.168.3.4:8080",
+        desc: "Portal web de calidad académica, autoevaluación y seguimiento docente."
+      },
+      {
+        name: "Python Academy UPMS",
+        container: "python-academy",
+        category: "Académico & Salud",
+        port: "8081",
+        url: "http://192.168.3.4:8081",
+        desc: "Plataforma de cursos y ejercicios de programación en Python."
+      },
+      {
+        name: "Campus Máster IA Aplicada",
+        container: "portal_central_hub",
+        category: "Académico & Salud",
+        port: "3080",
+        url: "http://192.168.3.4:3080/master_ia.html",
+        desc: "Repositorio de clases en video, apuntes y materiales del Máster en IA."
+      },
+      {
+        name: "Organigrama Institucional TV",
+        container: "organigrama-upms-tv",
+        category: "Pantallas & TV",
+        port: "3050",
+        url: "http://192.168.3.4:3050",
+        desc: "Visualizador HD de autoridades y jerarquía universitaria para pantallas Kiosco."
+      },
+      {
+        name: "Cartelería Digital Lab (Multi-TV)",
+        container: "upms_carteleria_multimedia",
+        category: "Pantallas & TV",
+        port: "8091",
+        url: "http://192.168.3.4:8091",
+        desc: "Panel de administración y reproducción de afiches/videos para tótems y TVs."
+      },
+      {
+        name: "Consola de Moderación / Presentaciones",
+        container: "upms_presentaciones",
+        category: "Pantallas & TV",
+        port: "3000",
+        url: "http://192.168.3.4:3000",
+        desc: "Presentaciones institucionales y consola de micro-socialización docente."
+      },
+      {
+        name: "UPMS NetControl (Batería de Red & Qualiclass)",
+        container: "upms_monitor_red",
+        category: "Infraestructura & Red",
+        port: "3070",
+        url: "http://192.168.3.4:3070",
+        desc: "Monitoreo en vivo de estabilidad de red LAN, servidor Qualiclass y visor de logs."
+      },
+      {
+        name: "UPMS NetControl (Control de Equipos)",
+        container: "upms_netcontrol",
+        category: "Infraestructura & Red",
+        port: "8095",
+        url: "http://192.168.3.4:8095",
+        desc: "Panel de control de red local y gestión de equipos conectados en la filial."
+      },
+      {
+        name: "NetAlertX (Escáner de Red LAN)",
+        container: "netalertx",
+        category: "Infraestructura & Red",
+        port: "20211",
+        url: "http://192.168.3.4:20211",
+        desc: "Escáner ARP y detector de dispositivos nuevos o intrusos en la red local."
+      },
+      {
+        name: "Portal Educativo TrueNAS",
+        container: "portal_educativo_truenas",
+        category: "Infraestructura & Red",
+        port: "3090",
+        url: "http://192.168.3.4:3090",
+        desc: "Guía didáctica sobre seguridad ZFS, snapshots y recuperación de archivos en TrueNAS."
+      },
+      {
+        name: "UPMS Hub Central (Portal Anterior)",
+        container: "portal_central_hub",
+        category: "Infraestructura & Red",
+        port: "3080",
+        url: "http://192.168.3.4:3080",
+        desc: "Portal general anterior con tarjetas visuales (reemplazado por esta tabla simple)."
+      }
+    ]

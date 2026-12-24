@@ -20,10 +20,13 @@ Coordenadas y reglas congeladas para mantener coherencia visual, técnica y de c
 
 ---
 
-## 3. Estándar de Voces (Cero Voz Robótica de Navegador)
-- **Doctor Guía y Médico Tratante (MP3 de estudio):** siempre **`edge-tts`** con **`es-MX-JorgeNeural`** (masculino) y **`es-MX-DaliaNeural`** (femenino), guardados como `.mp3` en `public/assets/audio/` (`guide_*.mp3`, `guide_step_*.mp3`, `guide_sim_*.mp3`).
+## 3. Estándar de Voces (Cero Voz Robótica de Navegador · Tonada Paraguaya)
+- **Médico Tratante (MP3 de estudio en tonada paraguaya):** **Gemini Native TTS** (`gemini-2.5-flash-preview-tts`, voces **`Orus`** masculina y **`Kore`** femenina con directiva Ciudad del Este / guaraní-jopara, codificado a MP3 con `lameenc` vía `scripts/generar_voces_doc_py.py`). Reemplaza `edge-tts` (`es-MX` / `es-PY` sonaba neutro/colombiano).
+- **Doctor Guía (`guide_*.mp3`):** archivos `.mp3` pregrabados en `public/assets/audio/`.
 - **Prohibido usar `window.speechSynthesis`** en guías principales porque suena robótica y entrecortada.
-- **Pacientes en Google Flow:** español paraguayo natural de Ciudad del Este (`Omni 1.2 Flash · 360p · 16:9 · 5 s` para maniobras/Glasgow; paciente siempre solo en escena).
+- **Pacientes en Google Flow (CONGELADO — validado en U2 y U4 `u04_q1`):**
+  - **Modelo y costo:** `Omni 1.2 Flash · Resolution: 360p · 16:9 · 8 s · Outputs: 1` (**8 puntos/clip**, descargable en `720p`; `5 s` = **5 puntos/clip** para maniobras/Glasgow/acciones). **Nunca** usar `Veo 3.1 - Lite` para diálogos (introduce acento colombiano).
+  - **Directiva textual obligatoria de acento:** `Authentic Paraguayan Spanish / Guaraní-Jopara cadence from Ciudad del Este, Paraguay (male/female voice, soft palatal "ll" and "y" pronunciation typical of Paraguay, natural pained slightly breathless rhythm, never Argentine "sh" and never Spain Spanish) with natural lip sync` — nunca escribir la palabra `"Colombian"` en negativo. Si se usa la interjección guaraní, guiar fonéticamente como **`she`** (`/ʃe/` suave guaraní, nunca `"che"` argentino). Paciente siempre solo en escena.
 
 ---
 

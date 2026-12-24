@@ -147,77 +147,102 @@ export function Med303Workspace({
 
       {/* TAB 1: TEORIA (11 OFFICIAL UPMS UNITS) */}
       {tab === 'teoria' && (
-        <div className="mt-8 grid gap-5 md:grid-cols-2">
-          {MED303_THEORY_UNITS.map((unit) => (
-            <article key={unit.unitNumber} className="upms-vip-card flex flex-col justify-between p-6">
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-mono-tech text-xs font-bold tracking-[0.18em] text-[#e2c275] uppercase">
-                      UNIDAD {String(unit.unitNumber).padStart(2, '0')}
-                    </span>
-                    <span
-                      title="Duración orientativa de práctica en cabina (no es tiempo límite)"
-                      className="inline-flex items-center gap-1 border border-white/15 bg-black/35 px-2 py-0.5 font-mono-tech text-[10px] text-[#a1b2a8]"
+        <div className="mt-8 grid gap-5 xl:grid-cols-2">
+          {MED303_THEORY_UNITS.map((unit) => {
+            const scene = getPatientSceneForUnit(unit.unitNumber);
+            return (
+              <article
+                key={unit.unitNumber}
+                className="upms-vip-card flex flex-col justify-between overflow-hidden p-5 sm:p-6"
+              >
+                <div>
+                  {scene.posterUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveSceneUnit(unit.unitNumber)}
+                      className="group relative mb-4 block aspect-video w-full overflow-hidden border border-[#c5a059]/35 bg-black text-left"
                     >
-                      <Clock className="h-3 w-3 text-[#c5a059]" />~{unit.estimatedMinutes} min
+                      <img
+                        src={scene.posterUrl}
+                        alt={`Paciente ${scene.patientName} — Unidad ${unit.unitNumber}`}
+                        loading="lazy"
+                        className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#07170e]/90 via-[#07170e]/40 to-transparent px-3 py-2">
+                        <p className="font-mono-tech text-[11px] font-bold tracking-wider text-[#e2c275] uppercase">
+                          {scene.patientName} · {scene.age}a
+                        </p>
+                      </div>
+                    </button>
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-mono-tech text-xs font-bold tracking-[0.18em] text-[#e2c275] uppercase">
+                        UNIDAD {String(unit.unitNumber).padStart(2, '0')}
+                      </span>
+                      <span
+                        title="Duración orientativa de práctica en cabina (no es tiempo límite)"
+                        className="inline-flex items-center gap-1 border border-white/15 bg-black/35 px-2 py-0.5 font-mono-tech text-[10px] text-[#a1b2a8]"
+                      >
+                        <Clock className="h-3 w-3 text-[#c5a059]" />~{unit.estimatedMinutes} min
+                      </span>
+                    </div>
+                    <span className="font-mono-tech text-[10px] text-[#a1b2a8]">
+                      {unit.guidelineRef}
                     </span>
                   </div>
-                  <span className="font-mono-tech text-[10px] text-[#a1b2a8]">
-                    {unit.guidelineRef}
-                  </span>
+                  <h2 className="font-heading mt-2 text-lg font-bold text-white">{unit.title}</h2>
+
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {unit.topics.map((topic) => (
+                      <span
+                        key={topic}
+                        className="border border-white/12 bg-black/35 px-2 py-0.5 text-[11px] text-[#a1b2a8]"
+                      >
+                        {topic}
+                      </span>
+                    ))}
+                  </div>
+
+                  <ul className="mt-4 space-y-2 border-t border-white/10 pt-3 text-xs leading-relaxed text-[#eef4f6]">
+                    {unit.keyPearls.map((pearl, i) => (
+                      <li key={i} className="flex gap-2">
+                        <span className="text-[#c5a059]">▪</span>
+                        <span>{pearl}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <h2 className="font-heading mt-2 text-lg font-bold text-white">{unit.title}</h2>
 
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {unit.topics.map((topic) => (
-                    <span
-                      key={topic}
-                      className="border border-white/12 bg-black/35 px-2 py-0.5 text-[11px] text-[#a1b2a8]"
-                    >
-                      {topic}
-                    </span>
-                  ))}
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setActiveSceneUnit(unit.unitNumber)}
+                    className="inline-flex items-center gap-1.5 border border-[#c5a059] bg-[#c5a059]/18 px-3 py-1.5 font-editorial text-xs font-bold tracking-[0.14em] text-[#e2c275] transition-colors hover:bg-[#c5a059] hover:text-[#07170e]"
+                  >
+                    <Box className="h-3.5 w-3.5" /> VER ESCENA DEL PACIENTE (IA)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onNavigate(unit.simulatorLink === 'march' ? 'march' : 'sala-roja')
+                    }
+                    className="inline-flex items-center gap-1.5 font-editorial text-xs font-bold tracking-[0.16em] text-[#ff5a64] hover:text-[#ff2e3b]"
+                  >
+                    {unit.simulatorLink === 'march' ? (
+                      <>
+                        <ShieldAlert className="h-3.5 w-3.5" /> PRACTICAR EN MARCH
+                      </>
+                    ) : (
+                      <>
+                        <Activity className="h-3.5 w-3.5" /> PRACTICAR EN SALA ROJA
+                      </>
+                    )}
+                  </button>
                 </div>
-
-                <ul className="mt-4 space-y-2 border-t border-white/10 pt-3 text-xs leading-relaxed text-[#eef4f6]">
-                  {unit.keyPearls.map((pearl, i) => (
-                    <li key={i} className="flex gap-2">
-                      <span className="text-[#c5a059]">▪</span>
-                      <span>{pearl}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setActiveSceneUnit(unit.unitNumber)}
-                  className="inline-flex items-center gap-1.5 border border-[#c5a059] bg-[#c5a059]/18 px-3 py-1.5 font-editorial text-xs font-bold tracking-[0.14em] text-[#e2c275] transition-colors hover:bg-[#c5a059] hover:text-[#07170e]"
-                >
-                  <Box className="h-3.5 w-3.5" /> VER ESCENA DEL PACIENTE (IA)
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onNavigate(unit.simulatorLink === 'march' ? 'march' : 'sala-roja')
-                  }
-                  className="inline-flex items-center gap-1.5 font-editorial text-xs font-bold tracking-[0.16em] text-[#ff5a64] hover:text-[#ff2e3b]"
-                >
-                  {unit.simulatorLink === 'march' ? (
-                    <>
-                      <ShieldAlert className="h-3.5 w-3.5" /> PRACTICAR EN MARCH
-                    </>
-                  ) : (
-                    <>
-                      <Activity className="h-3.5 w-3.5" /> PRACTICAR EN SALA ROJA
-                    </>
-                  )}
-                </button>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
 

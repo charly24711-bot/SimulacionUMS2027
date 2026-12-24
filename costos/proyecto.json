@@ -1,0 +1,29 @@
+{
+  "proyecto": "UPMS · Simulación Clínica 2027",
+  "subtitulo": "Tablero interno de desarrollo y costos",
+  "moneda": "USD",
+  "inicio": "2026-12-10",
+  "cambioPyg": 7800,
+  "tarifas": {
+    "cacheRead": 0.003,
+    "input": 0.15,
+    "output": 0.6,
+    "nota": "deepseek-flash · USD por 1M tokens · horario off-peak"
+  },
+  "bloques": [
+    { "id": "m0", "nombre": "Base del proyecto (MED303, 3 casos, arquitectura)", "estado": "hecho", "horas": 0 },
+    { "id": "m1", "nombre": "M1 · Rúbrica de anamnesis", "estado": "hecho", "horas": 6 },
+    { "id": "m2", "nombre": "M2 · Marcado de hallazgos (3 casos)", "estado": "hecho", "horas": 8 },
+    { "id": "m3", "nombre": "M3 · Conducta y activación del SEME", "estado": "hecho", "horas": 5 },
+    { "id": "traz", "nombre": "Trazabilidad y exportación de datos", "estado": "hecho", "horas": 3 },
+    { "id": "box", "nombre": "Modo sala + scripts de kiosco", "estado": "hecho", "horas": 4 },
+    { "id": "tesis", "nombre": "Documentos de tesis (anteproyecto, marco, mapa)", "estado": "hecho", "horas": 6 },
+    { "id": "m4-8", "nombre": "Módulos 4–8 al estándar", "estado": "pendiente", "horas": 15 },
+    { "id": "layout", "nombre": "Layout vertical 22\"", "estado": "pendiente", "horas": 6 },
+    { "id": "kiosco", "nombre": "Auto-reset y empaquetado del kiosco", "estado": "pendiente", "horas": 4 },
+    { "id": "piloto", "nombre": "Piloto: instrumentos, sesiones, análisis", "estado": "pendiente", "horas": 8 },
+    { "id": "tesis-cap", "nombre": "Tesis: marco con búsqueda y capítulos I–III", "estado": "pendiente", "horas": 40 },
+    { "id": "articulos", "nombre": "Artículos (2)", "estado": "pendiente", "horas": 20 },
+    { "id": "iter", "nombre": "Correcciones e iteraciones", "estado": "pendiente", "horas": 15 }
+  ]
+}

@@ -21,16 +21,69 @@ npm install
 ```
 
 1. Copie `.env.example` a `.env.local` y coloque su `GEMINI_API_KEY` (el archivo `.env.local` está en `.gitignore` y nunca se sube a GitHub).
-2. Abra **dos terminales** dentro de la carpeta del proyecto:
-   - Terminal 1 (proxy seguro de chat IA y voz humana):
-     ```bash
-     npm run proxy
-     ```
-   - Terminal 2 (interfaz web):
-     ```bash
-     npm run dev
-     ```
+2. Levante todo con **un solo comando** (recomendado):
+   ```bash
+   npm run start:local
+   ```
+   Esto arranca en la misma terminal el proxy seguro (puerto `5174`) y la interfaz Vite (puerto `5173`), y cierra ambos con `Ctrl+C`.
 3. Abra `http://localhost:5173/` en el navegador.
+
+### Modo manual (dos terminales, si preferís ver los logs separados)
+```bash
+npm run proxy   # Terminal 1 — proxy de chat IA, voz, actas y monitoreo docente
+npm run dev     # Terminal 2 — interfaz web
+```
+
+## Modo Sala / Box (sin IA, un solo proceso)
+
+Es el modo de producción para una estación o una sala de simulación. **No requiere Vite, ni internet, ni clave de API**: el mismo proceso sirve el frontend compilado y la API, y el paciente responde desde el **banco curado** (clic sobre preguntas con audio pregrabado).
+
+```bash
+npm run box        # compila y levanta todo en el puerto 5174
+```
+
+- Abrir `http://localhost:5174/` (o `http://<ip-del-servidor>:5174/` desde los puestos de la sala).
+- La IA queda **desactivada por defecto** (`AI_ENABLED=false`). Para habilitarla, agregar `AI_ENABLED=true` en `.env.local` junto a `GEMINI_API_KEY`; el endpoint `/api/patient/chat` responde `503` mientras esté desactivada.
+- `/api/health` informa `frontendBuilt`, `aiEnabled` y `persistenceReady` — sirve como pantalla de estado del servidor de sala.
+- Soporta `Range` para video/audio, así que los clips pueden reproducirse y buscar posición sin servidor adicional.
+
+## Box de simulación (estación llave en mano)
+
+La carpeta [box/](box/README.md) tiene todo para convertir una mini PC en una estación que arranca directo en el simulador:
+
+| Archivo | Qué hace |
+|---|---|
+| `box/install-box.sh` | Instalador completo (usuario, X mínimo, Chromium, servicios, autologin) |
+| `box/upms-room.service` | Servicio del servidor de sala |
+| `box/kiosk.sh` | Lanzador del navegador en pantalla completa, con reinicio automático |
+| `box/README.md` | BIOS, operación diaria, mantenimiento y problemas frecuentes |
+
+```bash
+sudo bash box/install-box.sh   # en la mini PC, con dist/ ya compilado
+sudo reboot
+```
+
+
+## Trazabilidad y exportación de datos
+
+Cada registro que se guarda queda sellado con **estudio**, **versión del módulo**, **versión del instrumento**, **versión de la app** y **momento de recepción**. Sin eso, los datos no son auditables.
+
+| Endpoint | Devuelve |
+|---|---|
+| `GET /api/export/recognition.csv` | Informes de reconocimiento (anamnesis + hallazgos) |
+| `GET /api/export/sessions.csv` | Actas INACSL/PEARLS |
+| `GET /api/export/dictionary?dataset=recognition` | Diccionario de datos (JSON) |
+| `GET /api/health` | Incluye `trace` con las versiones vigentes |
+
+Variables en `.env.local`:
+
+```env
+STUDY_ID=estudio-2027-01
+INSTRUMENT_VERSION=1.0.0
+MODULE_VERSIONS=1:1.0.0,2:1.0.0,3:1.0.0
+```
+
+Diccionario completo de columnas: [docs/DICCIONARIO-DATOS.md](docs/DICCIONARIO-DATOS.md).
 
 ## Agregar Videos MP4 (Google Flow / Veo)
 Guarde el archivo descargado en `public/assets/videos/u01_triaje_paciente.mp4` y configure `videoUrl: '/assets/videos/u01_triaje_paciente.mp4'` en `src/data/scenes/patientScenes.ts`.

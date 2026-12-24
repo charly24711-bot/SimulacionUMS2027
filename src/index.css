@@ -711,3 +711,13 @@ body {
     box-shadow: none !important;
   }
 }
+
+/* En la cabina 22" (9:16) el lanzador flotante del tutor tapa los controles:
+   se oculta en la vista previa vertical. */
+[data-kiosk-portrait='true'] .animate-doctor-float {
+  display: none;
+}
+/* La barra flotante (esconder / explicar) tampoco debe tapar el pie en 9:16. */
+[data-kiosk-portrait='true'] .upms-guide-bar {
+  display: none;
+}

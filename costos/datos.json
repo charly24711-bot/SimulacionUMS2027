@@ -1,0 +1,170 @@
+{
+  "generado": "2026-12-10T16:31:43.654Z",
+  "proyecto": "UPMS · Simulación Clínica 2027",
+  "sesiones": [
+    {
+      "archivo": "C:\\Users\\Lic. Carlos Rolon\\.dsh\\sessions\\--C-Users-Lic.~0020Carlos~0020Rolon-Documents-DIRECTORIONODE--\\session-d92597cd-1066-482d-bcf2-7e8dd6e8362d\\session.v4.jsonl.zstd",
+      "espacio": "C:\\Users Lic. Carlos Rolon Documents DIRECTORIONODE",
+      "fecha": "2026-09-08",
+      "horas": 1,
+      "calls": 276,
+      "input": 229542,
+      "output": 186960,
+      "cacheRead": 30611200,
+      "total": 31027702,
+      "first": 1788878455002,
+      "last": 1789067973975,
+      "horasActivas": 1.0401058333333333,
+      "costo": 0.2384409
+    },
+    {
+      "archivo": "C:\\Users\\Lic. Carlos Rolon\\.dsh\\sessions\\--C-Users-Lic.~0020Carlos~0020Rolon-Documents-DIRECTORIONODE--\\session-7d286153-baa4-4b18-a50c-14450b8b0a33\\session.v4.jsonl.zstd",
+      "espacio": "C:\\Users Lic. Carlos Rolon Documents DIRECTORIONODE",
+      "fecha": "2026-09-09",
+      "horas": 0,
+      "calls": 6,
+      "input": 35508,
+      "output": 2436,
+      "cacheRead": 40960,
+      "total": 78904,
+      "first": 1788956422353,
+      "last": 1796903980007,
+      "horasActivas": 0.007144166666666667,
+      "costo": 0.006910679999999999
+    },
+    {
+      "archivo": "C:\\Users\\Lic. Carlos Rolon\\.dsh\\sessions\\--C-simulacion2027--\\session-662c0923-c986-4fd3-9b00-8d70ca0987e6\\session.v4.jsonl.zstd",
+      "espacio": "C:\\simulacion2027",
+      "fecha": "2026-12-10",
+      "horas": 0.1,
+      "calls": 64,
+      "input": 81130,
+      "output": 24576,
+      "cacheRead": 2013952,
+      "total": 2119658,
+      "first": 1796900050887,
+      "last": 1796900289297,
+      "horasActivas": 0.066225,
+      "costo": 0.032956955999999996
+    },
+    {
+      "archivo": "C:\\Users\\Lic. Carlos Rolon\\.dsh\\sessions\\--C-ENTORNO~0020LOCAL-SIMULACION~00202027--\\session-a0febb64-4593-420c-a3df-82c7b708bfde\\session.v4.jsonl.zstd",
+      "espacio": "C:\\ENTORNO LOCAL SIMULACION 2027",
+      "fecha": "2026-12-10",
+      "horas": 4.5,
+      "calls": 1086,
+      "input": 2366448,
+      "output": 923492,
+      "cacheRead": 448761600,
+      "total": 452051540,
+      "first": 1796900152429,
+      "last": 1796920294507,
+      "horasActivas": 4.540946388888889,
+      "costo": 2.2553472
+    }
+  ],
+  "totales": {
+    "costo": 2.533655736,
+    "horas": 5.6,
+    "llamadas": 1432,
+    "tokens": 485277804,
+    "costoHora": 0.45243852428571435,
+    "horasHechas": 32,
+    "horasPend": 108,
+    "proyeccion": 48.86336062285715,
+    "totalConProyeccion": 51.39701635885715,
+    "pyg": 400896.7275990858
+  },
+  "bloques": [
+    {
+      "id": "m0",
+      "nombre": "Base del proyecto (MED303, 3 casos, arquitectura)",
+      "estado": "hecho",
+      "horas": 0
+    },
+    {
+      "id": "m1",
+      "nombre": "M1 · Rúbrica de anamnesis",
+      "estado": "hecho",
+      "horas": 6
+    },
+    {
+      "id": "m2",
+      "nombre": "M2 · Marcado de hallazgos (3 casos)",
+      "estado": "hecho",
+      "horas": 8
+    },
+    {
+      "id": "m3",
+      "nombre": "M3 · Conducta y activación del SEME",
+      "estado": "hecho",
+      "horas": 5
+    },
+    {
+      "id": "traz",
+      "nombre": "Trazabilidad y exportación de datos",
+      "estado": "hecho",
+      "horas": 3
+    },
+    {
+      "id": "box",
+      "nombre": "Modo sala + scripts de kiosco",
+      "estado": "hecho",
+      "horas": 4
+    },
+    {
+      "id": "tesis",
+      "nombre": "Documentos de tesis (anteproyecto, marco, mapa)",
+      "estado": "hecho",
+      "horas": 6
+    },
+    {
+      "id": "m4-8",
+      "nombre": "Módulos 4–8 al estándar",
+      "estado": "pendiente",
+      "horas": 15
+    },
+    {
+      "id": "layout",
+      "nombre": "Layout vertical 22\"",
+      "estado": "pendiente",
+      "horas": 6
+    },
+    {
+      "id": "kiosco",
+      "nombre": "Auto-reset y empaquetado del kiosco",
+      "estado": "pendiente",
+      "horas": 4
+    },
+    {
+      "id": "piloto",
+      "nombre": "Piloto: instrumentos, sesiones, análisis",
+      "estado": "pendiente",
+      "horas": 8
+    },
+    {
+      "id": "tesis-cap",
+      "nombre": "Tesis: marco con búsqueda y capítulos I–III",
+      "estado": "pendiente",
+      "horas": 40
+    },
+    {
+      "id": "articulos",
+      "nombre": "Artículos (2)",
+      "estado": "pendiente",
+      "horas": 20
+    },
+    {
+      "id": "iter",
+      "nombre": "Correcciones e iteraciones",
+      "estado": "pendiente",
+      "horas": 15
+    }
+  ],
+  "tarifas": {
+    "cacheRead": 0.003,
+    "input": 0.15,
+    "output": 0.6,
+    "nota": "deepseek-flash · USD por 1M tokens · horario off-peak"
+  }
+}

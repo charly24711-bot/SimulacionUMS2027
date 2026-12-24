@@ -13,12 +13,17 @@ import {
   Users,
 } from 'lucide-react';
 import type { DebriefingReport } from '../../domain/debriefing/debriefingEngine';
+import { isDemoMode } from '../../application/backendClient';
+import { summarizeAnamnesis } from '../../domain/dialogue/anamnesisScoring';
+import { summarizeFindingRecords } from '../../domain/dialogue/findingRecognition';
 import {
   fetchLiveSnapshot,
+  fetchRecognitionRecords,
   sendTeacherFeedback,
   subscribeLiveStream,
   type LiveAttempt,
   type LiveSnapshot,
+  type RecognitionRecord,
 } from '../../application/backendClient';
 
 interface TeacherDashboardPageProps {
@@ -39,6 +44,35 @@ export function TeacherDashboardPage({
   const [noteInput, setNoteInput] = useState('');
   const [gradeInput, setGradeInput] = useState<string>('');
   const [savingFeedback, setSavingFeedback] = useState(false);
+  const [recognitionRecords, setRecognitionRecords] = useState<RecognitionRecord[]>([]);
+
+  const refreshRecognition = () => {
+    void fetchRecognitionRecords().then((records) => {
+      if (records) setRecognitionRecords(records);
+    });
+  };
+
+  useEffect(() => {
+    refreshRecognition();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const recognitionSummary = useMemo(
+    () =>
+      summarizeAnamnesis(
+        recognitionRecords.map((r) => ({
+          coveragePercent: r.coveragePercent,
+          distractors: r.distractors,
+          missedLabels: r.missedLabels,
+        })),
+      ),
+    [recognitionRecords],
+  );
+
+  const findingSummary = useMemo(
+    () => summarizeFindingRecords(recognitionRecords),
+    [recognitionRecords],
+  );
 
   useEffect(() => {
     void fetchLiveSnapshot().then((snap) => {
@@ -126,6 +160,11 @@ export function TeacherDashboardPage({
           <span className="inline-block border border-[#c5a059]/60 bg-[#c5a059]/15 px-2.5 py-1 font-mono-tech text-[10px] tracking-[0.18em] text-[#e2c275] uppercase">
             PANEL DOCENTE EN VIVO · EVIDENCIA ANEAES / UPMS
           </span>
+          {isDemoMode && (
+            <span className="ml-2 inline-block border border-amber-400/70 bg-amber-950/60 px-2.5 py-1 font-mono-tech text-[10px] font-bold tracking-[0.18em] text-amber-300 uppercase">
+              DATOS DE DEMOSTRACIÓN · NO SON RESULTADOS REALES
+            </span>
+          )}
           <h1 className="font-display mt-3 text-4xl text-white sm:text-5xl">
             Tablero de Cohorte y Brechas Clínicas
           </h1>
@@ -165,7 +204,7 @@ export function TeacherDashboardPage({
                 }`}
               >
                 <Radio className={`h-3 w-3 ${liveConnected ? 'animate-pulse' : ''}`} />
-                {liveConnected ? 'EN VIVO · SSE SQLite' : 'RECONECTANDO...'}
+                {isDemoMode ? 'MODO DEMO · SIN SERVIDOR' : liveConnected ? 'EN VIVO · SSE SQLITE' : 'RECONECTANDO...'}
               </span>
               <span className="inline-flex items-center gap-1 border border-white/15 bg-black/40 px-2 py-0.5 font-mono-tech text-[10px] text-[#a1b2a8] uppercase">
                 <Tablet className="h-3 w-3 text-[#c5a059]" /> Modo Tablet / Aula
@@ -180,7 +219,7 @@ export function TeacherDashboardPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex gap-2 font-mono-tech text-[11px]">
+            <div className="flex flex-wrap gap-2 font-mono-tech text-[11px]">
               <span className="border border-emerald-400/40 bg-emerald-950/40 px-2.5 py-1.5 text-emerald-300">
                 Activos: <strong>{liveSnapshot?.summary.activeCount ?? 0}</strong>
               </span>
@@ -450,6 +489,130 @@ export function TeacherDashboardPage({
           </p>
         </div>
       </div>
+
+      {/* Reconocimiento clínico (anamnesis) — Decisión D1 */}
+      <section className="upms-vip-card mt-6 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-mono-tech text-[10px] tracking-[0.18em] uppercase text-[#c5a059]">
+              Reconocimiento clínico · Anamnesis
+            </p>
+            <h2 className="font-display mt-1 text-lg text-white">
+              Qué información obtiene el curso del paciente
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={refreshRecognition}
+            className="inline-flex min-h-[34px] items-center gap-1.5 border border-white/20 bg-[#07170e] px-2.5 py-1.5 font-mono-tech text-[10px] uppercase text-[#a1b2a8] hover:border-[#c5a059] hover:text-white"
+          >
+            <Radio className="h-3.5 w-3.5" /> Actualizar
+          </button>
+        </div>
+
+        {recognitionSummary.totalAttempts === 0 ? (
+          <p className="mt-3 font-body text-sm text-[#a1b2a8]">
+            Todavía no hay cierres de anamnesis registrados. Se generan cuando el estudiante
+            finaliza la entrevista en la unidad MED303.
+          </p>
+        ) : (
+          <>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="border border-white/10 bg-[#07170e] p-3">
+                <p className="font-mono-tech text-[9px] uppercase tracking-wider text-[#a1b2a8]">
+                  Cobertura promedio
+                </p>
+                <p className="font-display text-3xl text-[#e2c275]">
+                  {recognitionSummary.averageCoverage}%
+                </p>
+              </div>
+              <div className="border border-white/10 bg-[#07170e] p-3">
+                <p className="font-mono-tech text-[9px] uppercase tracking-wider text-[#a1b2a8]">
+                  Preguntas irrelevantes
+                </p>
+                <p className="font-display text-3xl text-white">
+                  {recognitionSummary.averageDistractors}
+                </p>
+              </div>
+              <div className="border border-white/10 bg-[#07170e] p-3">
+                <p className="font-mono-tech text-[9px] uppercase tracking-wider text-[#a1b2a8]">
+                  Informes registrados
+                </p>
+                <p className="font-display text-3xl text-white">
+                  {recognitionSummary.totalAttempts}
+                </p>
+              </div>
+            </div>
+
+            {recognitionSummary.topMissed.length > 0 && (
+              <div className="mt-4">
+                <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#ff8a92]">
+                  Brechas más frecuentes del curso
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {recognitionSummary.topMissed.map((gap) => (
+                    <li key={gap.label} className="flex items-center gap-2">
+                      <span className="w-9 shrink-0 font-mono-tech text-[10px] text-[#ff8a92]">
+                        {gap.count}×
+                      </span>
+                      <span className="flex-1 font-body text-[12.5px] leading-snug text-[#d8e2db]">
+                        {gap.label}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {findingSummary.totalAttempts > 0 && (
+              <div className="mt-5 border-t border-white/10 pt-4">
+                <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#c5a059]">
+                  Hallazgos reconocidos (M2)
+                </p>
+                <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                  <div className="border border-white/10 bg-[#07170e] p-3">
+                    <p className="font-mono-tech text-[9px] uppercase tracking-wider text-[#a1b2a8]">
+                      Recuperación de clave
+                    </p>
+                    <p className="font-display text-3xl text-[#e2c275]">
+                      {findingSummary.recallPercent}%
+                    </p>
+                  </div>
+                  <div className="border border-white/10 bg-[#07170e] p-3">
+                    <p className="font-mono-tech text-[9px] uppercase tracking-wider text-[#a1b2a8]">
+                      Puntaje promedio
+                    </p>
+                    <p className="font-display text-3xl text-white">
+                      {findingSummary.averageScore}
+                      <span className="text-sm text-[#a1b2a8]">/100</span>
+                    </p>
+                  </div>
+                  <div className="border border-white/10 bg-[#07170e] p-3">
+                    <p className="font-mono-tech text-[9px] uppercase tracking-wider text-[#a1b2a8]">
+                      Falsos positivos
+                    </p>
+                    <p className="font-display text-3xl text-[#ff8a92]">
+                      {findingSummary.totalFalsePositives}
+                    </p>
+                  </div>
+                </div>
+                {findingSummary.topFalsePositives.length > 0 && (
+                  <ul className="mt-3 space-y-1">
+                    {findingSummary.topFalsePositives.map((item) => (
+                      <li
+                        key={item.label}
+                        className="font-body text-[11.5px] leading-snug text-[#a1b2a8]"
+                      >
+                        <span className="text-[#ff8a92]">{item.count}×</span> {item.label}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </section>
 
       {stats.total === 0 ? (
         <div className="upms-vip-card mt-6 p-10 text-center">

@@ -1,0 +1,79 @@
+{
+  "voz": "Microsoft Sabina Desktop",
+  "ritmo": -1,
+  "pausa": 0.9,
+  "segmentos": [
+    {
+      "id": "intro",
+      "titulo": "1 · Qué vas a ver",
+      "subtitulo": "Recorrido guiado para el profesional que valida el contenido",
+      "texto": "Este es el simulador de reconocimiento clínico de la Universidad Privada María Serrana. En este recorrido vas a ver qué evalúa cada pantalla y qué tenés que observar, como profesional, para validar el contenido del caso. No es una demo de producto: es el material que necesitamos que revises."
+    },
+    {
+      "id": "caso",
+      "titulo": "2 · El caso",
+      "subtitulo": "Verificá que el cuadro coincida con el paciente que se presenta",
+      "texto": "El caso abre con el paciente en video y con el foco clínico arriba a la derecha. Acá hablamos de un trauma torácico con criterios de triaje. Lo que tenés que mirar es si el cuadro que se presenta coincide con lo que esperarías en un paciente así, y si los signos vitales acompañan el cuadro."
+    },
+    {
+      "id": "dialogo",
+      "titulo": "3 · Diálogo",
+      "subtitulo": "Coherencia entre lo que dice el paciente y el diagnóstico",
+      "texto": "En diálogo, el alumno elige preguntas de un banco curado. Cada pregunta tiene una respuesta escrita y filmada. Lo importante para vos es que la información que da el paciente sea clínicamente coherente, y que no falten datos que cambian la conducta, como el mecanismo del trauma o si puede caminar."
+    },
+    {
+      "id": "fisico",
+      "titulo": "4 · Examen físico",
+      "subtitulo": "El hallazgo auscultado debe corresponder al cuadro",
+      "texto": "En físico se auscultan cinco focos. Cada foco devuelve un hallazgo: en este caso, murmullo vesicular abolido en hemitórax derecho. Revisá si ese hallazgo corresponde al signo que debería aparecer en un trauma de tórax, y si el sonido y el texto dicen lo mismo."
+    },
+    {
+      "id": "glasgow",
+      "titulo": "5 · Conciencia y pupilas",
+      "subtitulo": "Se observa y se decide, no se mide al milímetro",
+      "texto": "En Glasgow, el alumno ejecuta las maniobras y decide sobre las pupilas. No le pedimos medir milímetros, porque nadie lo hace a ojo: le pedimos que observe si son simétricas y si reaccionan a la luz. Validá que el valor esperado y la respuesta del paciente sean razonables para el caso."
+    },
+    {
+      "id": "estudios",
+      "titulo": "6 · Estudios",
+      "subtitulo": "Indicación e interpretación del estudio",
+      "texto": "En estudios, el alumno pide imágenes y las interpreta. Verificá que el informe del estudio sea compatible con el caso y que la indicación tenga sentido: pedir una radiografía de tórax en este paciente está justificado."
+    },
+    {
+      "id": "hallazgos",
+      "titulo": "7 · Hallazgos",
+      "subtitulo": "Acá se mide el reconocimiento clínico",
+      "texto": "En hallazgos, el alumno marca lo que reconoció. Esto es lo que mide el reconocimiento: si marca de más, son falsos positivos; si marca de menos, son omisiones. Fijate si los hallazgos clave son realmente los que un médico debería reconocer en este caso."
+    },
+    {
+      "id": "dx",
+      "titulo": "8 · Diagnóstico",
+      "subtitulo": "Diferenciales plausibles, no distractores obvios",
+      "texto": "En diagnóstico elige entre tres posibilidades. El sistema le devuelve por qué la correcta es correcta y por qué las otras no. Revisá que los diferenciales sean plausibles: un distractor demasiado obvio no enseña nada."
+    },
+    {
+      "id": "conducta",
+      "titulo": "9 · Conducta",
+      "subtitulo": "La decisión final, que es donde se juega la seguridad",
+      "texto": "En conducta se evalúa la decisión final. En primeros auxilios, la conducta correcta muchas veces es asegurar la escena, activar el sistema de emergencias y trasladar. Fijate si las acciones correctas están bien planteadas y si las contraindicadas son realmente riesgosas."
+    },
+    {
+      "id": "informe",
+      "titulo": "10 · Informe",
+      "subtitulo": "Lo que recibe el docente para corregir",
+      "texto": "Al finalizar, el sistema devuelve el informe: cobertura de la anamnesis, información que no se exploró, hallazgos reconocidos y conducta final. Esto es lo que el docente recibe para corregir al alumno en el debriefing."
+    },
+    {
+      "id": "docente",
+      "titulo": "11 · Panel del docente",
+      "subtitulo": "El bucle completo: medir, corregir, mejorar",
+      "texto": "Y así lo ve el profesor: cada alumno con su semáforo, las brechas repetidas del aula y las alertas tempranas. Con esto se cierra el bucle: el simulador mide, el docente corrige y el alumno mejora. Los datos que ves acá son de demostración."
+    },
+    {
+      "id": "cierre",
+      "titulo": "12 · Lo que necesitamos de vos",
+      "subtitulo": "Revisá si el paciente dice y muestra lo que corresponde",
+      "texto": "Eso es lo que necesitamos de vos: que revises si lo que el paciente dice y muestra corresponde a la práctica clínica real. Con tu devolución ajustamos el contenido antes de usarlo con alumnos. Gracias."
+    }
+  ]
+}

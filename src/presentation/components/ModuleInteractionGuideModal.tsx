@@ -295,9 +295,23 @@ export function ModuleInteractionGuideModal({
   const [voiceOn, setVoiceOn] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const advanceTimerRef = useRef<number | null>(null);
+  const autoPlayRef = useRef(autoPlay);
+  autoPlayRef.current = autoPlay;
+
+  const clearAdvanceTimer = () => {
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  };
 
   const stopVoice = () => {
+    clearAdvanceTimer();
     if (audioRef.current) {
+      audioRef.current.onplay = null;
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
       audioRef.current = null;
@@ -315,13 +329,14 @@ export function ModuleInteractionGuideModal({
     return () => stopVoice();
   }, [open, context]);
 
+  // When muted, advance on a comfortable reading timer if autoPlay is on.
   useEffect(() => {
-    if (!open || !autoPlay) return;
-    const id = window.setInterval(() => {
-      setStepIdx((prev) => (prev + 1) % steps.length);
-    }, 8500);
-    return () => window.clearInterval(id);
-  }, [open, autoPlay, steps.length]);
+    if (!open || !autoPlay || voiceOn) return;
+    const id = window.setTimeout(() => {
+      setStepIdx((prev) => (prev + 1 < steps.length ? prev + 1 : prev));
+    }, 9000);
+    return () => window.clearTimeout(id);
+  }, [open, autoPlay, voiceOn, stepIdx, steps.length]);
 
   useEffect(() => {
     if (!open || !voiceOn) {
@@ -333,10 +348,33 @@ export function ModuleInteractionGuideModal({
     window.dispatchEvent(new CustomEvent('upms:stop-doctor-guide'));
     const audio = new Audio(step.audioUrl);
     audioRef.current = audio;
+
+    const scheduleNextIfAuto = () => {
+      if (!autoPlayRef.current) return;
+      clearAdvanceTimer();
+      advanceTimerRef.current = window.setTimeout(() => {
+        if (!autoPlayRef.current) return;
+        setStepIdx((prev) => (prev + 1 < steps.length ? prev + 1 : prev));
+      }, 900);
+    };
+
     audio.onplay = () => setIsSpeaking(true);
-    audio.onended = () => setIsSpeaking(false);
-    audio.onerror = () => setIsSpeaking(false);
-    void audio.play().catch(() => setIsSpeaking(false));
+    audio.onended = () => {
+      setIsSpeaking(false);
+      scheduleNextIfAuto();
+    };
+    audio.onerror = () => {
+      setIsSpeaking(false);
+      if (autoPlayRef.current) {
+        clearAdvanceTimer();
+        advanceTimerRef.current = window.setTimeout(() => {
+          setStepIdx((prev) => (prev + 1 < steps.length ? prev + 1 : prev));
+        }, 9000);
+      }
+    };
+    void audio.play().catch(() => {
+      setIsSpeaking(false);
+    });
     return () => stopVoice();
   }, [open, voiceOn, stepIdx, steps]);
 

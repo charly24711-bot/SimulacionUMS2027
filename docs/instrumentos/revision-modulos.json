@@ -1,0 +1,868 @@
+[
+  {
+    "unitNumber": 1,
+    "unitTitle": "Introducción al Soporte Básico de Vida",
+    "patientName": "Mateo Benítez",
+    "age": 34,
+    "sex": "M",
+    "setting": "Área de Triaje START · Accidente Múltiple",
+    "chiefComplaint": "Disnea progresiva y mareo tras colisión en autobús",
+    "initialSpeech": "Che doctor, ayúdeme na... iba en el colectivo cuando chocamos. Me falta el aire y el corazón me late rapidíterei.",
+    "vitals": {
+      "fc": 124,
+      "fr": 32,
+      "spo2": 90,
+      "pa": "92/60 mmHg"
+    },
+    "standard": {
+      "ok": true,
+      "score": 100,
+      "counts": {
+        "questions": 10,
+        "critical": 5,
+        "secondary": 2,
+        "distractors": 3,
+        "findings": 7,
+        "keyFindings": 4,
+        "studies": 4,
+        "differentials": 3,
+        "withVideo": 10
+      }
+    },
+    "questions": [
+      {
+        "id": "u1-q1",
+        "label": "¿Puede caminar hasta la zona segura?",
+        "category": "critical",
+        "patientReply": "Ndaikatúi doctor, cuando intento levantarme me mareo mucho y me duele el pecho al respirar.",
+        "clue": "Triaje START: NO camina → descarta prioridad Verde; evaluar respiración y perfusión.",
+        "keywords": [
+          "caminar",
+          "camina",
+          "mover",
+          "parar",
+          "verde",
+          "start",
+          "levantarse"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u1-d1",
+        "label": "¿Qué línea de colectivo era y a qué hora salió?",
+        "category": "distractor",
+        "patientReply": "Era la línea doce que salió a las siete... pero che doctor, me falta el aire, ayúdeme primero na.",
+        "clue": "Distractor en Triaje START: datos administrativos retrasan la atención de un código ROJO.",
+        "keywords": [
+          "linea",
+          "empresa",
+          "hora",
+          "salio",
+          "chofer",
+          "boleto"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u1-q2",
+        "label": "¿Siente falta de aire o dolor al inspirar?",
+        "category": "critical",
+        "patientReply": "Sí doctor, respiro muy rápido y corto, siento una puntada fuerte acá en el costado derecho, hasyeterei.",
+        "clue": "FR 32 rpm (> 30 rpm en START) → Prioridad ROJA (atención inmediata).",
+        "keywords": [
+          "aire",
+          "respir",
+          "pecho",
+          "dolor",
+          "duel",
+          "disnea",
+          "torax",
+          "ahogo"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u1-s1",
+        "label": "¿Tiene alergias o toma medicación diaria?",
+        "category": "secondary",
+        "patientReply": "No soy alérgico a nada doctor, y no tomo ninguna pastilla todos los días.",
+        "clue": "SAMPLE (A/M): sin alergias ni anticoagulantes registrados; útil antes de procedimientos.",
+        "keywords": [
+          "alergia",
+          "alergico",
+          "medicacion",
+          "remedio",
+          "pastilla",
+          "toma",
+          "enfermedad"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u1-q3",
+        "label": "¿Recuerda su nombre y qué día es hoy?",
+        "category": "critical",
+        "patientReply": "Me llamo Mateo Benítez... estoy acá en Ciudad del Este, pero me cuesta concentrarme porque me falta el aire.",
+        "clue": "Obedece órdenes simples, pero taquipnea > 30 y llenado capilar lento confirman código ROJO.",
+        "keywords": [
+          "nombre",
+          "dia",
+          "conciencia",
+          "orientado",
+          "ordenes",
+          "donde esta",
+          "llama"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u1-d2",
+        "label": "¿Usa anteojos o tiene antecedentes de miopía?",
+        "category": "distractor",
+        "patientReply": "No uso anteojos doctor... no entiendo qué tiene que ver eso ahora, me cuesta respirar.",
+        "clue": "Distractor clínico: irrelevante frente a compromiso respiratorio agudo.",
+        "keywords": [
+          "anteojo",
+          "lentes",
+          "miopia",
+          "vista",
+          "oculista"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u1-q4",
+        "label": "Inspeccionar perfusión y zona de impacto",
+        "category": "critical",
+        "patientReply": "Tengo las manos frías y sudorosas doctor, siento que me voy a desmayar.",
+        "clue": "Piel pálida y fría, llenado capilar > 2 s → activar Cadena de Socorro y traslado inmediato.",
+        "keywords": [
+          "inspeccion",
+          "pulso",
+          "llenado",
+          "capilar",
+          "signos",
+          "manos",
+          "frias",
+          "perfusion"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u1-q5",
+        "label": "¿Golpeó la cabeza o perdió el conocimiento?",
+        "category": "critical",
+        "patientReply": "Me golpeé el costado contra el asiento pero no me desmayé doctor; me duele un poco la nuca al moverme.",
+        "clue": "Sospecha de trauma asociado: mantener control cervical mientras se trata la hipoxia.",
+        "keywords": [
+          "cabeza",
+          "conocimiento",
+          "desmayo",
+          "golpe",
+          "inconsciente",
+          "cervical",
+          "cuello"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u1-s2",
+        "label": "¿A qué hora comió por última vez?",
+        "category": "secondary",
+        "patientReply": "Almorcé liviano al mediodía nomás doctor, hace como cuatro horas.",
+        "clue": "SAMPLE (L): última ingesta hace 4 h; dato complementario para eventual vía aérea.",
+        "keywords": [
+          "comio",
+          "comida",
+          "almuerzo",
+          "desayuno",
+          "ayuno",
+          "ultima ingesta"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u1-d3",
+        "label": "¿Quiere que avisemos primero en su trabajo?",
+        "category": "distractor",
+        "patientReply": "Después avisamos en el trabajo doctor, ahora por favor revíseme el pecho que me ahogo.",
+        "clue": "Distractor: en prioridad ROJA primero se estabiliza ABCDE / MARCH.",
+        "keywords": [
+          "trabajo",
+          "jefe",
+          "avisar",
+          "empleo",
+          "oficina"
+        ],
+        "hasVideo": true
+      }
+    ],
+    "findings": [
+      {
+        "label": "No puede caminar (se marea al intentarlo)",
+        "isKey": true,
+        "clue": "START: no deambula → descarta verde y obliga a evaluar respiración y perfusión.",
+        "triggers": [
+          "u1-q1"
+        ]
+      },
+      {
+        "label": "Disnea de reposo con FR > 30 rpm",
+        "isKey": true,
+        "clue": "Taquipnea mayor a 30 rpm es criterio de prioridad ROJA en START.",
+        "triggers": [
+          "u1-q2"
+        ]
+      },
+      {
+        "label": "Dolor costal derecho que aumenta al inspirar",
+        "isKey": true,
+        "clue": "Dolor pleurítico focalizado: sospecha de lesión torácica oculta.",
+        "triggers": [
+          "u1-q2"
+        ]
+      },
+      {
+        "label": "Piel pálida y llenado capilar > 2 s",
+        "isKey": true,
+        "clue": "Hipoperfusión periférica: criterio de ROJO aunque esté lúcido.",
+        "triggers": [
+          "u1-q4"
+        ]
+      },
+      {
+        "label": "Orientado en tiempo y espacio, obedece órdenes",
+        "isKey": false,
+        "clue": "Permite descartar compromiso de conciencia, pero no descarta gravedad.",
+        "triggers": [
+          "u1-q3"
+        ]
+      },
+      {
+        "label": "Sin alergias ni medicación de base",
+        "isKey": false,
+        "clue": "Dato SAMPLE: habilita procedimientos sin riesgo de reacción conocida.",
+        "triggers": [
+          "u1-s1"
+        ]
+      },
+      {
+        "label": "Golpeó la cabeza durante el accidente",
+        "isKey": false,
+        "clue": "Mecanismo con impacto craneal: mantener control cervical y reevaluar Glasgow.",
+        "triggers": [
+          "u1-q5"
+        ]
+      }
+    ],
+    "studies": [
+      {
+        "label": "Clasificación Triaje START",
+        "tag": "TRIAJE",
+        "result": "No camina + FR 32 rpm (> 30) + llenado capilar > 2 s → Prioridad ROJA (atención inmediata). Víctimas sin respiración tras abrir vía aérea = Prioridad NEGRA (reconocimiento de muerte en catástrofe)."
+      },
+      {
+        "label": "Oximetría y Frecuencia Resp.",
+        "tag": "MONITOR",
+        "result": "SpO₂ 90 % aire ambiente, FR 32 rpm con tiraje leve → hipoxemia aguda."
+      },
+      {
+        "label": "ECG Portátil 12 Derivaciones",
+        "tag": "CARDIO",
+        "result": "Taquicardia sinusal 124 lpm secundaria a hipoxemia/dolor, sin elevación del ST."
+      },
+      {
+        "label": "Glucemia Capilar (HGT)",
+        "tag": "LAB",
+        "result": "108 mg/dL (descarta hipoglucemia como causa del mareo)."
+      }
+    ],
+    "differentials": [
+      {
+        "label": "Prioridad AMARILLA (diferible porque está lúcido y obedece órdenes)",
+        "correct": false,
+        "feedback": "Error en START: aunque obedece órdenes, FR > 30 rpm e hipoperfusión definen código ROJO."
+      },
+      {
+        "label": "Código ROJO START · Trauma torácico con insuficiencia respiratoria e hipoperfusión",
+        "correct": true,
+        "feedback": "Correcto: cumple criterios START de prioridad ROJA (no camina, FR 32, PA 92/60) → activar Cadena de Socorro y estabilización inmediata."
+      },
+      {
+        "label": "Prioridad VERDE · Crisis de ansiedad post-accidente",
+        "correct": false,
+        "feedback": "Error grave: SpO₂ 90 % y PA 92/60 descartan ansiedad benigna."
+      }
+    ]
+  },
+  {
+    "unitNumber": 2,
+    "unitTitle": "Energía Cinética",
+    "patientName": "Lucas Ferreira",
+    "age": 24,
+    "sex": "M",
+    "setting": "Sala de Trauma · Impacto de Alta Energía",
+    "chiefComplaint": "Choque en motocicleta a 70 km/h con eyección frontal",
+    "initialSpeech": "Doctor... salí volando de la moto cuando el auto cruzó. Tenía casco pero golpeé fuerte el pecho y el muslo contra el manubrio. Me duele todo el cuerpo.",
+    "vitals": {
+      "fc": 126,
+      "fr": 28,
+      "spo2": 91,
+      "pa": "88/54 mmHg"
+    },
+    "standard": {
+      "ok": true,
+      "score": 100,
+      "counts": {
+        "questions": 10,
+        "critical": 5,
+        "secondary": 2,
+        "distractors": 3,
+        "findings": 7,
+        "keyFindings": 5,
+        "studies": 4,
+        "differentials": 3,
+        "withVideo": 10
+      }
+    },
+    "questions": [
+      {
+        "id": "u2-q1",
+        "label": "¿A qué velocidad circulaba y cómo fue el impacto?",
+        "category": "critical",
+        "patientReply": "Iba como a setenta por hora, frené de golpe y salí despedido por encima del manubrio unos cinco metros.",
+        "clue": "Energía cinética alta (Ec = ½ m·v²): a diferencia de un automóvil con cinturón de seguridad, en moto toda la energía se transmite al cuerpo → asumir trauma cervical, torácico y abdominal oculto.",
+        "keywords": [
+          "velocidad",
+          "choque",
+          "moto",
+          "como",
+          "impacto",
+          "setenta"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u2-d1",
+        "label": "¿Qué marca y cilindrada es la motocicleta?",
+        "category": "distractor",
+        "patientReply": "Es una moto ciento cincuenta doctor, pero ahora me duele muchísimo el pecho y la pierna.",
+        "clue": "Distractor: la marca del vehículo no cambia la prioridad clínica frente a un trauma de alta energía.",
+        "keywords": [
+          "marca",
+          "cilindrada",
+          "modelo",
+          "moto",
+          "motor"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u2-q2",
+        "label": "¿Golpeó la cabeza o perdió el conocimiento?",
+        "category": "critical",
+        "patientReply": "El casco se rajó en el frente... creo que me quedé aturdido unos segundos antes de que llegara la ambulancia.",
+        "clue": "Sospecha obligatoria de lesión cervical y TEC: mantener restricción espinal neutra y reevaluar Glasgow.",
+        "keywords": [
+          "cabeza",
+          "casco",
+          "conocimiento",
+          "desmayo",
+          "aturdido",
+          "tec"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u2-s1",
+        "label": "¿Tiene alergias o toma medicación diaria?",
+        "category": "secondary",
+        "patientReply": "No soy alérgico a nada doctor, y no tomo ninguna medicación de base.",
+        "clue": "SAMPLE (A/M): sin alergias ni anticoagulantes previos; dato clave antes de analgesia o cirugía.",
+        "keywords": [
+          "alergia",
+          "medicacion",
+          "remedio",
+          "pastilla",
+          "enfermedad"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u2-q3",
+        "label": "¿Dónde siente el dolor más intenso ahora?",
+        "category": "critical",
+        "patientReply": "En el lado derecho del tórax cuando tomo aire y en el muslo izquierdo, siento caliente y mojado el pantalón.",
+        "clue": "Priorizar protocolo XABCDE / MARCH: controlar sangrado activo en muslo antes de evaluación secundaria.",
+        "keywords": [
+          "dolor",
+          "donde",
+          "pecho",
+          "pierna",
+          "muslo",
+          "sangre"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u2-d2",
+        "label": "¿Tenía la habilitación y el seguro al día?",
+        "category": "distractor",
+        "patientReply": "Sí está todo en la billetera doctor, pero me estoy mareando mucho, revíseme por favor.",
+        "clue": "Distractor administrativo: retrasar la reanimación en un paciente hipotenso (88/54) aumenta la mortalidad.",
+        "keywords": [
+          "habilitacion",
+          "seguro",
+          "documentos",
+          "registro",
+          "papeles"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u2-q4",
+        "label": "¿Golpeó el abdomen contra el manubrio o siente náuseas?",
+        "category": "critical",
+        "patientReply": "Sí doctor, primero me golpeé el abdomen y el muslo contra el manubrio antes de volar; siento la panza dura y ganas de vomitar.",
+        "clue": "Trauma abdominal cerrado por cavitación + hipotensión: sospechar hemoperitoneo (FAST prioritario).",
+        "keywords": [
+          "abdomen",
+          "panza",
+          "manubrio",
+          "nauseas",
+          "vomito",
+          "cavitacion"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u2-q5",
+        "label": "¿Siente hormigueo en extremidades, frío o mareo?",
+        "category": "critical",
+        "patientReply": "Puedo mover los dedos sin hormigueo doctor, pero tengo mucho frío, sed y siento que se me nubla la vista.",
+        "clue": "Sed, frío y visión borrosa con PA 88/54 y FC 126 → shock hipovolémico hemorrágico en progresión.",
+        "keywords": [
+          "hormigueo",
+          "frio",
+          "mareo",
+          "sed",
+          "shock",
+          "perfusion",
+          "dedos"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u2-s2",
+        "label": "¿A qué hora comió o bebió por última vez?",
+        "category": "secondary",
+        "patientReply": "Desayuné café con pan hace como tres horas doctor.",
+        "clue": "SAMPLE (L): última ingesta hace 3 h; información útil para inducción de secuencia rápida o cirugía.",
+        "keywords": [
+          "comio",
+          "desayuno",
+          "ayuno",
+          "comida",
+          "ultima ingesta"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u2-d3",
+        "label": "¿Quiere que llamemos primero a un mecánico por la moto?",
+        "category": "distractor",
+        "patientReply": "No importa la moto doctor, me falta el aire y me duele todo el cuerpo.",
+        "clue": "Distractor: en trauma cerrado de alta energía la prioridad absoluta es estabilizar XABCDE / MARCH.",
+        "keywords": [
+          "mecanico",
+          "grua",
+          "retirar",
+          "taller",
+          "moto"
+        ],
+        "hasVideo": true
+      }
+    ],
+    "findings": [
+      {
+        "label": "Eyección a 70 km/h (alta energía cinética)",
+        "isKey": true,
+        "clue": "Ec = ½·m·v²: traslada energía al cuerpo completo. Obliga a asumir lesiones ocultas.",
+        "triggers": [
+          "u2-q1"
+        ]
+      },
+      {
+        "label": "Golpe de cabeza con pérdida de conocimiento",
+        "isKey": true,
+        "clue": "Mecanismo de TEC: mantener control cervical y reevaluar Glasgow seriado.",
+        "triggers": [
+          "u2-q2"
+        ]
+      },
+      {
+        "label": "Dolor abdominal intenso tras impacto en el manubrio",
+        "isKey": true,
+        "clue": "Trauma cerrado contra manubrio: sospecha de hemoperitoneo.",
+        "triggers": [
+          "u2-q3",
+          "u2-q4"
+        ]
+      },
+      {
+        "label": "Náuseas y abdomen doloroso a la palpación",
+        "isKey": true,
+        "clue": "Signo de irritación peritoneal: FAST prioritario.",
+        "triggers": [
+          "u2-q4"
+        ]
+      },
+      {
+        "label": "Mareo, frío y hormigueo en extremidades",
+        "isKey": true,
+        "clue": "Hipoperfusión periférica en paciente hipotenso: shock compensado que se descompensa.",
+        "triggers": [
+          "u2-q5"
+        ]
+      },
+      {
+        "label": "Sin alergias ni medicación habitual",
+        "isKey": false,
+        "clue": "Dato SAMPLE: habilita analgesia y procedimientos.",
+        "triggers": [
+          "u2-s1"
+        ]
+      },
+      {
+        "label": "Última ingesta hace pocas horas",
+        "isKey": false,
+        "clue": "Relevante para eventual vía aérea o cirugía.",
+        "triggers": [
+          "u2-s2"
+        ]
+      }
+    ],
+    "studies": [
+      {
+        "label": "Eco-FAST Abdominal / Torácico",
+        "tag": "ECO",
+        "result": "Líquido libre en espacio de Morison (hemoperitoneo por trauma cerrado contra manubrio) y deslizamiento pleural disminuido en hemitórax derecho."
+      },
+      {
+        "label": "Rx de Tórax Portátil",
+        "tag": "IMAGEN",
+        "result": "Fracturas costales derechas con hiperclaridad periférica compatible con trauma torácico cerrado de alta energía."
+      },
+      {
+        "label": "Gasometría Arterial y Lactato",
+        "tag": "LAB",
+        "result": "PaO₂ 61 mmHg, Lactato 3.6 mmol/L, Hb 9.8 g/dL → shock hipovolémico hemorrágico en curso."
+      },
+      {
+        "label": "ECG 12 Derivaciones",
+        "tag": "CARDIO",
+        "result": "Taquicardia sinusal 126 lpm compensatoria a hipovolemia."
+      }
+    ],
+    "differentials": [
+      {
+        "label": "Politraumatismo leve sin lesiones internas (alta con analgésicos)",
+        "correct": false,
+        "feedback": "Peligroso: eyección a 70 km/h (Ec = ½ m·v²) con PA 88/54 y abdomen rígido obliga a asumir lesión interna grave."
+      },
+      {
+        "label": "Fractura aislada de fémur sin compromiso hemodinámico",
+        "correct": false,
+        "feedback": "Incompleto: ignora el hemoperitoneo por impacto contra el manubrio y el trauma torácico/TEC (GCS 14)."
+      },
+      {
+        "label": "Trauma cerrado de alta energía con shock hipovolémico, sospecha de hemoperitoneo y TEC leve (GCS 14)",
+        "correct": true,
+        "feedback": "Correcto: integra mecanismo cinético (eyección 5 m, ausencia de cinturón/carrocería protectora), shock (88/54) y control espinal."
+      }
+    ]
+  },
+  {
+    "unitNumber": 3,
+    "unitTitle": "Escenario de Acción",
+    "patientName": "Sofía Galeano",
+    "age": 29,
+    "sex": "F",
+    "setting": "Atención Prehospitalaria · Evaluación de Escena",
+    "chiefComplaint": "Trauma en vía pública con escena potencialmente insegura",
+    "initialSpeech": "Doctor, ¿es seguro quedarse acá? Hay cables caídos cerca del auto y olor a combustible, me duele mucho el brazo izquierdo pero estoy lúcida.",
+    "vitals": {
+      "fc": 104,
+      "fr": 22,
+      "spo2": 97,
+      "pa": "116/74 mmHg"
+    },
+    "standard": {
+      "ok": true,
+      "score": 100,
+      "counts": {
+        "questions": 10,
+        "critical": 5,
+        "secondary": 2,
+        "distractors": 3,
+        "findings": 6,
+        "keyFindings": 4,
+        "studies": 4,
+        "differentials": 3,
+        "withVideo": 10
+      }
+    },
+    "questions": [
+      {
+        "id": "u3-q1",
+        "label": "¿Me autoriza a evaluarla tras asegurar el perímetro?",
+        "category": "critical",
+        "patientReply": "Sí doctor, por favor ayúdeme, pero primero avisemos a los bomberos por los cables caídos.",
+        "clue": "Paciente lúcida otorga consentimiento expreso; prioridad #1 absoluta: seguridad de escena (yo, equipo, víctima).",
+        "keywords": [
+          "autoriza",
+          "permiso",
+          "consentimiento",
+          "legal",
+          "asistir"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u3-d1",
+        "label": "¿Voy rápido al auto a sacar su cartera antes de los bomberos?",
+        "category": "distractor",
+        "patientReply": "¡No doctor, ni se acerque! Hay cables chispeando en el suelo y olor fuerte a nafta, no arriesgue su vida por la cartera.",
+        "clue": "Distractor crítico de seguridad: nunca ingresar a una escena con riesgo eléctrico o de incendio activo.",
+        "keywords": [
+          "cartera",
+          "bolso",
+          "auto",
+          "entrar",
+          "sacar",
+          "pertenencias"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u3-q2",
+        "label": "¿Qué riesgos visibles hay alrededor del vehículo?",
+        "category": "critical",
+        "patientReply": "El motor sigue humeando, se cortó un cable de luz sobre el capot y hay tráfico pasando muy rápido por el carril de al lado, ¡y peligrosoiterei doctor!",
+        "clue": "Regla prehospitalaria: señalizar tránsito, solicitar corte eléctrico/bomberos y mantener distancia de seguridad.",
+        "keywords": [
+          "riesgo",
+          "escena",
+          "cable",
+          "combustible",
+          "seguro",
+          "humo",
+          "trafico"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u3-s1",
+        "label": "¿Tiene alergias o toma medicación diaria?",
+        "category": "secondary",
+        "patientReply": "No tengo alergias a medicamentos ni tomo pastillas todos los días, doctor.",
+        "clue": "SAMPLE (A/M): sin alergias ni anticoagulantes; dato complementario seguro para analgesia o curación.",
+        "keywords": [
+          "alergia",
+          "medicacion",
+          "remedio",
+          "enfermedad",
+          "antecedente"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u3-q3",
+        "label": "Inspeccionar herida y sensibilidad en brazo izquierdo",
+        "category": "critical",
+        "patientReply": "Tengo un corte en el antebrazo izquierdo, me arde y me duele al girar la muñeca, pero siento bien todos los dedos.",
+        "clue": "Perfusión y sensibilidad distal conservadas; cubrir con gasa estéril tras asegurar la escena.",
+        "keywords": [
+          "brazo",
+          "herida",
+          "dolor",
+          "inspeccion",
+          "dedos",
+          "antebrazo",
+          "sensibilidad"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u3-d2",
+        "label": "¿Quién tuvo la culpa del choque y qué seguro tiene?",
+        "category": "distractor",
+        "patientReply": "Eso lo verá la policía después, doctor... ahora me duele el brazo y necesito que aseguren los cables.",
+        "clue": "Distractor administrativo: el equipo de salud no arbitra culpas ni seguros durante la emergencia.",
+        "keywords": [
+          "culpa",
+          "seguro",
+          "aseguradora",
+          "choque",
+          "demanda",
+          "policia"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u3-q4",
+        "label": "¿Viajaba sola o hay otras víctimas en el auto?",
+        "category": "critical",
+        "patientReply": "Venía completamente sola doctor, pude bajarme por la puerta del acompañante apenas frenó el auto.",
+        "clue": "Evaluación de escena: víctima única confirmada; evita movilizar recursos innecesarios de rescate vehicular.",
+        "keywords": [
+          "sola",
+          "acompanante",
+          "victimas",
+          "alguien",
+          "adentro",
+          "pasajeros"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u3-q5",
+        "label": "¿Siente falta de aire, mareo o dolor de cuello/pecho?",
+        "category": "critical",
+        "patientReply": "Respiro un poco acelerada por el susto, pero no me duele el pecho ni el cuello y no perdí el conocimiento.",
+        "clue": "ABCDE estable (SpO₂ 97%, GCS 15/15): taquipnea leve reactiva al estrés, sin signos de trauma torácico ni cervical.",
+        "keywords": [
+          "aire",
+          "mareo",
+          "cuello",
+          "pecho",
+          "cabeza",
+          "dolor",
+          "respirar"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u3-s2",
+        "label": "¿Quiere que avisemos a un familiar tras estabilizarla?",
+        "category": "secondary",
+        "patientReply": "Sí por favor doctor, cuando estemos más tranquilos me gustaría avisarle a mi hermana.",
+        "clue": "Trato humanizado y respeto de los derechos de la víctima sin retrasar la evaluación primaria.",
+        "keywords": [
+          "familiar",
+          "llamar",
+          "avisar",
+          "contacto",
+          "mama",
+          "esposo"
+        ],
+        "hasVideo": true
+      },
+      {
+        "id": "u3-d3",
+        "label": "¿Puedo sacarle una foto para compartir en el grupo?",
+        "category": "distractor",
+        "patientReply": "¡No doctor, de ninguna manera! No quiero que circulen fotos mías ni del accidente.",
+        "clue": "Distractor ético-legal grave: vulnera confidencialidad médica y derechos de imagen del paciente.",
+        "keywords": [
+          "foto",
+          "filmar",
+          "video",
+          "whatsapp",
+          "redes",
+          "grupo"
+        ],
+        "hasVideo": true
+      }
+    ],
+    "findings": [
+      {
+        "label": "Escena insegura: vehículo con riesgo alrededor",
+        "isKey": true,
+        "clue": "Primero se asegura el perímetro; sin escena segura no se atiende.",
+        "triggers": [
+          "u3-q2"
+        ]
+      },
+      {
+        "label": "Herida y dolor en brazo izquierdo",
+        "isKey": true,
+        "clue": "Lesión visible: controlar sangrado y evaluar sensibilidad distal.",
+        "triggers": [
+          "u3-q3"
+        ]
+      },
+      {
+        "label": "Falta de aire, mareo o dolor cervical",
+        "isKey": true,
+        "clue": "Síntomas que obligan a descartar lesión cervical y torácica.",
+        "triggers": [
+          "u3-q5"
+        ]
+      },
+      {
+        "label": "Posibles otras víctimas dentro del vehículo",
+        "isKey": true,
+        "clue": "Triaje: una escena puede tener más de un paciente.",
+        "triggers": [
+          "u3-q4"
+        ]
+      },
+      {
+        "label": "Paciente lúcida que otorga consentimiento",
+        "isKey": false,
+        "clue": "Paciente orientada: el consentimiento es expreso, no implícito.",
+        "triggers": [
+          "u3-q1"
+        ]
+      },
+      {
+        "label": "Sin alergias ni medicación de base",
+        "isKey": false,
+        "clue": "Dato SAMPLE para procedimientos y analgesia.",
+        "triggers": [
+          "u3-s1"
+        ]
+      }
+    ],
+    "studies": [
+      {
+        "label": "Check de Seguridad de Escena (Perímetro)",
+        "tag": "ESCENA",
+        "result": "Riesgo eléctrico activo (cable caído sobre capot), olor a combustible y tránsito rápido → mantener zona segura, señalizar ruta y solicitar ANDE + Bomberos Voluntarios."
+      },
+      {
+        "label": "Evaluación Neurovascular Brazo Izq.",
+        "tag": "FÍSICO",
+        "result": "Pulso radial presente y simétrico, llenado capilar < 2 s, sensibilidad y motricidad digital conservadas; herida cortante superficial en antebrazo."
+      },
+      {
+        "label": "Control de Signos Vitales en Ruta",
+        "tag": "MONITOR",
+        "result": "PA 116/74 mmHg, FC 104 lpm, SpO₂ 97 %, FR 22 rpm (taquipnea leve reactiva al susto)."
+      },
+      {
+        "label": "Glucemia Capilar Prehospitalaria",
+        "tag": "LAB",
+        "result": "98 mg/dL (normal; paciente plenamente lúcida y capaz de otorgar consentimiento informado)."
+      }
+    ],
+    "differentials": [
+      {
+        "label": "Ingresar de inmediato al vehículo para rescatar pertenencias y revisar el motor",
+        "correct": false,
+        "feedback": "Error crítico de seguridad: nunca se expone al equipo ante cables energizados y combustible derramado."
+      },
+      {
+        "label": "Escena insegura (riesgo eléctrico/incendio) + víctima lúcida estable (GCS 15) con herida en antebrazo",
+        "correct": true,
+        "feedback": "Correcto: prioridad #1 asegurar perímetro y activar bomberos/ANDE; respetar consentimiento expreso y confidencialidad de la víctima."
+      },
+      {
+        "label": "Shock hemorrágico grave con pérdida de conciencia (consentimiento implícito)",
+        "correct": false,
+        "feedback": "Incorrecto: PA 116/74, SpO₂ 97 % y GCS 15/15 confirman paciente estable y lúcida (requiere consentimiento expreso, no implícito)."
+      }
+    ]
+  }
+]

@@ -1,0 +1,88 @@
+SIMULACIÓN CLÍNICA UPMS 2027 — PAQUETE PARA TRABAJAR DESDE CASA
+=================================================================
+
+Este paquete es una copia completa del proyecto, con las dependencias ya
+instaladas. Solo necesita Node.js para funcionar.
+
+
+1. REQUISITO (una sola vez)
+---------------------------
+Instalar Node.js versión 20 o superior (recomendado 22 LTS):
+    https://nodejs.org
+
+Verificar en una terminal:
+    node -v
+
+
+2. INSTALAR EN LA NOTEBOOK
+--------------------------
+1) Descomprimir este ZIP, por ejemplo en:  C:\SIMULACION 2027
+2) Abrir una terminal dentro de esa carpeta.
+3) Ejecutar:
+
+    npm run start:local
+
+   Abre:
+     - interfaz web .... http://localhost:5173
+     - servidor ........ http://localhost:5174/api/health
+
+   También se puede hacer doble clic en:  iniciar-local.cmd
+
+
+3. MODO SALA (sin Vite, un solo proceso)
+----------------------------------------
+    npm run box
+
+   Abre: http://localhost:5174
+
+
+4. QUÉ INCLUYE
+--------------
+- Código completo (React + TypeScript + Vite)
+- node_modules ya instalado (no hace falta npm install)
+- dist compilado en modo demostración
+- public/assets: videos, audios e imágenes del simulador
+- .env.local con la configuración local (clave de Gemini y STUDY_ID)
+- docs/: documento del piloto, instrumentos, diccionario de datos
+- docs/video/: tutorial explicativo y demo corto
+- tesis/: anteproyecto, marco teórico, mapa de reutilización
+- costos/: tablero interno de costos
+- box/: scripts para convertir una mini PC en kiosco
+- scripts/: generadores de documentos, capturas y videos
+
+NO incluye el historial de git (está en GitHub).
+
+
+5. COMANDOS ÚTILES
+------------------
+    npm run start:local     entorno de desarrollo (dos procesos)
+    npm run box             modo sala (un solo proceso)
+    npm run build           compilar para producción
+    npm run typecheck       verificar tipos
+    npx vitest run          correr los tests
+
+Para regenerar el build con datos de demostración:
+
+    $env:VITE_DEMO_DATA="true"; npm run build
+
+Para regenerar los videos:
+
+    node scripts/grabar_demo.cjs        (demo corto de 38 s)
+    powershell -File scripts\tutorial\tts.ps1
+    node scripts/grabar_tutorial.cjs    (tutorial con voz)
+
+
+6. SI ALGO NO ARRANCA
+---------------------
+a) "node no se reconoce": Node no está instalado o no está en el PATH.
+b) Error de dependencias: ejecutar  npm install  y reintentar.
+c) Puerto ocupado (5173/5174): cerrar la otra instancia.
+d) Sin internet: el simulador funciona igual (no usa IA).
+
+
+7. IMPORTANTE
+-------------
+- El archivo .env.local contiene una clave de API: no compartas este ZIP
+  sin borrarlo antes.
+- server/data/upms_db.json guarda las prácticas locales.
+- El proyecto usa banco curado de preguntas: no necesita IA para funcionar.

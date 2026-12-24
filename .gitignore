@@ -10,3 +10,10 @@ coverage
 .trabajo/
 .engram/
 server/data/*.sqlite*
+
+# Base de datos local con datos de alumnos (no versionar)
+server/data/upms_db.json
+# Capturas y temporales del tablero de costos
+costos/*.png
+# Borradores de tesis (se versionan aparte, en repo privado)
+tesis/

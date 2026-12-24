@@ -50,6 +50,14 @@ const FEATURED_UNITS = [
     tools: 'Anamnesis IA · Linterna Pupilar · Escala GCS',
     badge: 'VIDEO + VOZ IA ACTIVO',
   },
+  {
+    unitNumber: 4,
+    code: 'MÓDULO 04',
+    patient: 'Diego Villalba (26 años)',
+    focus: 'Acercamiento: OVACE y Control de Hemorragias',
+    tools: 'Anamnesis · Índice de Shock · Torniquete · Conducta',
+    badge: 'VIDEO Q1 + VOZ ACTIVO',
+  },
 ];
 
 export function EditorialLanding({
@@ -132,15 +140,15 @@ export function EditorialLanding({
               PACIENTES INTERACTIVOS CON VIDEO E IA
             </p>
             <h2 className="font-heading text-xl font-bold text-white">
-              Módulos Clínicos Disponibles (Unidades 01 – 03)
+              Módulos Clínicos Disponibles (Unidades 01 – 04)
             </h2>
           </div>
           <span className="border border-emerald-400/40 bg-emerald-950/50 px-3 py-1 font-mono-tech text-[10px] font-bold text-emerald-300 uppercase">
-            3 MÓDULOS COMPLETOS EN CABINA
+            4 MÓDULOS EN CABINA
           </span>
         </div>
 
-        <div className="kiosk-stack grid gap-5 xl:grid-cols-3">
+        <div className="kiosk-stack grid gap-5 xl:grid-cols-2">
           {FEATURED_UNITS.map((item) => {
             const scene = getPatientSceneForUnit(item.unitNumber);
             return (

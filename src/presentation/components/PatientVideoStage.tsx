@@ -43,7 +43,6 @@ export function PatientVideoStage({
   cameraPreset = 'overview',
   clipPhase = 'intro',
   overrideVideoUrl = null,
-  overrideVideoLabel = null,
   overrideVideoToken,
   overrideVideoHasAudio = true,
   onOverrideVideoEnded,
@@ -322,7 +321,7 @@ export function PatientVideoStage({
               setVideoError(true);
             }
           }}
-          className="h-full w-full object-cover transition-transform duration-700 ease-out will-change-transform"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out will-change-transform"
           style={{
             transform: `scale(${CAMERA_PRESET_TARGETS[cameraPreset].scale}) translate(${CAMERA_PRESET_TARGETS[cameraPreset].tx}%, ${CAMERA_PRESET_TARGETS[cameraPreset].ty}%)`,
           }}
@@ -330,31 +329,6 @@ export function PatientVideoStage({
 
         {/* Subtle cinematic vignette */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07170e]/90 via-transparent to-[#07170e]/45" />
-
-        {/* Top Badges */}
-        <div className="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono-tech text-[10px] tracking-[0.16em] uppercase backdrop-blur-sm ${
-              isOverrideActive && overrideVideoLabel
-                ? 'border-cyan-400/80 bg-cyan-950/85 font-bold text-cyan-200'
-                : 'border-[#c5a059]/60 bg-[#07170e]/80 text-[#e2c275]'
-            }`}
-          >
-            <Sparkles className="h-3 w-3" />
-            {isOverrideActive && overrideVideoLabel
-              ? overrideVideoLabel
-              : CAMERA_PRESET_TARGETS[cameraPreset].label}
-          </span>
-          <span
-            className={`border px-2.5 py-1 font-mono-tech text-[10px] tracking-wider uppercase backdrop-blur-sm ${
-              isCritical
-                ? 'border-[#ff2e3b]/80 bg-[#7a000a]/80 text-white'
-                : 'border-emerald-400/60 bg-[#0d2e1c]/80 text-emerald-200'
-            }`}
-          >
-            {scene.focalLabel}
-          </span>
-        </div>
 
         {/* Bottom Video Controls */}
         <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2">
@@ -418,21 +392,6 @@ export function PatientVideoStage({
         />
 
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07170e]/90 via-transparent to-[#07170e]/40" />
-
-        <div className="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 border border-[#c5a059]/70 bg-[#07170e]/85 px-2.5 py-1 font-mono-tech text-[10px] tracking-[0.16em] text-[#e2c275] uppercase backdrop-blur-sm">
-            <Sparkles className="h-3 w-3" /> ESCENA CLÍNICA VIVA · FR {scene.respiratoryRate} RPM
-          </span>
-          <span
-            className={`border px-2.5 py-1 font-mono-tech text-[10px] tracking-wider uppercase backdrop-blur-sm ${
-              isCritical
-                ? 'border-[#ff2e3b]/80 bg-[#7a000a]/85 text-white'
-                : 'border-emerald-400/60 bg-[#0d2e1c]/85 text-emerald-200'
-            }`}
-          >
-            {scene.focalLabel}
-          </span>
-        </div>
 
         {/* Bottom HUD: Camera focus indicator + live voice equalizer */}
         <div className="pointer-events-none absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2">

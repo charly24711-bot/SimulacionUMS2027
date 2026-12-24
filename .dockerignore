@@ -1,0 +1,11 @@
+.git
+.gitignore
+node_modules
+dist
+tesis
+costos
+maquetas
+odd
+*.log
+*.zip
+.env.local

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>UPMS · Simulación Clínica 2027 — Costos</title>
+<style>
+  :root { --verde:#0d2e1c; --verde2:#1b5e38; --dorado:#c5a059; --bg:#0b1712; --panel:#12241b; --texto:#e8efe9; --gris:#9db0a4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: 'Segoe UI', system-ui, sans-serif; background:var(--bg); color:var(--texto); }
+  header { padding:28px 32px 18px; border-bottom:1px solid #1f3a2b; }
+  h1 { margin:0; font-size:22px; letter-spacing:.5px; }
+  .sub { color:var(--gris); font-size:13px; margin-top:6px; }
+  main { padding:24px 32px 60px; max-width:1200px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:26px; }
+  .kpi { background:var(--panel); border:1px solid #1f3a2b; padding:16px; }
+  .kpi .l { font-size:11px; text-transform:uppercase; letter-spacing:.12em; color:var(--gris); }
+  .kpi .v { font-size:26px; font-weight:700; margin-top:6px; }
+  .kpi .v.dorado { color:var(--dorado); }
+  .kpi .v.verde { color:#7fd6a4; }
+  h2 { font-size:14px; text-transform:uppercase; letter-spacing:.14em; color:var(--dorado); margin:28px 0 12px; }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid #1f3a2b; }
+  th, td { padding:9px 12px; text-align:left; border-bottom:1px solid #1c3326; font-size:13px; }
+  th { background:#16301f; color:#cfe0d5; font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .bar { background:#0a1a12; height:8px; width:100%; }
+  .bar span { display:block; height:8px; }
+  footer { color:var(--gris); font-size:11.5px; margin-top:30px; line-height:1.6; }
+  .nota { background:#12241b; border-left:3px solid var(--dorado); padding:12px 14px; font-size:12.5px; color:#cfe0d5; margin-top:18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>UPMS · Simulación Clínica 2027</h1>
+  <div class="sub">Tablero interno de desarrollo y costos · Corte: 10/12/2026, 1:31:43 p. m.</div>
+</header>
+<main>
+  <div class="kpis">
+    <div class="kpi"><div class="l">Costo IA acumulado</div><div class="v dorado">US$ 2,53</div></div>
+    <div class="kpi"><div class="l">Horas registradas</div><div class="v">5.6 h</div></div>
+    <div class="kpi"><div class="l">Costo por hora</div><div class="v">US$ 0,45</div></div>
+    <div class="kpi"><div class="l">Llamadas al modelo</div><div class="v">1.432</div></div>
+    <div class="kpi"><div class="l">Proyección restante</div><div class="v">US$ 48,86</div></div>
+    <div class="kpi"><div class="l">Total proyecto (est.)</div><div class="v verde">US$ 51,40</div></div>
+  </div>
+
+  <h2>Sesiones registradas</h2>
+  <table>
+    <tr><th>Fecha</th><th>Espacio de trabajo</th><th>Horas</th><th>Llamadas</th><th>Caché</th><th>Costo</th></tr>
+    <tr>
+      <td>2026-09-08</td>
+      <td>C:\Users Lic. Carlos Rolon Documents DIRECTORIONODE</td>
+      <td class="num">1 h</td>
+      <td class="num">276</td>
+      <td class="num">30.611 k</td>
+      <td class="num">US$ 0,24</td>
+    </tr>
+<tr>
+      <td>2026-09-09</td>
+      <td>C:\Users Lic. Carlos Rolon Documents DIRECTORIONODE</td>
+      <td class="num">0 h</td>
+      <td class="num">6</td>
+      <td class="num">41 k</td>
+      <td class="num">US$ 0,01</td>
+    </tr>
+<tr>
+      <td>2026-12-10</td>
+      <td>C:\simulacion2027</td>
+      <td class="num">0.1 h</td>
+      <td class="num">64</td>
+      <td class="num">2.014 k</td>
+      <td class="num">US$ 0,03</td>
+    </tr>
+<tr>
+      <td>2026-12-10</td>
+      <td>C:\ENTORNO LOCAL SIMULACION 2027</td>
+      <td class="num">4.5 h</td>
+      <td class="num">1.086</td>
+      <td class="num">448.762 k</td>
+      <td class="num">US$ 2,26</td>
+    </tr>
+  </table>
+
+  <h2>Bloques del proyecto</h2>
+  <table>
+    <tr><th>Bloque</th><th>Estado</th><th>Horas</th><th>Costo IA</th><th>Avance</th></tr>
+    <tr>
+      <td>Base del proyecto (MED303, 3 casos, arquitectura)</td>
+      <td class="num">✔</td>
+      <td class="num">0 h</td>
+      <td class="num">US$ 0,00</td>
+      <td><div class="bar"><span style="width:0%;background:#1b5e38"></span></div></td>
+    </tr>
+<tr>
+      <td>M1 · Rúbrica de anamnesis</td>
+      <td class="num">✔</td>
+      <td class="num">6 h</td>
+      <td class="num">US$ 2,71</td>
+      <td><div class="bar"><span style="width:15%;background:#1b5e38"></span></div></td>
+    </tr>
+<tr>
+      <td>M2 · Marcado de hallazgos (3 casos)</td>
+      <td class="num">✔</td>
+      <td class="num">8 h</td>
+      <td class="num">US$ 3,62</td>
+      <td><div class="bar"><span style="width:20%;background:#1b5e38"></span></div></td>
+    </tr>
+<tr>
+      <td>M3 · Conducta y activación del SEME</td>
+      <td class="num">✔</td>
+      <td class="num">5 h</td>
+      <td class="num">US$ 2,26</td>
+      <td><div class="bar"><span style="width:13%;background:#1b5e38"></span></div></td>
+    </tr>
+<tr>
+      <td>Trazabilidad y exportación de datos</td>
+      <td class="num">✔</td>
+      <td class="num">3 h</td>
+      <td class="num">US$ 1,36</td>
+      <td><div class="bar"><span style="width:8%;background:#1b5e38"></span></div></td>
+    </tr>
+<tr>
+      <td>Modo sala + scripts de kiosco</td>
+      <td class="num">✔</td>
+      <td class="num">4 h</td>
+      <td class="num">US$ 1,81</td>
+      <td><div class="bar"><span style="width:10%;background:#1b5e38"></span></div></td>
+    </tr>
+<tr>
+      <td>Documentos de tesis (anteproyecto, marco, mapa)</td>
+      <td class="num">✔</td>
+      <td class="num">6 h</td>
+      <td class="num">US$ 2,71</td>
+      <td><div class="bar"><span style="width:15%;background:#1b5e38"></span></div></td>
+    </tr>
+<tr>
+      <td>Módulos 4–8 al estándar</td>
+      <td class="num">—</td>
+      <td class="num">15 h</td>
+      <td class="num">US$ 6,79</td>
+      <td><div class="bar"><span style="width:38%;background:#c5a059"></span></div></td>
+    </tr>
+<tr>
+      <td>Layout vertical 22"</td>
+      <td class="num">—</td>
+      <td class="num">6 h</td>
+      <td class="num">US$ 2,71</td>
+      <td><div class="bar"><span style="width:15%;background:#c5a059"></span></div></td>
+    </tr>
+<tr>
+      <td>Auto-reset y empaquetado del kiosco</td>
+      <td class="num">—</td>
+      <td class="num">4 h</td>
+      <td class="num">US$ 1,81</td>
+      <td><div class="bar"><span style="width:10%;background:#c5a059"></span></div></td>
+    </tr>
+<tr>
+      <td>Piloto: instrumentos, sesiones, análisis</td>
+      <td class="num">—</td>
+      <td class="num">8 h</td>
+      <td class="num">US$ 3,62</td>
+      <td><div class="bar"><span style="width:20%;background:#c5a059"></span></div></td>
+    </tr>
+<tr>
+      <td>Tesis: marco con búsqueda y capítulos I–III</td>
+      <td class="num">—</td>
+      <td class="num">40 h</td>
+      <td class="num">US$ 18,10</td>
+      <td><div class="bar"><span style="width:100%;background:#c5a059"></span></div></td>
+    </tr>
+<tr>
+      <td>Artículos (2)</td>
+      <td class="num">—</td>
+      <td class="num">20 h</td>
+      <td class="num">US$ 9,05</td>
+      <td><div class="bar"><span style="width:50%;background:#c5a059"></span></div></td>
+    </tr>
+<tr>
+      <td>Correcciones e iteraciones</td>
+      <td class="num">—</td>
+      <td class="num">15 h</td>
+      <td class="num">US$ 6,79</td>
+      <td><div class="bar"><span style="width:38%;background:#c5a059"></span></div></td>
+    </tr>
+  </table>
+
+  <div class="nota">
+    <strong>Progreso:</strong> 23 % de las horas estimadas
+    (32 h hechas · 108 h pendientes).
+    Costo proyectado si se mantiene la tarifa actual: <strong>US$ 51,40</strong>
+    (≈ Gs. 400.897).
+  </div>
+
+  <footer>
+    Fuente de tokens: logs locales de DSH (<code>~/.dsh/sessions</code>), suma del <code>usage</code> por llamada.
+    Tarifas: deepseek-flash · USD por 1M tokens · horario off-peak. Horas calculadas desde la primera hasta la última marca de tiempo de cada sesión;
+    las horas de los bloques son estimaciones de trabajo, no tiempo de reloj.<br>
+    Este tablero se regenera con <code>node scripts/actualizar_costos.cjs</code>. Archivo de datos: <code>costos/datos.json</code>.
+  </footer>
+</main>
+</body>
+</html>
