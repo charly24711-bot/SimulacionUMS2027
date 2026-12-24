@@ -72,6 +72,10 @@ def pcm_to_mp3(pcm_bytes: bytes) -> bytes:
     return bytes(encoder.encode(pcm_bytes) + encoder.flush())
 
 
+class QuotaExhaustedError(RuntimeError):
+    """Raised when Gemini TTS returns HTTP 429 after retries."""
+
+
 def synthesize_gemini_mp3(api_key: str, text: str, sex: str, out_path: Path) -> int:
     voice_name = VOICE_FEMALE if sex == "F" else VOICE_MALE
     gender_desc = "35-year-old Paraguayan female doctor" if sex == "F" else "35-year-old Paraguayan male doctor"
@@ -129,6 +133,8 @@ def synthesize_gemini_mp3(api_key: str, text: str, sex: str, out_path: Path) -> 
             print(f"    [retry {attempt}/5] {out_path.name} -> {last_err}, esperando {wait_s}s...", flush=True)
             time.sleep(wait_s)
 
+    if last_err and "HTTP 429" in last_err:
+        raise QuotaExhaustedError(f"Cuota agotada en {out_path.name} tras 5 intentos: {last_err}")
     raise RuntimeError(f"Falló {out_path.name} tras 5 intentos: {last_err}")
 
 
@@ -163,6 +169,7 @@ def main() -> None:
     raw_args = sys.argv[1:]
     only_keys: set[str] | None = None
     skip_existing = False
+    stop_on_quota = False
     engine = "gemini"
     unit_args: list[str] = []
 
@@ -171,6 +178,10 @@ def main() -> None:
         arg = raw_args[i]
         if arg == "--skip-existing":
             skip_existing = True
+            i += 1
+            continue
+        if arg == "--stop-on-quota":
+            stop_on_quota = True
             i += 1
             continue
         if arg == "--engine" and i + 1 < len(raw_args):
@@ -201,54 +212,68 @@ def main() -> None:
 
     api_key = load_api_key() if engine == "gemini" else ""
     source = SCENES_PATH.read_text(encoding="utf-8")
+    generated_count = 0
+    skipped_count = 0
 
-    for arg in unit_args:
-        unit_number = int(arg)
-        block = extract_unit_block(source, unit_number)
-        entries = extract_doctor_entries(block)
-        if only_keys is not None:
-            entries = [
-                entry
-                for entry in entries
-                if any(Path(entry[1]).stem.endswith(f"_{key}") for key in only_keys)
-            ]
-        if not entries:
-            raise RuntimeError(f"Sin entradas doctorSpeech/doctorAudioUrl en Unidad {unit_number}")
+    try:
+        for arg in unit_args:
+            unit_number = int(arg)
+            block = extract_unit_block(source, unit_number)
+            entries = extract_doctor_entries(block)
+            if only_keys is not None:
+                entries = [
+                    entry
+                    for entry in entries
+                    if any(Path(entry[1]).stem.endswith(f"_{key}") for key in only_keys)
+                ]
+            if not entries:
+                raise RuntimeError(f"Sin entradas doctorSpeech/doctorAudioUrl en Unidad {unit_number}")
 
-        voice_label = f"{VOICE_MALE}/{VOICE_FEMALE}" if engine == "gemini" else f"{EDGE_VOICE_MALE}/{EDGE_VOICE_FEMALE}"
-        engine_label = "Gemini Native TTS" if engine == "gemini" else "Edge Neural TTS"
-        print(f"Generando {len(entries) * 2} voces {engine_label} (es-PY) para Unidad {unit_number:02d}...", flush=True)
-        for speech, male_url, female_url in entries:
-            male_path = PUBLIC_DIR / male_url.lstrip("/")
-            female_path = PUBLIC_DIR / female_url.lstrip("/")
+            voice_label = f"{VOICE_MALE}/{VOICE_FEMALE}" if engine == "gemini" else f"{EDGE_VOICE_MALE}/{EDGE_VOICE_FEMALE}"
+            engine_label = "Gemini Native TTS" if engine == "gemini" else "Edge Neural TTS"
+            print(f"Generando {len(entries) * 2} voces {engine_label} (es-PY) para Unidad {unit_number:02d}...", flush=True)
+            for speech, male_url, female_url in entries:
+                male_path = PUBLIC_DIR / male_url.lstrip("/")
+                female_path = PUBLIC_DIR / female_url.lstrip("/")
 
-            if skip_existing and male_path.exists() and male_path.stat().st_size >= 1000:
-                m_size = male_path.stat().st_size
-                m_status = "SKIP"
-            else:
-                m_size = (
-                    synthesize_gemini_mp3(api_key, speech, "M", male_path)
-                    if engine == "gemini"
-                    else synthesize_edge_mp3(speech, "M", male_path)
-                )
-                m_status = "OK"
-                time.sleep(0.5 if engine == "gemini" else 0.15)
+                if skip_existing and male_path.exists() and male_path.stat().st_size >= 1000:
+                    m_size = male_path.stat().st_size
+                    m_status = "SKIP"
+                    skipped_count += 1
+                else:
+                    m_size = (
+                        synthesize_gemini_mp3(api_key, speech, "M", male_path)
+                        if engine == "gemini"
+                        else synthesize_edge_mp3(speech, "M", male_path)
+                    )
+                    m_status = "OK"
+                    generated_count += 1
+                    time.sleep(0.5 if engine == "gemini" else 0.15)
 
-            if skip_existing and female_path.exists() and female_path.stat().st_size >= 1000:
-                f_size = female_path.stat().st_size
-                f_status = "SKIP"
-            else:
-                f_size = (
-                    synthesize_gemini_mp3(api_key, speech, "F", female_path)
-                    if engine == "gemini"
-                    else synthesize_edge_mp3(speech, "F", female_path)
-                )
-                f_status = "OK"
-                time.sleep(0.5 if engine == "gemini" else 0.15)
+                if skip_existing and female_path.exists() and female_path.stat().st_size >= 1000:
+                    f_size = female_path.stat().st_size
+                    f_status = "SKIP"
+                    skipped_count += 1
+                else:
+                    f_size = (
+                        synthesize_gemini_mp3(api_key, speech, "F", female_path)
+                        if engine == "gemini"
+                        else synthesize_edge_mp3(speech, "F", female_path)
+                    )
+                    f_status = "OK"
+                    generated_count += 1
+                    time.sleep(0.5 if engine == "gemini" else 0.15)
 
-            print(f"  {m_status} {male_path.name} ({m_size}B) | {f_status} {female_path.name} ({f_size}B)", flush=True)
+                print(f"  {m_status} {male_path.name} ({m_size}B) | {f_status} {female_path.name} ({f_size}B)", flush=True)
 
-        print(f"Listo Unidad {unit_number:02d}: {len(entries) * 2} MP3 verificados con {voice_label}.", flush=True)
+            print(f"Listo Unidad {unit_number:02d}: {len(entries) * 2} MP3 verificados con {voice_label}.", flush=True)
+    except QuotaExhaustedError as exc:
+        if stop_on_quota:
+            print(f"QUOTA_REACHED: generated={generated_count} skipped={skipped_count} ({exc})", flush=True)
+            return
+        raise
+
+    print(f"SUMMARY: generated={generated_count} skipped={skipped_count} status=COMPLETE", flush=True)
 
 
 if __name__ == "__main__":
