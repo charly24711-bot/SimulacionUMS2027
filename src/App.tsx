@@ -13,7 +13,12 @@ import {
 import { StudentRegistrationModal } from './presentation/components/StudentRegistrationModal';
 import { IntroSplash } from './presentation/components/IntroSplash';
 import type { DebriefingReport } from './domain/debriefing/debriefingEngine';
-import { enqueueSimulationErrorCards, type FsrsDeckState } from './domain/study/fsrsEngine';
+import {
+  enqueueSimulationErrorCards,
+  mergeFsrsDecks,
+  normalizeCedula,
+  type FsrsDeckState,
+} from './domain/study/fsrsEngine';
 import { GlobalHeader, type AppRoute } from './presentation/components/GlobalHeader';
 import { AssistantDrawer } from './presentation/components/AssistantDrawer';
 import { EditorialLanding } from './presentation/pages/EditorialLanding';
@@ -26,7 +31,9 @@ import { ClinicalForumPage } from './presentation/pages/ClinicalForumPage';
 import { DoctorGuideAvatar } from './presentation/components/DoctorGuideAvatar';
 import {
   fetchBackendSessions,
+  fetchStudentFsrsDeck,
   syncSessionToBackend,
+  syncStudentFsrsDeck,
 } from './application/backendClient';
 
 export function App() {
@@ -36,12 +43,17 @@ export function App() {
   const [selectedScenarioId, setSelectedScenarioId] = useState<string | undefined>(undefined);
   const [assistantOpen, setAssistantOpen] = useState(false);
 
-  const [fsrsDeck, setFsrsDeck] = useState<FsrsDeckState>(() => loadFsrsDeck());
+  const [studentProfile, setStudentProfile] = useState<StudentProfile>(() => loadStudentProfile());
+  const [fsrsDeck, setFsrsDeck] = useState<FsrsDeckState>(() =>
+    loadFsrsDeck(loadStudentProfile().cedula),
+  );
+  const [fsrsSyncStatus, setFsrsSyncStatus] = useState<'idle' | 'synced' | 'offline' | 'local-only'>(
+    () => (normalizeCedula(loadStudentProfile().cedula) ? 'idle' : 'local-only'),
+  );
   const [reports, setReports] = useState<DebriefingReport[]>(() => loadDebriefingHistory());
   const [activeReport, setActiveReport] = useState<DebriefingReport | null>(
     () => loadDebriefingHistory()[0] ?? null,
   );
-  const [studentProfile, setStudentProfile] = useState<StudentProfile>(() => loadStudentProfile());
   const [studentModalOpen, setStudentModalOpen] = useState(false);
   const [doctorFabHidden, setDoctorFabHidden] = useState(false);
   const [kioskPortraitPreview, setKioskPortraitPreview] = useState<boolean>(() => {
@@ -137,9 +149,59 @@ export function App() {
     [fsrsDeck],
   );
 
+  useEffect(() => {
+    const cleanCedula = normalizeCedula(studentProfile.cedula);
+    const localDeck = loadFsrsDeck(cleanCedula);
+    setFsrsDeck(localDeck);
+
+    if (!cleanCedula) {
+      setFsrsSyncStatus('local-only');
+      return;
+    }
+
+    let cancelled = false;
+    void fetchStudentFsrsDeck(cleanCedula).then((remote) => {
+      if (cancelled) return;
+      if (!remote) {
+        setFsrsSyncStatus('offline');
+        return;
+      }
+      const merged = mergeFsrsDecks(localDeck, remote.deck);
+      setFsrsDeck(merged);
+      saveFsrsDeck(merged, cleanCedula);
+      setFsrsSyncStatus('synced');
+
+      if (Object.keys(localDeck).length > 0) {
+        void syncStudentFsrsDeck({
+          cedula: cleanCedula,
+          studentName: studentProfile.name,
+          deck: merged,
+          mode: 'merge',
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [studentProfile.cedula, studentProfile.name]);
+
   const updateFsrsDeck = (next: FsrsDeckState) => {
+    const cleanCedula = normalizeCedula(studentProfile.cedula);
     setFsrsDeck(next);
-    saveFsrsDeck(next);
+    saveFsrsDeck(next, cleanCedula);
+    if (!cleanCedula) {
+      setFsrsSyncStatus('local-only');
+      return;
+    }
+    void syncStudentFsrsDeck({
+      cedula: cleanCedula,
+      studentName: studentProfile.name,
+      deck: next,
+      mode: 'replace',
+    }).then((synced) => {
+      setFsrsSyncStatus(synced ? 'synced' : 'offline');
+    });
   };
 
   const handleEnqueueErrorCards = (cardIds: string[]) => {
@@ -279,6 +341,7 @@ export function App() {
           initialTab={med303Tab}
           initialSceneUnit={selectedUnitScene}
           fsrsDeck={fsrsDeck}
+          fsrsSyncStatus={fsrsSyncStatus}
           studentProfile={studentProfile}
           onChangeStudentSex={handleChangeStudentSex}
           onOpenStudentModal={() => setStudentModalOpen(true)}

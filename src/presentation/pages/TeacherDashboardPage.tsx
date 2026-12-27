@@ -6,25 +6,36 @@ import {
   CheckCircle2,
   Download,
   FileText,
+  Lock,
+  LogOut,
   MessageSquare,
   Radio,
   Send,
+  ShieldCheck,
   Tablet,
   Users,
 } from 'lucide-react';
 import type { DebriefingReport } from '../../domain/debriefing/debriefingEngine';
-import { isDemoMode } from '../../application/backendClient';
-import { summarizeAnamnesis } from '../../domain/dialogue/anamnesisScoring';
-import { summarizeFindingRecords } from '../../domain/dialogue/findingRecognition';
 import {
+  authenticateTeacherPin,
+  checkTeacherSession,
   fetchLiveSnapshot,
   fetchRecognitionRecords,
+  isDemoMode,
+  logoutTeacherSession,
   sendTeacherFeedback,
   subscribeLiveStream,
   type LiveAttempt,
   type LiveSnapshot,
   type RecognitionRecord,
 } from '../../application/backendClient';
+import {
+  clearTeacherToken,
+  loadTeacherToken,
+  saveTeacherToken,
+} from '../../application/storage';
+import { summarizeAnamnesis } from '../../domain/dialogue/anamnesisScoring';
+import { summarizeFindingRecords } from '../../domain/dialogue/findingRecognition';
 
 interface TeacherDashboardPageProps {
   reports: DebriefingReport[];
@@ -37,6 +48,14 @@ export function TeacherDashboardPage({
   onOpenReport,
   onStartGuardia,
 }: TeacherDashboardPageProps) {
+  const [teacherToken, setTeacherToken] = useState<string>(() => loadTeacherToken());
+  const [authStatus, setAuthStatus] = useState<'checking' | 'authenticated' | 'locked'>(() =>
+    isDemoMode ? 'authenticated' : loadTeacherToken() ? 'checking' : 'locked',
+  );
+  const [pinInput, setPinInput] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [submittingPin, setSubmittingPin] = useState(false);
+
   const [liveSnapshot, setLiveSnapshot] = useState<LiveSnapshot | null>(null);
   const [liveConnected, setLiveConnected] = useState(false);
   const [onlyAlerts, setOnlyAlerts] = useState(false);
@@ -46,16 +65,70 @@ export function TeacherDashboardPage({
   const [savingFeedback, setSavingFeedback] = useState(false);
   const [recognitionRecords, setRecognitionRecords] = useState<RecognitionRecord[]>([]);
 
+  useEffect(() => {
+    if (isDemoMode) {
+      setAuthStatus('authenticated');
+      return;
+    }
+    if (!teacherToken) {
+      setAuthStatus('locked');
+      return;
+    }
+    let cancelled = false;
+    setAuthStatus('checking');
+    void checkTeacherSession(teacherToken).then((valid) => {
+      if (cancelled) return;
+      if (valid) {
+        setAuthStatus('authenticated');
+      } else {
+        clearTeacherToken();
+        setTeacherToken('');
+        setAuthStatus('locked');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [teacherToken]);
+
+  const handlePinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pinInput.trim()) return;
+    setSubmittingPin(true);
+    setAuthError('');
+    const result = await authenticateTeacherPin(pinInput.trim());
+    setSubmittingPin(false);
+    if (!result.ok || !result.token) {
+      setAuthError(result.error || 'PIN docente incorrecto.');
+      return;
+    }
+    saveTeacherToken(result.token);
+    setTeacherToken(result.token);
+    setPinInput('');
+    setAuthStatus('authenticated');
+  };
+
+  const handleTeacherLogout = () => {
+    void logoutTeacherSession(teacherToken);
+    clearTeacherToken();
+    setTeacherToken('');
+    setLiveSnapshot(null);
+    setRecognitionRecords([]);
+    setAuthStatus('locked');
+  };
+
   const refreshRecognition = () => {
-    void fetchRecognitionRecords().then((records) => {
+    if (authStatus !== 'authenticated') return;
+    void fetchRecognitionRecords(teacherToken).then((records) => {
       if (records) setRecognitionRecords(records);
     });
   };
 
   useEffect(() => {
+    if (authStatus !== 'authenticated') return;
     refreshRecognition();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [authStatus, teacherToken]);
 
   const recognitionSummary = useMemo(
     () =>
@@ -75,15 +148,17 @@ export function TeacherDashboardPage({
   );
 
   useEffect(() => {
-    void fetchLiveSnapshot().then((snap) => {
+    if (authStatus !== 'authenticated') return;
+    void fetchLiveSnapshot(teacherToken).then((snap) => {
       if (snap) setLiveSnapshot(snap);
     });
     const unsubscribe = subscribeLiveStream(
       (snap) => setLiveSnapshot(snap),
       (connected) => setLiveConnected(connected),
+      teacherToken,
     );
     return unsubscribe;
-  }, []);
+  }, [authStatus, teacherToken]);
 
   const visibleAttempts = useMemo<LiveAttempt[]>(() => {
     const list = liveSnapshot?.attempts ?? [];
@@ -104,11 +179,14 @@ export function TeacherDashboardPage({
   const handleSaveFeedback = async () => {
     if (!selectedAttempt) return;
     setSavingFeedback(true);
-    const updated = await sendTeacherFeedback({
-      attemptId: selectedAttempt.attemptId,
-      note: noteInput.trim(),
-      grade: gradeInput ? Number(gradeInput) : null,
-    });
+    const updated = await sendTeacherFeedback(
+      {
+        attemptId: selectedAttempt.attemptId,
+        note: noteInput.trim(),
+        grade: gradeInput ? Number(gradeInput) : null,
+      },
+      teacherToken,
+    );
     if (updated) setLiveSnapshot(updated);
     setSavingFeedback(false);
   };
@@ -153,6 +231,75 @@ export function TeacherDashboardPage({
     };
   }, [reports]);
 
+  if (authStatus !== 'authenticated') {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-lg items-center justify-center px-4 pt-24 pb-20">
+        <section className="upms-vip-card w-full p-7">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center border border-[#c5a059]/60 bg-[#c5a059]/15 text-[#e2c275]">
+              <Lock className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="font-mono-tech text-[10px] tracking-[0.18em] text-[#e2c275] uppercase">
+                ACCESO RESTRINGIDO · UPMS CDE
+              </p>
+              <h1 className="font-display text-3xl text-white">Panel Docente</h1>
+            </div>
+          </div>
+
+          <p className="mt-4 text-sm leading-relaxed text-[#a1b2a8]">
+            Ingrese el PIN docente de sala para consultar analíticas de cohorte, exportar actas ANEAES y enviar devoluciones en tiempo real.
+          </p>
+
+          {authStatus === 'checking' ? (
+            <p className="mt-6 font-mono-tech text-xs text-[#e2c275]">
+              Verificando sesión docente...
+            </p>
+          ) : (
+            <form onSubmit={handlePinSubmit} className="mt-6 space-y-4">
+              <div>
+                <label
+                  htmlFor="teacher-pin-input"
+                  className="mb-1.5 block font-mono-tech text-[11px] tracking-wider text-[#e2c275] uppercase"
+                >
+                  PIN Docente
+                </label>
+                <input
+                  id="teacher-pin-input"
+                  type="password"
+                  autoComplete="current-password"
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value)}
+                  placeholder="Ingrese PIN institucional"
+                  className="w-full border border-white/20 bg-[#07170e] px-3.5 py-2.5 font-mono-tech text-sm text-white outline-none focus:border-[#c5a059]"
+                />
+              </div>
+
+              {authError && (
+                <p className="border border-[#ff5a64]/60 bg-[#ff2e3b]/15 px-3 py-2 text-xs text-[#ffb3b8]">
+                  {authError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={submittingPin || !pinInput.trim()}
+                className="btn-editorial btn-editorial-gold w-full justify-center disabled:opacity-50"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                {submittingPin ? 'Verificando...' : 'Desbloquear Tablero Docente'}
+              </button>
+            </form>
+          )}
+        </section>
+      </main>
+    );
+  }
+
+  const csvExportHref = teacherToken
+    ? `/api/analytics/csv?token=${encodeURIComponent(teacherToken)}`
+    : '/api/analytics/csv';
+
   return (
     <main className="mx-auto min-h-screen max-w-[1440px] px-4 pt-24 pb-20 sm:px-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-5">
@@ -175,7 +322,7 @@ export function TeacherDashboardPage({
 
         <div className="flex flex-wrap gap-2">
           <a
-            href="/api/analytics/csv"
+            href={csvExportHref}
             download="upms-simulacion-cohorte.csv"
             className="btn-editorial btn-editorial-gold !py-2.5 !text-[11px]"
           >
@@ -188,6 +335,16 @@ export function TeacherDashboardPage({
           >
             Abrir Estación Modo Guardia
           </button>
+          {!isDemoMode && (
+            <button
+              type="button"
+              onClick={handleTeacherLogout}
+              className="btn-editorial !py-2.5 !text-[11px]"
+              title="Bloquear panel docente"
+            >
+              <LogOut className="h-3.5 w-3.5" /> Bloquear
+            </button>
+          )}
         </div>
       </div>
 

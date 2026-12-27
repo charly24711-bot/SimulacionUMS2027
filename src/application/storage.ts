@@ -1,10 +1,11 @@
 import type { DebriefingReport } from '../domain/debriefing/debriefingEngine';
-import type { FsrsDeckState } from '../domain/study/fsrsEngine';
+import { normalizeCedula, type FsrsDeckState } from '../domain/study/fsrsEngine';
 
 const FSRS_KEY = 'upms_sim_fsrs_deck_v1';
 const REPORTS_KEY = 'upms_sim_debriefing_reports_v1';
 const STUDENT_KEY = 'upms_sim_student_name_v1';
 const STUDENT_PROFILE_KEY = 'upms_sim_student_profile_v1';
+const TEACHER_TOKEN_KEY = 'upms_teacher_token_v1';
 
 export type StudentSex = 'M' | 'F';
 
@@ -17,20 +18,49 @@ export interface StudentProfile {
 
 const DEFAULT_STUDENT_NAME = 'Estudiante de Medicina — UPMS CDE';
 
-export function loadFsrsDeck(): FsrsDeckState {
+function fsrsStorageKey(cedula?: string): string {
+  const clean = normalizeCedula(cedula || '');
+  return clean ? `${FSRS_KEY}:${clean}` : FSRS_KEY;
+}
+
+export function loadFsrsDeck(cedula?: string): FsrsDeckState {
   try {
-    const raw = localStorage.getItem(FSRS_KEY);
+    const raw = localStorage.getItem(fsrsStorageKey(cedula));
     return raw ? (JSON.parse(raw) as FsrsDeckState) : {};
   } catch {
     return {};
   }
 }
 
-export function saveFsrsDeck(deck: FsrsDeckState): void {
+export function saveFsrsDeck(deck: FsrsDeckState, cedula?: string): void {
   try {
-    localStorage.setItem(FSRS_KEY, JSON.stringify(deck));
+    localStorage.setItem(fsrsStorageKey(cedula), JSON.stringify(deck));
   } catch {
     // Ignore storage quota errors in private mode
+  }
+}
+
+export function loadTeacherToken(): string {
+  try {
+    return sessionStorage.getItem(TEACHER_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveTeacherToken(token: string): void {
+  try {
+    sessionStorage.setItem(TEACHER_TOKEN_KEY, token);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearTeacherToken(): void {
+  try {
+    sessionStorage.removeItem(TEACHER_TOKEN_KEY);
+  } catch {
+    // Ignore storage errors
   }
 }
 

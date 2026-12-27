@@ -94,3 +94,48 @@ export function enqueueSimulationErrorCards(
   }
   return next;
 }
+
+/**
+ * Normalizes a student document ID (cedula) so "4.521.890" and "4521890" map to the same key.
+ */
+export function normalizeCedula(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toUpperCase()
+    .slice(0, 32);
+}
+
+/**
+ * Deterministically merges two FSRS decks for the same student (e.g. kiosk + mobile).
+ * Prefers the card record with more review activity (reps + lapses); on ties, preserves
+ * simulation_error priority or the later dueAtIso timestamp.
+ */
+export function mergeFsrsDecks(
+  local: FsrsDeckState,
+  remote: FsrsDeckState,
+): FsrsDeckState {
+  const merged: FsrsDeckState = { ...remote };
+  for (const [cardId, localCard] of Object.entries(local)) {
+    const remoteCard = merged[cardId];
+    if (!remoteCard) {
+      merged[cardId] = localCard;
+      continue;
+    }
+    const localActivity = (localCard.reps || 0) + (localCard.lapses || 0);
+    const remoteActivity = (remoteCard.reps || 0) + (remoteCard.lapses || 0);
+    if (localActivity > remoteActivity) {
+      merged[cardId] = localCard;
+    } else if (localActivity === remoteActivity) {
+      if (localCard.source === 'simulation_error' && remoteCard.source !== 'simulation_error') {
+        merged[cardId] = localCard;
+      } else if (
+        remoteCard.source !== 'simulation_error' &&
+        localCard.dueAtIso > remoteCard.dueAtIso
+      ) {
+        merged[cardId] = localCard;
+      }
+    }
+  }
+  return merged;
+}

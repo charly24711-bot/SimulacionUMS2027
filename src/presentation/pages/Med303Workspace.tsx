@@ -37,6 +37,7 @@ interface Med303WorkspaceProps {
   initialTab?: Med303Tab;
   initialSceneUnit?: number | null;
   fsrsDeck: FsrsDeckState;
+  fsrsSyncStatus?: 'idle' | 'synced' | 'offline' | 'local-only';
   studentProfile: StudentProfile;
   onChangeStudentSex: (sex: StudentSex) => void;
   onOpenStudentModal: () => void;
@@ -50,6 +51,7 @@ export function Med303Workspace({
   initialTab = 'teoria',
   initialSceneUnit = null,
   fsrsDeck,
+  fsrsSyncStatus = 'local-only',
   studentProfile,
   onChangeStudentSex,
   onOpenStudentModal,
@@ -335,6 +337,30 @@ export function Med303Workspace({
       {/* TAB 3: FLASHCARDS FSRS */}
       {tab === 'flashcards' && (
         <div className="mx-auto mt-10 max-w-2xl">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border border-white/10 bg-black/30 px-3 py-2 font-mono-tech text-[11px]">
+            {fsrsSyncStatus === 'synced' && studentProfile.cedula ? (
+              <span className="text-emerald-300">
+                ● Mazo FSRS sincronizado con servidor · CI {studentProfile.cedula}
+              </span>
+            ) : fsrsSyncStatus === 'offline' && studentProfile.cedula ? (
+              <span className="text-amber-300">
+                ● Guardado local (sin conexión al servidor) · CI {studentProfile.cedula}
+              </span>
+            ) : (
+              <>
+                <span className="text-[#a1b2a8]">
+                  ● Guardado solo en este navegador · Registrá tu cédula para sincronizar con tu celular
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenStudentModal}
+                  className="border border-[#c5a059]/60 px-2 py-0.5 text-[10px] font-bold text-[#e2c275] uppercase hover:bg-[#c5a059] hover:text-[#07170e]"
+                >
+                  Ingresar CI
+                </button>
+              </>
+            )}
+          </div>
           <div className="mb-4 flex items-center justify-between font-mono-tech text-xs text-[#a1b2a8]">
             <span>
               TARJETA {(cardIndex % orderedFlashcards.length) + 1} / {orderedFlashcards.length}

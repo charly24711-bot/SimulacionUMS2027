@@ -1,7 +1,17 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { addTeacherFeedback, getLiveSnapshot, recordLiveEvent } from './liveStore.mjs';
+import { getStudentFsrsDeck, normalizeCedula, saveStudentFsrsDeck } from './fsrsStore.mjs';
+import {
+  createTeacherSession,
+  extractTeacherToken,
+  isUsingDefaultTeacherPin,
+  isValidTeacherToken,
+  revokeTeacherToken,
+  verifyTeacherPin,
+} from './teacherAuth.mjs';
 import { stampRecord, traceSummary } from './study.mjs';
 import { buildCsv, dictionaryFor, RECOGNITION_COLUMNS, SESSION_COLUMNS } from './export.mjs';
 
@@ -26,7 +36,7 @@ setInterval(() => {
       liveClients.delete(res);
     }
   }
-}, 20000);
+}, 20000).unref();
 
 // La carga de .env.local ocurre en server/env.mjs, importado por study.mjs
 // antes de que este módulo evalúe sus constantes.
@@ -285,6 +295,15 @@ function sendJson(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
+function requireTeacherAuth(req, reqUrl, res) {
+  const token = extractTeacherToken(req, reqUrl);
+  if (!isValidTeacherToken(token)) {
+    sendJson(res, 401, { error: 'Acceso restringido a docentes. Ingrese el PIN docente.' });
+    return false;
+  }
+  return true;
+}
+
 async function handleChat(body, res) {
   if (!API_ENABLED) {
     return sendJson(res, 503, {
@@ -457,7 +476,8 @@ async function handleTts(body, res) {
   res.end(wav);
 }
 
-const server = http.createServer(async (req, res) => {
+export function createApiServer() {
+  return http.createServer(async (req, res) => {
   try {
     const reqUrl = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
     const pathname = reqUrl.pathname;
@@ -467,11 +487,56 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         geminiConfigured: Boolean(API_KEY),
         persistenceReady: true,
+        fsrsSyncReady: true,
+        teacherAuthEnabled: true,
+        usingDefaultTeacherPin: isUsingDefaultTeacherPin(),
         // Modo sala: la app se sirve desde este mismo proceso (sin Vite).
         frontendBuilt: fs.existsSync(DIST_DIR),
         aiEnabled: Boolean(API_KEY) && API_ENABLED,
         trace: traceSummary(),
       });
+    }
+    if (req.method === 'POST' && pathname === '/api/teacher/auth') {
+      const body = await readJsonBody(req);
+      if (!verifyTeacherPin(body?.pin)) {
+        return sendJson(res, 401, { ok: false, error: 'PIN docente incorrecto.' });
+      }
+      const session = createTeacherSession();
+      return sendJson(res, 200, { ok: true, ...session });
+    }
+    if (req.method === 'GET' && pathname === '/api/teacher/session') {
+      const token = extractTeacherToken(req, reqUrl);
+      if (!isValidTeacherToken(token)) {
+        return sendJson(res, 401, { authenticated: false });
+      }
+      return sendJson(res, 200, { authenticated: true });
+    }
+    if (req.method === 'POST' && pathname === '/api/teacher/logout') {
+      const token = extractTeacherToken(req, reqUrl);
+      revokeTeacherToken(token);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (req.method === 'GET' && pathname === '/api/fsrs') {
+      const cedula = normalizeCedula(reqUrl.searchParams.get('cedula') || '');
+      if (!cedula) {
+        return sendJson(res, 400, { error: 'Parámetro cedula requerido' });
+      }
+      const record = getStudentFsrsDeck(cedula);
+      return sendJson(res, 200, record);
+    }
+    if (req.method === 'PUT' && pathname === '/api/fsrs') {
+      const body = await readJsonBody(req);
+      const cedula = normalizeCedula(body?.cedula || '');
+      if (!cedula) {
+        return sendJson(res, 400, { error: 'Campo cedula requerido' });
+      }
+      const saved = saveStudentFsrsDeck({
+        cedula,
+        studentName: body?.studentName || '',
+        deck: body?.deck || {},
+        mode: body?.mode === 'replace' ? 'replace' : 'merge',
+      });
+      return sendJson(res, 200, { ok: true, ...saved });
     }
     if (req.method === 'GET' && pathname === '/api/sessions') {
       const db = readDb();
@@ -491,6 +556,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 201, { saved: true, total: db.sessions.length });
     }
     if (req.method === 'GET' && pathname === '/api/recognition') {
+      if (!requireTeacherAuth(req, reqUrl, res)) return;
       const db = readDb();
       return sendJson(res, 200, { records: db.recognition });
     }
@@ -543,10 +609,12 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 201, { saved: true, total: db.recognition.length, record });
     }
     if (req.method === 'GET' && pathname === '/api/analytics') {
+      if (!requireTeacherAuth(req, reqUrl, res)) return;
       const db = readDb();
       return sendJson(res, 200, computeCohortAnalytics(db.sessions));
     }
     if (req.method === 'GET' && pathname === '/api/analytics/csv') {
+      if (!requireTeacherAuth(req, reqUrl, res)) return;
       const db = readDb();
       const header = 'Acta,Fecha,Estudiante,Escenario,PuntajePct,NotaUPMS,Estado,DuracionSeg,Omisiones\n';
       const rows = db.sessions
@@ -575,6 +643,7 @@ const server = http.createServer(async (req, res) => {
     }
     // Exportación para análisis (vía investigación): CSV con BOM + diccionario
     if (req.method === 'GET' && pathname === '/api/export/recognition.csv') {
+      if (!requireTeacherAuth(req, reqUrl, res)) return;
       const db = readDb();
       const csv = buildCsv(db.recognition, RECOGNITION_COLUMNS, 'recognition');
       res.writeHead(200, {
@@ -584,6 +653,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(csv);
     }
     if (req.method === 'GET' && pathname === '/api/export/sessions.csv') {
+      if (!requireTeacherAuth(req, reqUrl, res)) return;
       const db = readDb();
       const csv = buildCsv(db.sessions, SESSION_COLUMNS, 'sessions');
       res.writeHead(200, {
@@ -642,9 +712,11 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 201, { reply });
     }
     if (req.method === 'GET' && pathname === '/api/live/snapshot') {
+      if (!requireTeacherAuth(req, reqUrl, res)) return;
       return sendJson(res, 200, getLiveSnapshot());
     }
     if (req.method === 'GET' && pathname === '/api/live/stream') {
+      if (!requireTeacherAuth(req, reqUrl, res)) return;
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
@@ -668,6 +740,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
     if (req.method === 'POST' && pathname === '/api/live/feedback') {
+      if (!requireTeacherAuth(req, reqUrl, res)) return;
       const body = await readJsonBody(req);
       if (!body.attemptId) {
         return sendJson(res, 400, { error: 'Missing attemptId' });
@@ -699,9 +772,18 @@ const server = http.createServer(async (req, res) => {
   } catch (err) {
     sendJson(res, 500, { error: err instanceof Error ? err.message : 'Internal server error' });
   }
-});
+  });
+}
 
-const HOST = process.env.API_PROXY_HOST || '0.0.0.0';
-server.listen(PORT, HOST, () => {
-  console.log(`[UPMS Gemini Proxy] listening on http://${HOST}:${PORT} (key=${Boolean(API_KEY)})`);
-});
+const isMainModule =
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+
+if (isMainModule) {
+  const HOST = process.env.API_PROXY_HOST || '0.0.0.0';
+  const server = createApiServer();
+  server.listen(PORT, HOST, () => {
+    console.log(
+      `[UPMS Gemini Proxy] listening on http://${HOST}:${PORT} (key=${Boolean(API_KEY)}, teacherAuth=ON)`,
+    );
+  });
+}

@@ -1,5 +1,101 @@
 import type { DebriefingReport } from '../domain/debriefing/debriefingEngine';
+import { normalizeCedula, type FsrsDeckState } from '../domain/study/fsrsEngine';
 import { DEMO_LIVE, DEMO_RECOGNITION } from '../data/demo/demoData';
+
+function teacherHeaders(token?: string, extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = { ...(extra ?? {}) };
+  if (token) headers['X-Teacher-Token'] = token;
+  return headers;
+}
+
+export async function authenticateTeacherPin(
+  pin: string,
+): Promise<{ ok: boolean; token?: string; error?: string }> {
+  try {
+    const resp = await fetch('/api/teacher/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin }),
+    });
+    const data = (await resp.json()) as { ok?: boolean; token?: string; error?: string };
+    if (!resp.ok || !data.ok || !data.token) {
+      return { ok: false, error: data.error || 'PIN docente incorrecto.' };
+    }
+    return { ok: true, token: data.token };
+  } catch {
+    return { ok: false, error: 'No se pudo conectar con el servidor de sala.' };
+  }
+}
+
+export async function checkTeacherSession(token: string): Promise<boolean> {
+  if (!token) return false;
+  try {
+    const resp = await fetch('/api/teacher/session', {
+      headers: teacherHeaders(token),
+    });
+    return resp.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function logoutTeacherSession(token: string): Promise<void> {
+  if (!token) return;
+  try {
+    await fetch('/api/teacher/logout', {
+      method: 'POST',
+      headers: teacherHeaders(token),
+    });
+  } catch {
+    // Ignore logout network errors
+  }
+}
+
+export async function fetchStudentFsrsDeck(
+  cedula: string,
+): Promise<{ deck: FsrsDeckState; updatedAt: string | null } | null> {
+  const clean = normalizeCedula(cedula);
+  if (!clean) return null;
+  try {
+    const resp = await fetch(`/api/fsrs?cedula=${encodeURIComponent(clean)}`);
+    if (!resp.ok) return null;
+    const data = (await resp.json()) as { deck?: FsrsDeckState; updatedAt?: string | null };
+    return {
+      deck: data.deck && typeof data.deck === 'object' ? data.deck : {},
+      updatedAt: data.updatedAt ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function syncStudentFsrsDeck(input: {
+  cedula: string;
+  studentName: string;
+  deck: FsrsDeckState;
+  mode?: 'merge' | 'replace';
+}): Promise<FsrsDeckState | null> {
+  const clean = normalizeCedula(input.cedula);
+  if (!clean) return null;
+  try {
+    const resp = await fetch('/api/fsrs', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cedula: clean,
+        studentName: input.studentName,
+        deck: input.deck,
+        mode: input.mode ?? 'merge',
+      }),
+      keepalive: true,
+    });
+    if (!resp.ok) return null;
+    const data = (await resp.json()) as { deck?: FsrsDeckState };
+    return data.deck && typeof data.deck === 'object' ? data.deck : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Modo demostración: sin servidor se muestran datos de ejemplo (marcados). */
 export const isDemoMode = import.meta.env.VITE_DEMO_DATA === 'true';
@@ -83,9 +179,13 @@ export async function syncRecognitionRecord(input: RecognitionRecordInput): Prom
   }
 }
 
-export async function fetchRecognitionRecords(): Promise<RecognitionRecord[] | null> {
+export async function fetchRecognitionRecords(
+  teacherToken?: string,
+): Promise<RecognitionRecord[] | null> {
   try {
-    const resp = await fetch('/api/recognition');
+    const resp = await fetch('/api/recognition', {
+      headers: teacherHeaders(teacherToken),
+    });
     if (!resp.ok) return isDemoMode ? DEMO_RECOGNITION : null;
     const data = (await resp.json()) as { records?: RecognitionRecord[] };
     return Array.isArray(data.records) ? data.records : null;
@@ -239,9 +339,13 @@ export function sendLiveTelemetryEvent(payload: LiveTelemetryPayload): void {
   }).catch(() => {});
 }
 
-export async function fetchLiveSnapshot(): Promise<LiveSnapshot | null> {
+export async function fetchLiveSnapshot(
+  teacherToken?: string,
+): Promise<LiveSnapshot | null> {
   try {
-    const resp = await fetch('/api/live/snapshot');
+    const resp = await fetch('/api/live/snapshot', {
+      headers: teacherHeaders(teacherToken),
+    });
     if (!resp.ok) return isDemoMode ? DEMO_LIVE : null;
     return (await resp.json()) as LiveSnapshot;
   } catch {
@@ -252,12 +356,16 @@ export async function fetchLiveSnapshot(): Promise<LiveSnapshot | null> {
 export function subscribeLiveStream(
   onSnapshot: (snap: LiveSnapshot) => void,
   onStatus?: (connected: boolean) => void,
+  teacherToken?: string,
 ): () => void {
   if (typeof EventSource === 'undefined') {
     onStatus?.(false);
     return () => {};
   }
-  const es = new EventSource('/api/live/stream');
+  const url = teacherToken
+    ? `/api/live/stream?token=${encodeURIComponent(teacherToken)}`
+    : '/api/live/stream';
+  const es = new EventSource(url);
   es.onopen = () => onStatus?.(true);
   es.onmessage = (evt) => {
     try {
@@ -274,15 +382,18 @@ export function subscribeLiveStream(
   };
 }
 
-export async function sendTeacherFeedback(input: {
-  attemptId: string;
-  note?: string;
-  grade?: number | null;
-}): Promise<LiveSnapshot | null> {
+export async function sendTeacherFeedback(
+  input: {
+    attemptId: string;
+    note?: string;
+    grade?: number | null;
+  },
+  teacherToken?: string,
+): Promise<LiveSnapshot | null> {
   try {
     const resp = await fetch('/api/live/feedback', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: teacherHeaders(teacherToken, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(input),
     });
     if (!resp.ok) return null;
