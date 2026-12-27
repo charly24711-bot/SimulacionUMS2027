@@ -225,13 +225,23 @@ export function Med303Workspace({
                   <button
                     type="button"
                     onClick={() =>
-                      onNavigate(unit.simulatorLink === 'march' ? 'march' : 'sala-roja')
+                      onNavigate(
+                        unit.simulatorLink === 'march'
+                          ? 'march'
+                          : unit.simulatorLink === 'triaje'
+                            ? 'guardia'
+                            : 'sala-roja',
+                      )
                     }
                     className="inline-flex items-center gap-1.5 font-editorial text-xs font-bold tracking-[0.16em] text-[#ff5a64] hover:text-[#ff2e3b]"
                   >
                     {unit.simulatorLink === 'march' ? (
                       <>
                         <ShieldAlert className="h-3.5 w-3.5" /> PRACTICAR EN MARCH
+                      </>
+                    ) : unit.simulatorLink === 'triaje' ? (
+                      <>
+                        <Activity className="h-3.5 w-3.5" /> PRACTICAR EN TRIAJE
                       </>
                     ) : (
                       <>
@@ -257,7 +267,7 @@ export function Med303Workspace({
               <section key={c.id} className="upms-vip-card p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono-tech text-xs text-[#e2c275]">
-                    CASO 0{idx + 1} · UNIDAD {c.unitNumber}
+                    CASO {String(idx + 1).padStart(2, '0')} · UNIDAD {c.unitNumber}
                   </span>
                   <span className="font-mono-tech text-[10px] text-[#a1b2a8]">{c.guideline}</span>
                 </div>
