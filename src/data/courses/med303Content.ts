@@ -168,6 +168,25 @@ export const MED303_CASES: ClinicalCaseItem[] = [
     flashcardId: 'fc-triage-start',
   },
   {
+    id: 'case-12',
+    unitNumber: 1,
+    title: 'Reconocimiento de signos ciertos de muerte en área rural',
+    vignette:
+      'Víctima hallada tras varias horas de un colapso sin testigos en zona rural de Alto Paraná; no tiene pulso ni respiración y presenta livideces cadavéricas fijas en zonas declives y rigidez generalizada.',
+    question: 'Según los criterios de Soporte Vital Básico y marco médico-legal, ¿cuál es la conducta correcta?',
+    options: [
+      'Iniciar compresiones torácicas y desfibrilación durante al menos 30 minutos obligatoriamente',
+      'Reconocer signos ciertos de muerte (livideces fijas y rigidez cadavérica), no iniciar RCP y notificar a la autoridad médica y legal',
+      'Trasladar en vehículo particular al centro de salud realizando respiraciones boca a boca',
+      'Administrar adrenalina intramuscular para comprobar ausencia de respuesta',
+    ],
+    correctIndex: 1,
+    rationale:
+      'La rigidez cadavérica y las livideces fijas son signos ciertos e irreversibles de muerte; ante ellos no está indicada la RCP y corresponde preservar la escena y notificar a la autoridad competente.',
+    guideline: 'MED303 U1 · AHA / Marco Médico-Legal',
+    flashcardId: 'fc-reconocimiento-muerte',
+  },
+  {
     id: 'case-07',
     unitNumber: 2,
     title: 'Cinemática de colisión frontal de alta energía sin cinturón',
@@ -225,6 +244,25 @@ export const MED303_CASES: ClinicalCaseItem[] = [
     flashcardId: 'fc-hemorragia-torniquete',
   },
   {
+    id: 'case-13',
+    unitNumber: 4,
+    title: 'Obstrucción grave de vía aérea por cuerpo extraño (OVACE)',
+    vignette:
+      'Comensal de 47 años se atraganta con un trozo de carne; se levanta agitado, se lleva ambas manos al cuello, no puede emitir sonidos ni toser y comienza a presentar cianosis peribucal.',
+    question: '¿Cuál es la maniobra inmediata indicada en un adulto consciente con OVACE grave?',
+    options: [
+      'Ofrecerle agua tibia para ayudar a desplazar el alimento',
+      'Realizar un barrido digital a ciegas en la garganta antes de cualquier otra maniobra',
+      'Aplicar compresiones abdominales subdiafragmáticas (maniobra de Heimlich) hasta desobstruir o hasta que pierda la conciencia',
+      'Acostarlo en decúbito supino y aguardar la ambulancia sin intervenir',
+    ],
+    correctIndex: 2,
+    rationale:
+      'La imposibilidad de toser o hablar confirma OVACE grave. Las compresiones abdominales (Heimlich) generan presión intratorácica expulsiva; si pierde la conciencia, se inicia RCP inmediata.',
+    guideline: 'MED303 U4 · AHA/ARC 2024',
+    flashcardId: 'fc-ovace-adulto',
+  },
+  {
     id: 'case-02',
     unitNumber: 5,
     title: 'Paro cardíaco presenciado en campus universitario',
@@ -263,6 +301,44 @@ export const MED303_CASES: ClinicalCaseItem[] = [
     flashcardId: 'fc-neumotorax-tension',
   },
   {
+    id: 'case-14',
+    unitNumber: 6,
+    title: 'Herida penetrante precordial con shock obstructivo',
+    vignette:
+      'Varón de 26 años con herida punzocortante en región precordial ingresa agitado con PA 78/52 mmHg, ingurgitación yugular marcada, ruidos cardíacos velados y murmullo vesicular conservado en ambos hemitórax.',
+    question: '¿Qué cuadro de alto riesgo sugiere esta tríada clásica y qué hallazgo lo diferencia del neumotórax a tensión?',
+    options: [
+      'Taponamiento cardíaco (Tríada de Beck); se diferencia porque el murmullo vesicular permanece conservado en ambos hemitórax',
+      'Neumotórax a tensión derecho; requiere descompresión pleural inmediata en hemitórax derecho',
+      'Crisis hipertensiva con edema pulmonar; administrar diurético vía oral',
+      'Shock anafiláctico; indicar antihistamínico oral y observación',
+    ],
+    correctIndex: 0,
+    rationale:
+      'Hipotensión, ingurgitación yugular y ruidos cardíacos velados conforman la Tríada de Beck del taponamiento cardíaco; a diferencia del neumotórax a tensión, la entrada de aire bilateral está conservada.',
+    guideline: 'MED303 U6 · ATLS 10ª ed.',
+    flashcardId: 'fc-taponamiento-beck',
+  },
+  {
+    id: 'case-15',
+    unitNumber: 6,
+    title: 'TEC grave en siniestro de motocicleta sin casco (ASIS Alto Paraná)',
+    vignette:
+      'Motociclista de 21 años sin casco sufre colisión urbana; al evaluarlo abre los ojos solo al estímulo doloroso (O2), emite sonidos incomprensibles (V2) y retira la extremidad al dolor (M4), con anisocoria derecha.',
+    question: '¿Cuál es su puntaje de Glasgow y qué conducta prioritaria determina?',
+    options: [
+      'Glasgow 12 (TEC leve); indicar analgesia oral y control domiciliario',
+      'Glasgow 8 (TEC grave): alto riesgo de compromiso de vía aérea y herniación; activar SEME, mantener control cervical y priorizar traslado urgente a neurotrauma',
+      'Glasgow 10 (TEC moderado); incorporarlo sentado y darle líquidos para reanimarlo',
+      'Glasgow 6; hiperextender el cuello para ventilar mejor y bajar la presión arterial con hipotensores',
+    ],
+    correctIndex: 1,
+    rationale:
+      'O2 + V2 + M4 = Glasgow 8 (TEC grave). Sumado a anisocoria sugiere hipertensión endocraneana/herniación; requiere protección de vía aérea y columna cervical, evitar hipoxia/hipotensión y traslado urgente.',
+    guideline: 'MED303 U6 · ATLS / PHTLS TEC',
+    flashcardId: 'fc-tec-glasgow',
+  },
+  {
     id: 'case-09',
     unitNumber: 7,
     title: 'Evaluación secundaria y fractura cerrada de pierna',
@@ -280,6 +356,25 @@ export const MED303_CASES: ClinicalCaseItem[] = [
       'En traumatismos osteoarticulares debe verificarse el estado neurovascular distal antes y después de ferulizar, inmovilizando siempre la articulación proximal y la distal sin manipular el foco.',
     guideline: 'MED303 U7 · PHTLS / ATLS',
     flashcardId: 'fc-fractura-inmovilizacion',
+  },
+  {
+    id: 'case-16',
+    unitNumber: 7,
+    title: 'Trauma ocular laboral con cuerpo extraño empalado',
+    vignette:
+      'Operario de construcción sufre impacto de una esquirla metálica que queda empalada en el globo ocular derecho; está consciente, con dolor intenso y signos vitales estables.',
+    question: '¿Cuál es la conducta prehospitalaria correcta ante un cuerpo extraño empalado en el ojo?',
+    options: [
+      'Retirar cuidadosamente la esquirla con una pinza y lavar con agua a presión',
+      'Aplicar colirio anestésico y colocar un vendaje compresivo firme sobre el ojo herido',
+      'No retirar el objeto, estabilizarlo con protector rígido sin comprimir el globo, cubrir ambos ojos para reducir el movimiento conjugado y trasladar',
+      'Pedir al paciente que mueva el ojo en todas las direcciones para evaluar la visión',
+    ],
+    correctIndex: 2,
+    rationale:
+      'Retirar o comprimir un objeto empalado ocular puede vaciar el contenido intraocular. Debe estabilizarse sin presión y cubrir ambos ojos para evitar el movimiento conjugado.',
+    guideline: 'MED303 U7 · PHTLS Trauma Ocular',
+    flashcardId: 'fc-trauma-ocular-evisceracion',
   },
   {
     id: 'case-05',
@@ -301,6 +396,25 @@ export const MED303_CASES: ClinicalCaseItem[] = [
     flashcardId: 'fc-quemadura-inhalacion',
   },
   {
+    id: 'case-17',
+    unitNumber: 8,
+    title: 'Quemadura eléctrica de media tensión con lesiones cutáneas pequeñas',
+    vignette:
+      'Electricista de 35 años sufre descarga eléctrica con pequeña marca de entrada en mano derecha y salida en pie izquierdo; refiere palpitaciones y dolor muscular profundo en el antebrazo.',
+    question: '¿Por qué una quemadura eléctrica con mínima afectación cutánea se clasifica siempre como grave?',
+    options: [
+      'Porque el daño cutáneo reducido garantiza ausencia de lesiones internas',
+      'Porque la corriente atraviesa tejidos profundos produciendo necrosis muscular oculta, rabdomiólisis y arritmias cardíacas; exige monitorización y traslado hospitalario',
+      'Porque solo requiere pomada antibiótica y control ambulatorio en 48 horas',
+      'Porque debe aplicarse hielo directo en ambos puntos de contacto durante 30 minutos',
+    ],
+    correctIndex: 1,
+    rationale:
+      'En las quemaduras eléctricas la lesión visible es solo la punta del iceberg: la energía atraviesa nervios, vasos, músculo y corazón, con riesgo de paro arrítmico y síndrome compartimental.',
+    guideline: 'MED303 U8 · ABA / ATLS Quemaduras',
+    flashcardId: 'fc-quemaduras-especiales',
+  },
+  {
     id: 'case-04',
     unitNumber: 9,
     title: 'Reacción aguda tras picadura de avispa',
@@ -320,6 +434,44 @@ export const MED303_CASES: ClinicalCaseItem[] = [
     flashcardId: 'fc-anafilaxia-adrenalina',
   },
   {
+    id: 'case-18',
+    unitNumber: 9,
+    title: 'Ofidismo por mordedura de serpiente (ASIS Paraguay / Alto Paraná)',
+    vignette:
+      'Trabajador rural de 39 años sufre mordedura de serpiente (yarará / Bothrops) en el tobillo derecho hace 25 minutos; presenta dolor urente, edema progresivo en el pie y dos marcas puntiformes sangrantes.',
+    question: '¿Cuál es la conducta prehospitalaria correcta según las guías de toxicología vigentes en Paraguay?',
+    options: [
+      'Colocar un torniquete apretado por encima de la rodilla y realizar cortes en cruz para succionar el veneno',
+      'Aplicar hielo directo sobre la herida y ofrecer alcohol o infusiones caseras para neutralizar la toxina',
+      'Mantener al paciente en reposo, retirar anillos o calzado ajustado, lavar suavemente con agua y jabón, inmovilizar el miembro en posición neutra y trasladar de inmediato a un hospital con suero antiofídico',
+      'Esperar 6 horas en domicilio para comprobar si aparece sangrado sistémico antes de acudir a urgencias',
+    ],
+    correctIndex: 2,
+    rationale:
+      'En ofidismo el torniquete, los cortes, la succión y el hielo agravan la necrosis tisular y la infección. El tratamiento definitivo es el suero antiofídico intrahospitalario oportuno.',
+    guideline: 'MED303 U9 · MSPBS Paraguay / Toxicología',
+    flashcardId: 'fc-ofidismo-paraguay',
+  },
+  {
+    id: 'case-19',
+    unitNumber: 9,
+    title: 'Intoxicación por monóxido de carbono en ambiente cerrado',
+    vignette:
+      'Familia hallada en habitación cerrada con brasero encendido durante una madrugada fría; dos adultos presentan cefalea intensa, náuseas y confusión, pero el oxímetro de pulso marca 98%.',
+    question: '¿Cómo debe interpretarse esa lectura de SpO2 y cuál es la conducta prioritaria?',
+    options: [
+      'Descartar intoxicación por monóxido de carbono porque 98% garantiza oxigenación tisular normal',
+      'Retirar a todas las víctimas del ambiente contaminado de inmediato, activar SEME y administrar oxígeno al 100%, ya que el oxímetro convencional no distingue la carboxihemoglobina',
+      'Ventilar parcialmente la habitación y ofrecer café caliente para revertir la confusión',
+      'Inducir el vómito para eliminar el gas absorbido por vía digestiva',
+    ],
+    correctIndex: 1,
+    rationale:
+      'La pulsioximetría estándar lee la carboxihemoglobina como oxihemoglobina, dando valores falsamente normales. El rescate del ambiente y el oxígeno al 100% son prioritarios.',
+    guideline: 'MED303 U9 · Toxicología Clínica / ATLS',
+    flashcardId: 'fc-toxicos-corrosivos',
+  },
+  {
     id: 'case-10',
     unitNumber: 10,
     title: 'Traumatismo cerrado en gestante de 30 semanas',
@@ -337,6 +489,25 @@ export const MED303_CASES: ClinicalCaseItem[] = [
       'A partir de las 20 semanas de gestación, el útero grávido en decúbito supino comprime la vena cava inferior (síndrome aortocava) y reduce el retorno venoso; desplazar el útero hacia la izquierda restaura la precarga.',
     guideline: 'MED303 U10 · ATLS Embarazo / NRP',
     flashcardId: 'fc-trauma-embarazo',
+  },
+  {
+    id: 'case-20',
+    unitNumber: 10,
+    title: 'Parto extrahospitalario inminente y cuidados del recién nacido',
+    vignette:
+      'Multípara de 39 semanas en sala de espera presenta contracciones cada 2 minutos, pujo involuntario y coronamiento cefálico visible. Al nacer, el recién nacido llora vigorosamente y presenta buen tono muscular.',
+    question: '¿Cuál es la secuencia inmediata correcta de recepción neonatal y manejo del cordón umbilical?',
+    options: [
+      'Traccionar firmemente el cordón umbilical para acelerar la salida de la placenta y sumergir al bebé en agua tibia',
+      'Secar suavemente con paños tibios y secos, prevenir hipotermia (contacto piel con piel), despejar la vía aérea si es necesario, evaluar APGAR al 1º y 5º minuto y NO traccionar el cordón',
+      'Indicarle a la madre que cruce las piernas antes del nacimiento para retrasar el parto hasta el hospital',
+      'Administrar agua azucarada por vía oral al recién nacido antes de abrigarlo',
+    ],
+    correctIndex: 1,
+    rationale:
+      'El secado y la normotermia inmediata previenen la hipotermia neonatal, el puntaje APGAR guía la necesidad de reanimación y traccionar el cordón conlleva riesgo de inversión uterina y hemorragia.',
+    guideline: 'MED303 U10 · NRP / Atención del Parto',
+    flashcardId: 'fc-apgar',
   },
   {
     id: 'case-11',
@@ -536,6 +707,70 @@ export const MED303_FLASHCARDS: FlashcardItem[] = [
     back: 'Estabilizar primero las amenazas inmediatas a la vida (XABCDE), inmovilizar en bloque ante sospecha espinal, evitar traslados improvisados riesgosos si llega soporte especializado y monitorizar continuamente hasta el centro receptor adecuado.',
     guideline: 'MED303 U11 · PHTLS Transporte',
   },
+  {
+    id: 'fc-reconocimiento-muerte',
+    unitNumber: 1,
+    tag: 'Reconocimiento de Muerte · U1',
+    front: '¿Qué diferencia a los signos inciertos de los signos ciertos de muerte en el ámbito prehospitalario?',
+    back: 'Signos inciertos (ausencia aparente de pulso o respiración) exigen confirmar e iniciar RCP. Signos ciertos e irreversibles (rigidez cadavérica, livideces fijas, decapitación o descomposición) contraindican la RCP y requieren notificación médico-legal.',
+    guideline: 'MED303 U1 · AHA / Marco Médico-Legal',
+  },
+  {
+    id: 'fc-taponamiento-beck',
+    unitNumber: 6,
+    tag: 'Alto Riesgo · U6',
+    front: '¿Cuáles son los 3 signos de la Tríada de Beck en el taponamiento cardíaco y cómo se distingue del neumotórax a tensión?',
+    back: 'Tríada de Beck: 1) hipotensión arterial, 2) ingurgitación yugular y 3) ruidos cardíacos velados. A diferencia del neumotórax a tensión, en el taponamiento cardíaco el murmullo vesicular bilateral está conservado.',
+    guideline: 'MED303 U6 · ATLS 10ª ed.',
+  },
+  {
+    id: 'fc-hemotorax-volet',
+    unitNumber: 6,
+    tag: 'Trauma Torácico · U6',
+    front: '¿Cómo se diferencian clínicamente el hemotórax masivo y el tórax inestable (volet costal)?',
+    back: 'Hemotórax masivo: shock hipovolémico + abolición del murmullo vesicular + MATIDEZ a la percusión. Tórax inestable: ≥ 2 costillas fracturadas en ≥ 2 segmentos con movimiento torácico paradójico y contusión pulmonar subyacente.',
+    guideline: 'MED303 U6 · ATLS 10ª ed.',
+  },
+  {
+    id: 'fc-tec-glasgow',
+    unitNumber: 6,
+    tag: 'TEC / Glasgow · U6',
+    front: '¿Cómo se clasifica el Traumatismo Craneoencefálico (TEC) según la Escala de Coma de Glasgow y qué alerta una anisocoria?',
+    back: 'Glasgow (O 1–4, V 1–5, M 1–6; total 3–15): Leve 13–15 · Moderado 9–12 · Grave ≤ 8 (alto riesgo de pérdida de vía aérea). La anisocoria en TEC es signo de alarma de hipertensión endocraneana y herniación cerebral.',
+    guideline: 'MED303 U6 · ATLS / PHTLS TEC',
+  },
+  {
+    id: 'fc-trauma-ocular-evisceracion',
+    unitNumber: 7,
+    tag: 'Trauma Especial · U7',
+    front: '¿Cuál es la regla de oro prehospitalaria ante un cuerpo extraño ocular empalado y ante una evisceración abdominal?',
+    back: 'Ocular: NO retirar el objeto, estabilizar con protector rígido sin comprimir el globo y cubrir ambos ojos. Evisceración abdominal: NO reintroducir las asas intestinales; cubrir con gasas estériles humedecidas en solución fisiológica tibia.',
+    guideline: 'MED303 U7 · PHTLS 10ª ed.',
+  },
+  {
+    id: 'fc-wallace-grados',
+    unitNumber: 8,
+    tag: 'Quemaduras · U8',
+    front: '¿Cómo distribuye los porcentajes la Regla de los 9 de Wallace en adultos y cómo se diferencian los grados 1º, 2º y 3º?',
+    back: 'Wallace adulto: cabeza 9%, cada miembro superior 9%, tronco anterior 18%, tronco posterior 18%, cada miembro inferior 18% y periné 1%. Grados: 1º eritema doloroso sin ampollas; 2º flictenas muy dolorosas; 3º escara blanquecina/carbonizada indolora.',
+    guideline: 'MED303 U8 · ABA / ATLS Quemaduras',
+  },
+  {
+    id: 'fc-quemaduras-especiales',
+    unitNumber: 8,
+    tag: 'Químicas y Eléctricas · U8',
+    front: '¿Cuál es el manejo inicial clave en quemaduras químicas y por qué toda quemadura eléctrica es grave?',
+    back: 'Químicas: retirar ropa contaminada, cepillar si es polvo seco e irrigar con abundante agua continua ≥ 20 min (sin neutralizantes caseros). Eléctricas: daño muscular profundo oculto, rabdomiólisis y riesgo de arritmias cardíacas.',
+    guideline: 'MED303 U8 · ABA / ATLS Quemaduras',
+  },
+  {
+    id: 'fc-ofidismo-paraguay',
+    unitNumber: 9,
+    tag: 'Ofidismo · U9 · ASIS PY',
+    front: 'Ante una mordedura de serpiente en Paraguay (yarará / cascabel), ¿qué se DEBE hacer y qué está CONTRAINDICADO?',
+    back: 'HACER: reposo absoluto, retirar anillos/calzado, lavar suavemente con agua y jabón, inmovilizar el miembro en posición neutra y trasladar a hospital con suero antiofídico. CONTRAINDICADO: torniquete, cortes, succión, hielo o remedios caseros.',
+    guideline: 'MED303 U9 · MSPBS Paraguay / Toxicología',
+  },
 ];
 
 export const MED303_EXAM_QUESTIONS: ExamQuestion[] = [
@@ -733,5 +968,70 @@ export const MED303_EXAM_QUESTIONS: ExamQuestion[] = [
     ],
     correctIndex: 0,
     explanation: 'El control neurovascular distal pre y post inmovilización y la inclusión de las articulaciones proximal y distal previenen compromiso vascular y nervioso.',
+  },
+  {
+    id: 'q16',
+    unitNumber: 6,
+    prompt: '¿Qué combinación de signos clínicos corresponde a la Tríada de Beck en el taponamiento cardíaco?',
+    options: [
+      'Hipertensión arterial, bradicardia y respiración irregular',
+      'Hipotensión arterial, ingurgitación yugular y ruidos cardíacos velados',
+      'Fiebre, rigidez de nuca y fotofobia',
+      'Taquipnea, hiperresonancia y desviación traqueal con abolición unilateral del murmullo vesicular',
+    ],
+    correctIndex: 1,
+    explanation: 'La Tríada de Beck (hipotensión, ingurgitación yugular y ruidos cardíacos apagados/velados) orienta a taponamiento cardíaco con murmullo vesicular conservado.',
+  },
+  {
+    id: 'q17',
+    unitNumber: 6,
+    prompt: 'En un traumatismo craneoencefálico (TEC), ¿a partir de qué puntaje en la Escala de Coma de Glasgow se define TEC grave con alto riesgo de compromiso de la vía aérea?',
+    options: [
+      'Glasgow de 13 a 15',
+      'Glasgow de 11 a 12',
+      'Glasgow igual o menor a 8',
+      'Únicamente cuando el Glasgow es 3',
+    ],
+    correctIndex: 2,
+    explanation: 'Un Glasgow ≤ 8 define TEC grave e implica incapacidad para proteger la vía aérea, requiriendo activación inmediata de soporte avanzado y traslado urgente.',
+  },
+  {
+    id: 'q18',
+    unitNumber: 7,
+    prompt: 'Ante una herida abdominal penetrante con evisceración de asas intestinales en la escena, ¿cuál es la conducta prehospitalaria correcta?',
+    options: [
+      'No reintroducir las asas; cubrirlas sin comprimir con gasas estériles humedecidas en solución fisiológica y trasladar de inmediato',
+      'Reintroducir cuidadosamente las asas en la cavidad abdominal y colocar faja apretada',
+      'Aplicar gasas secas y polvo cicatrizante directamente sobre el intestino expuesto',
+      'Administrar agua por boca para prevenir deshidratación mientras llega la ambulancia',
+    ],
+    correctIndex: 0,
+    explanation: 'Reintroducir asas contaminadas agrava la peritonitis y puede dañar el mesenterio; deben protegerse húmedas, estériles y sin compresión.',
+  },
+  {
+    id: 'q19',
+    unitNumber: 8,
+    prompt: 'Según la Regla de los 9 de Wallace en un adulto, ¿qué porcentaje de Superficie Corporal Quemada (SCQ) corresponde a la quemadura completa del tronco anterior y todo el miembro superior derecho?',
+    options: [
+      '14%',
+      '18%',
+      '22%',
+      '27%',
+    ],
+    correctIndex: 3,
+    explanation: 'Tronco anterior equivale a 18% y un miembro superior completo a 9% (18% + 9% = 27% SCQ).',
+  },
+  {
+    id: 'q20',
+    unitNumber: 9,
+    prompt: 'En una mordedura de serpiente (ofidismo) en Paraguay, ¿cuál es la conducta prehospitalaria correcta?',
+    options: [
+      'Aplicar torniquete proximal firme, realizar cortes en la herida y succionar el veneno',
+      'Mantener en reposo, retirar anillos/calzado ajustado, lavar suavemente con agua y jabón, inmovilizar en posición neutra y trasladar a un hospital con suero antiofídico',
+      'Colocar hielo directo durante 1 hora y administrar alcohol al paciente',
+      'Esperar 12 horas en el domicilio para observar si aparecen complicaciones hemorrágicas',
+    ],
+    correctIndex: 1,
+    explanation: 'El torniquete, los cortes, la succión y el hielo empeoran la necrosis local; el manejo seguro es reposo, inmovilización neutra y traslado inmediato para suero antiofídico.',
   },
 ];
