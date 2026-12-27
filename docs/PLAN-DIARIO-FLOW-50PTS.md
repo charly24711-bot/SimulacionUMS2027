@@ -19,9 +19,9 @@
 ### Panorama global de videos pendientes (`U01`–`U11`)
 - **U04 (Diego):** ✅ **100% completo** (45/45 archivos).
 - **U05 (Elena):** **8/10 diálogos · 5/5 maniobras · `accion_ok` OK** → faltan solo **3 clips (21 pts)**.
-- **U01–U03:** los 10/10 diálogos ya están completos; solo faltan clips cortos de `5 s` (U01: 2 acciones = 10 pts · U02: `exam`, `study` + 2 acciones = 20 pts · U03: 5 maniobras + 2 acciones = 35 pts).
-- **U06 (Carlos):** póster + 22 voces OK → faltan 18 clips (`123 pts` = ~2.5 días).
-- **U07–U11:** pósters OK + voces Gemini en automatización diaria (**61/110** al 27/12) → guías de prompts listas en `PROMPTS-FLOW-UNIDAD-7..11.md` y `PROMPTS-FLOW-ACCIONES-U7-U11.md`.
+- **U01–U03:** los 10/10 diálogos ya están completos; solo faltan clips cortos de `5 s` (U01: 2 acciones = 10 pts · U02: `exam`, `study` + 2 acciones = 20 pts · U03: 5 maniobras + 2 acciones = 35 pts) → guías listas en [PROMPTS-FLOW-MANIOBRAS-Y-ESTUDIOS.md](PROMPTS-FLOW-MANIOBRAS-Y-ESTUDIOS.md) y [PROMPTS-FLOW-ACCIONES-U1-U2-U3.md](PROMPTS-FLOW-ACCIONES-U1-U2-U3.md).
+- **U06 (Carlos):** póster + 22 voces OK → faltan 18 clips (`123 pts` = ~2.5 días) → guías listas en [PROMPTS-FLOW-UNIDAD-6-CARLOS.md](PROMPTS-FLOW-UNIDAD-6-CARLOS.md), [PROMPTS-FLOW-ACCIONES-U4-U5-U6.md](PROMPTS-FLOW-ACCIONES-U4-U5-U6.md) y [PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md](PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md).
+- **U07–U11:** pósters OK + voces Gemini en automatización diaria (**61/110** al 27/12) → **100% de las guías listas** (`PROMPTS-FLOW-UNIDAD-7..11.md`, [PROMPTS-FLOW-ACCIONES-U7-U11.md](PROMPTS-FLOW-ACCIONES-U7-U11.md) y [PROMPTS-FLOW-MANIOBRAS-U7-U11.md](PROMPTS-FLOW-MANIOBRAS-U7-U11.md) = `123 pts` por unidad).
 
 ---
 
