@@ -6,20 +6,27 @@
 
 ---
 
-## Resumen de Días
+## Resumen de Días (actualizado 27/12/2026)
 
 | Día | Unidad | Qué se genera | Puntos | Estado |
 |---|---|---|---|---|
-| **Día 1** | **U05 · Elena** | 6 diálogos (`q1`, `d1`, `q2`, `d2`, `q4`, `q5`) | **48 pts** | ⏳ Pendiente |
-| **Día 2** | **U05 · Elena** | 2 diálogos (`s2`, `d3`) + `u05_accion_error` (`5 s`) → **CIERRA U05 100%** | **21 pts** | ⏳ Pendiente *(sobran 29 pts → podés adelantar 3 clips de U06)* |
+| **Día 1** | **U05 · Elena** | 6 diálogos (`q1`, `d1`, `q2`, `d2`, `q4`, `q5`) | **48 pts** | ✅ **COMPLETO (27/12)** |
+| **Día 2 (Próximo)** | **U05 · Elena** | 2 diálogos (`s2`, `d3` · `8 s`) + `u05_accion_error` (`5 s`) → **CIERRA U05 100%** | **21 pts** | ⏳ **SIGUIENTE** *(sobran 29 pts → podés sumar 3 clips de U06 = 24 pts, total 45/50 pts)* |
 | **Día 3** | **U06 · Carlos** | `u06_idle` + 5 diálogos (`q1`, `d1`, `q2`, `s1`, `q3`) | **48 pts** | ⏳ Pendiente |
-| **Día 4** | **U06 · Carlos** | 5 diálogos (`d2`, `q4`, `q5`, `s2`, `d3`) + `u06_accion_ok` (`5 s`) + `u06_accion_error` (`5 s`) | **50 pts** | ⏳ Pendiente *(o 40 pts + 10 pts si preferís en 2 tandas)* |
+| **Día 4** | **U06 · Carlos** | 5 diálogos (`d2`, `q4`, `q5`, `s2`, `d3`) + `u06_accion_ok` (`5 s`) + `u06_accion_error` (`5 s`) | **50 pts** | ⏳ Pendiente |
+| **Día 5** | **U06 · Carlos** | 5 maniobras (`glasgow O/V/M`, `exam`, `study` · `5 s`) en [PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md](PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md) → **CIERRA U06 100%** | **25 pts** | ⏳ Pendiente *(sobran 25 pts → podés cerrar acciones de U01 + U02)* |
 
-*(Nota: los 5 clips de maniobras de U06 — Glasgow O/V/M, examen físico y estudio — están listos aparte en [PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md](PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md) = 25 pts en un 5º día).*
+### Panorama global de videos pendientes (`U01`–`U11`)
+- **U04 (Diego):** ✅ **100% completo** (45/45 archivos).
+- **U05 (Elena):** **8/10 diálogos · 5/5 maniobras · `accion_ok` OK** → faltan solo **3 clips (21 pts)**.
+- **U01–U03:** los 10/10 diálogos ya están completos; solo faltan clips cortos de `5 s` (U01: 2 acciones = 10 pts · U02: `exam`, `study` + 2 acciones = 20 pts · U03: 5 maniobras + 2 acciones = 35 pts).
+- **U06 (Carlos):** póster + 22 voces OK → faltan 18 clips (`123 pts` = ~2.5 días).
+- **U07–U11:** pósters OK + voces Gemini en automatización diaria (**61/110** al 27/12) → guías de prompts listas en `PROMPTS-FLOW-UNIDAD-7..11.md` y `PROMPTS-FLOW-ACCIONES-U7-U11.md`.
 
 ---
 
-## DÍA 1 — U05 Elena Duarte (`6 clips × 8 pts = 48 puntos`)
+## ~~DÍA 1 — U05 Elena Duarte (`6 clips × 8 pts = 48 puntos`)~~ ✅ COMPLETADO (27/12/2026)
+> Ya integrados y validados en disco (`u05_q1`, `u05_d1`, `u05_q2`, `u05_d2`, `u05_q4`, `u05_q5` — commit `6cbe352`). **NO volver a generar este bloque.**
 **Start Frame:** `public/assets/images/u05_paciente_elena_frame.jpg`  
 *(Ya están integrados y NO se repiten: `u05_idle`, `u05_s1`, `u05_q3`, `u05_accion_ok` y las 5 maniobras).*
 
