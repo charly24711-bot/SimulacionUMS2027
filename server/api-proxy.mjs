@@ -3,6 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addTeacherFeedback, getLiveSnapshot, recordLiveEvent } from './liveStore.mjs';
+import {
+  addForumReply,
+  createForumPost,
+  listForumPosts,
+  listRecognitionRecords,
+  listSessions,
+  saveRecognitionRecord,
+  saveSession,
+} from './appStore.mjs';
 import { getStudentFsrsDeck, normalizeCedula, saveStudentFsrsDeck } from './fsrsStore.mjs';
 import {
   createTeacherSession,
@@ -44,8 +53,6 @@ setInterval(() => {
 const PORT = Number(process.env.API_PROXY_PORT || 5174);
 const API_KEY = process.env.GEMINI_API_KEY;
 const API_ENABLED = String(process.env.AI_ENABLED || 'false').toLowerCase() === 'true';
-const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
-const DB_PATH = path.join(DATA_DIR, 'upms_db.json');
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 
 const MIME_TYPES = {
@@ -143,51 +150,6 @@ function serveFrontend(req, res, pathname) {
   });
   if (req.method === 'HEAD') return res.end();
   return fs.createReadStream(filePath).pipe(res);
-}
-
-function ensureDb() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(DB_PATH)) {
-    const initial = {
-      sessions: [],
-      recognition: [],
-      forumPosts: [
-        {
-          id: 'fp-seed-1',
-          unitNumber: 1,
-          authorName: 'Coordinación MED303 · UPMS',
-          role: 'docente',
-          title: 'Consigna Unidad 01: ¿Por qué FR > 30 rpm define código ROJO en START?',
-          body: 'Compartan su análisis sobre el caso de Mateo Benítez: qué hallazgos al estetoscopio y en perfusión confirman la prioridad inmediata antes de trasladar.',
-          createdAtIso: new Date().toISOString(),
-          replies: [],
-        },
-      ],
-    };
-    fs.writeFileSync(DB_PATH, JSON.stringify(initial, null, 2), 'utf8');
-  }
-}
-
-function readDb() {
-  ensureDb();
-  try {
-    const db = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
-    if (!Array.isArray(db.sessions)) db.sessions = [];
-    if (!Array.isArray(db.recognition)) db.recognition = [];
-    if (!Array.isArray(db.forumPosts)) db.forumPosts = [];
-    return db;
-  } catch {
-    return { sessions: [], recognition: [], forumPosts: [] };
-  }
-}
-
-function writeDb(db) {
-  ensureDb();
-  const tmp = `${DB_PATH}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 2), 'utf8');
-  fs.renameSync(tmp, DB_PATH);
 }
 
 function computeCohortAnalytics(sessions) {
@@ -487,6 +449,7 @@ export function createApiServer() {
         ok: true,
         geminiConfigured: Boolean(API_KEY),
         persistenceReady: true,
+        storageEngine: 'sqlite-wal',
         fsrsSyncReady: true,
         teacherAuthEnabled: true,
         usingDefaultTeacherPin: isUsingDefaultTeacherPin(),
@@ -539,26 +502,19 @@ export function createApiServer() {
       return sendJson(res, 200, { ok: true, ...saved });
     }
     if (req.method === 'GET' && pathname === '/api/sessions') {
-      const db = readDb();
-      return sendJson(res, 200, { sessions: db.sessions });
+      return sendJson(res, 200, { sessions: listSessions() });
     }
     if (req.method === 'POST' && pathname === '/api/sessions') {
       const report = stampRecord(await readJsonBody(req));
       if (!report || !report.actaCode) {
         return sendJson(res, 400, { error: 'Invalid session report' });
       }
-      const db = readDb();
-      const exists = db.sessions.some((s) => s.actaCode === report.actaCode);
-      if (!exists) {
-        db.sessions = [report, ...db.sessions].slice(0, 500);
-        writeDb(db);
-      }
-      return sendJson(res, 201, { saved: true, total: db.sessions.length });
+      const result = saveSession(report);
+      return sendJson(res, 201, { saved: true, total: result.total });
     }
     if (req.method === 'GET' && pathname === '/api/recognition') {
       if (!requireTeacherAuth(req, reqUrl, res)) return;
-      const db = readDb();
-      return sendJson(res, 200, { records: db.recognition });
+      return sendJson(res, 200, { records: listRecognitionRecords() });
     }
     if (req.method === 'POST' && pathname === '/api/recognition') {
       const body = await readJsonBody(req);
@@ -570,7 +526,6 @@ export function createApiServer() {
       ) {
         return sendJson(res, 400, { error: 'Invalid recognition record' });
       }
-      const db = readDb();
       const record = {
         id: `rec-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`,
         createdAtIso: new Date().toISOString(),
@@ -604,20 +559,19 @@ export function createApiServer() {
         pupilsCorrect:
           typeof body.pupilsCorrect === 'boolean' ? body.pupilsCorrect : null,
       };
-      db.recognition = [stampRecord(record, record.unitNumber), ...db.recognition].slice(0, 500);
-      writeDb(db);
-      return sendJson(res, 201, { saved: true, total: db.recognition.length, record });
+      const stamped = stampRecord(record, record.unitNumber);
+      const saved = saveRecognitionRecord(stamped);
+      return sendJson(res, 201, { saved: true, total: saved.total, record: stamped });
     }
     if (req.method === 'GET' && pathname === '/api/analytics') {
       if (!requireTeacherAuth(req, reqUrl, res)) return;
-      const db = readDb();
-      return sendJson(res, 200, computeCohortAnalytics(db.sessions));
+      return sendJson(res, 200, computeCohortAnalytics(listSessions()));
     }
     if (req.method === 'GET' && pathname === '/api/analytics/csv') {
       if (!requireTeacherAuth(req, reqUrl, res)) return;
-      const db = readDb();
+      const sessions = listSessions();
       const header = 'Acta,Fecha,Estudiante,Escenario,PuntajePct,NotaUPMS,Estado,DuracionSeg,Omisiones\n';
-      const rows = db.sessions
+      const rows = sessions
         .map((s) => {
           const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
           const missed = (s.criticalActionsMissed || []).map((m) => m.label).join(' | ');
@@ -644,8 +598,7 @@ export function createApiServer() {
     // Exportación para análisis (vía investigación): CSV con BOM + diccionario
     if (req.method === 'GET' && pathname === '/api/export/recognition.csv') {
       if (!requireTeacherAuth(req, reqUrl, res)) return;
-      const db = readDb();
-      const csv = buildCsv(db.recognition, RECOGNITION_COLUMNS, 'recognition');
+      const csv = buildCsv(listRecognitionRecords(), RECOGNITION_COLUMNS, 'recognition');
       res.writeHead(200, {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': 'attachment; filename="upms-reconocimiento.csv"',
@@ -654,8 +607,7 @@ export function createApiServer() {
     }
     if (req.method === 'GET' && pathname === '/api/export/sessions.csv') {
       if (!requireTeacherAuth(req, reqUrl, res)) return;
-      const db = readDb();
-      const csv = buildCsv(db.sessions, SESSION_COLUMNS, 'sessions');
+      const csv = buildCsv(listSessions(), SESSION_COLUMNS, 'sessions');
       res.writeHead(200, {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': 'attachment; filename="upms-actas.csv"',
@@ -667,17 +619,15 @@ export function createApiServer() {
       return sendJson(res, 200, dictionaryFor(dataset));
     }
     if (req.method === 'GET' && pathname === '/api/forum') {
-      const db = readDb();
-      return sendJson(res, 200, { posts: db.forumPosts });
+      return sendJson(res, 200, { posts: listForumPosts() });
     }
     if (req.method === 'POST' && pathname === '/api/forum') {
       const body = await readJsonBody(req);
       if (!body.title || !body.body) {
         return sendJson(res, 400, { error: 'Missing title or body' });
       }
-      const db = readDb();
       const post = {
-        id: `fp-${Date.now()}`,
+        id: `fp-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
         unitNumber: Number(body.unitNumber || 1),
         authorName: String(body.authorName || 'Estudiante UPMS').slice(0, 80),
         role: body.role === 'docente' ? 'docente' : 'estudiante',
@@ -686,8 +636,7 @@ export function createApiServer() {
         createdAtIso: new Date().toISOString(),
         replies: [],
       };
-      db.forumPosts = [post, ...db.forumPosts].slice(0, 200);
-      writeDb(db);
+      createForumPost(post);
       return sendJson(res, 201, { post });
     }
     if (req.method === 'POST' && pathname === '/api/forum/reply') {
@@ -695,21 +644,18 @@ export function createApiServer() {
       if (!body.postId || !body.text) {
         return sendJson(res, 400, { error: 'Missing postId or text' });
       }
-      const db = readDb();
-      const target = db.forumPosts.find((p) => p.id === body.postId);
-      if (!target) {
-        return sendJson(res, 404, { error: 'Post not found' });
-      }
       const reply = {
-        id: `fr-${Date.now()}`,
+        id: `fr-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
         authorName: String(body.authorName || 'Estudiante UPMS').slice(0, 80),
         role: body.role === 'docente' ? 'docente' : 'estudiante',
         text: String(body.text).slice(0, 600),
         createdAtIso: new Date().toISOString(),
       };
-      target.replies.push(reply);
-      writeDb(db);
-      return sendJson(res, 201, { reply });
+      const result = addForumReply(body.postId, reply);
+      if (!result) {
+        return sendJson(res, 404, { error: 'Post not found' });
+      }
+      return sendJson(res, 201, { reply: result.reply });
     }
     if (req.method === 'GET' && pathname === '/api/live/snapshot') {
       if (!requireTeacherAuth(req, reqUrl, res)) return;

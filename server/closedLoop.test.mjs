@@ -6,6 +6,8 @@ process.env.UPMS_SQLITE_PATH = testDbPath;
 process.env.TEACHER_PIN = 'TESTPIN2027';
 
 const { createApiServer } = await import('./api-proxy.mjs');
+const { closeAppDb, importLegacySnapshot, listForumPosts, listRecognitionRecords, listSessions } =
+  await import('./appStore.mjs');
 const { closeFsrsDb } = await import('./fsrsStore.mjs');
 const { clearTeacherSessions } = await import('./teacherAuth.mjs');
 
@@ -17,14 +19,15 @@ async function startTestServer() {
   return { server, baseUrl };
 }
 
-test('Closed-loop FSRS sync by cedula and Teacher PIN authentication', async () => {
+test('Closed-loop SQLite WAL persistence, FSRS sync, and Teacher PIN auth', async () => {
   const { server, baseUrl } = await startTestServer();
   try {
-    // 1. Health endpoint exposes new capabilities without leaking PIN
+    // 1. Health endpoint exposes SQLite WAL engine & auth capabilities without leaking PIN
     const healthResp = await fetch(`${baseUrl}/api/health`);
     assert.equal(healthResp.status, 200);
     const health = await healthResp.json();
     assert.equal(health.ok, true);
+    assert.equal(health.storageEngine, 'sqlite-wal');
     assert.equal(health.fsrsSyncReady, true);
     assert.equal(health.teacherAuthEnabled, true);
     assert.equal(health.usingDefaultTeacherPin, false);
@@ -74,7 +77,104 @@ test('Closed-loop FSRS sync by cedula and Teacher PIN authentication', async () 
     const otherData = await otherResp.json();
     assert.deepEqual(otherData.deck, {});
 
-    // 6. Teacher-only routes reject unauthenticated requests with 401
+    // 6. Sessions persistence + idempotent duplicate actaCode
+    const sampleSession = {
+      actaCode: 'UPMS-ANEAES-TEST-001',
+      generatedAtIso: '2026-12-28T10:00:00.000Z',
+      studentName: 'Ana Giménez',
+      scenarioTitle: 'Hemorragia Masiva y Shock Hipovolémico',
+      overallScore: 85,
+      passed: true,
+      upmsGrade: { numeric: 4, label: 'CUATRO' },
+      durationSec: 210,
+      criticalActionsMissed: [],
+    };
+    const postSession1 = await fetch(`${baseUrl}/api/sessions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sampleSession),
+    });
+    assert.equal(postSession1.status, 201);
+    const s1 = await postSession1.json();
+    assert.equal(s1.total, 1);
+
+    const postSessionDup = await fetch(`${baseUrl}/api/sessions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sampleSession),
+    });
+    assert.equal(postSessionDup.status, 201);
+    const sDup = await postSessionDup.json();
+    assert.equal(sDup.total, 1);
+
+    const listSessResp = await fetch(`${baseUrl}/api/sessions`);
+    assert.equal(listSessResp.status, 200);
+    const listSessData = await listSessResp.json();
+    assert.equal(listSessData.sessions.length, 1);
+    assert.equal(listSessData.sessions[0].actaCode, 'UPMS-ANEAES-TEST-001');
+
+    // 7. Recognition record persistence
+    const postRecResp = await fetch(`${baseUrl}/api/recognition`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        studentName: 'Ana Giménez',
+        unitNumber: 5,
+        unitTitle: 'Evaluación Inicial y Paro Cardiorrespiratorio',
+        patientName: 'Elena Duarte',
+        criticalAsked: 5,
+        criticalTotal: 5,
+        coveragePercent: 100,
+        distractors: 0,
+        missedLabels: [],
+        score: 95,
+        level: 'Excelente',
+      }),
+    });
+    assert.equal(postRecResp.status, 201);
+    const postRecData = await postRecResp.json();
+    assert.equal(postRecData.total, 1);
+
+    // 8. Forum seed + create post + atomic reply
+    const forumSeedResp = await fetch(`${baseUrl}/api/forum`);
+    assert.equal(forumSeedResp.status, 200);
+    const forumSeed = await forumSeedResp.json();
+    assert.equal(forumSeed.posts.length, 1);
+    assert.equal(forumSeed.posts[0].id, 'fp-seed-1');
+
+    const createPostResp = await fetch(`${baseUrl}/api/forum`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        unitNumber: 6,
+        authorName: 'Ana Giménez',
+        role: 'estudiante',
+        title: 'Duda sobre neumotórax a tensión',
+        body: '¿Por qué no se pide radiografía antes de descomprimir?',
+      }),
+    });
+    assert.equal(createPostResp.status, 201);
+    const createdPost = (await createPostResp.json()).post;
+
+    const replyResp = await fetch(`${baseUrl}/api/forum/reply`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        postId: createdPost.id,
+        authorName: 'Dr. Rolón',
+        role: 'docente',
+        text: 'Porque el diagnóstico es clínico y esperar imagen puede provocar paro.',
+      }),
+    });
+    assert.equal(replyResp.status, 201);
+
+    const forumAfterResp = await fetch(`${baseUrl}/api/forum`);
+    const forumAfter = await forumAfterResp.json();
+    assert.equal(forumAfter.posts.length, 2);
+    const foundPost = forumAfter.posts.find((p) => p.id === createdPost.id);
+    assert.equal(foundPost.replies.length, 1);
+
+    // 9. Teacher-only routes reject unauthenticated requests with 401
     for (const protectedPath of [
       '/api/analytics',
       '/api/analytics/csv',
@@ -95,7 +195,7 @@ test('Closed-loop FSRS sync by cedula and Teacher PIN authentication', async () 
     });
     assert.equal(unauthFeedback.status, 401);
 
-    // 7. Wrong teacher PIN is rejected
+    // 10. Wrong teacher PIN is rejected; valid PIN unlocks analytics, recognition, and CSVs
     const badAuth = await fetch(`${baseUrl}/api/teacher/auth`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -103,7 +203,6 @@ test('Closed-loop FSRS sync by cedula and Teacher PIN authentication', async () 
     });
     assert.equal(badAuth.status, 401);
 
-    // 8. Valid teacher PIN grants token and unlocks protected endpoints
     const okAuth = await fetch(`${baseUrl}/api/teacher/auth`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -114,24 +213,30 @@ test('Closed-loop FSRS sync by cedula and Teacher PIN authentication', async () 
     assert.equal(authData.ok, true);
     assert.ok(typeof authData.token === 'string' && authData.token.length >= 32);
 
-    const sessionCheck = await fetch(`${baseUrl}/api/teacher/session`, {
-      headers: { 'X-Teacher-Token': authData.token },
-    });
-    assert.equal(sessionCheck.status, 200);
-
     const analyticsResp = await fetch(`${baseUrl}/api/analytics`, {
       headers: { 'X-Teacher-Token': authData.token },
     });
     assert.equal(analyticsResp.status, 200);
+    const analytics = await analyticsResp.json();
+    assert.equal(analytics.total, 1);
+    assert.equal(analytics.avgScore, 85);
+    assert.equal(analytics.passRate, 100);
+
+    const recListResp = await fetch(`${baseUrl}/api/recognition`, {
+      headers: { 'X-Teacher-Token': authData.token },
+    });
+    assert.equal(recListResp.status, 200);
+    const recList = await recListResp.json();
+    assert.equal(recList.records.length, 1);
 
     const csvResp = await fetch(
       `${baseUrl}/api/analytics/csv?token=${encodeURIComponent(authData.token)}`,
     );
     assert.equal(csvResp.status, 200);
     const csvText = await csvResp.text();
-    assert.ok(csvText.includes('Acta,Fecha,Estudiante'));
+    assert.ok(csvText.includes('UPMS-ANEAES-TEST-001'));
 
-    // 9. Logout revokes token immediately
+    // 11. Logout revokes token immediately
     const logoutResp = await fetch(`${baseUrl}/api/teacher/logout`, {
       method: 'POST',
       headers: { 'X-Teacher-Token': authData.token },
@@ -146,5 +251,57 @@ test('Closed-loop FSRS sync by cedula and Teacher PIN authentication', async () 
     await new Promise((resolve) => server.close(resolve));
     clearTeacherSessions();
     closeFsrsDb(testDbPath);
+    closeAppDb(testDbPath);
+  }
+});
+
+test('Legacy upms_db.json snapshot imports idempotently into SQLite WAL', () => {
+  const legacySnapshot = {
+    sessions: [
+      {
+        actaCode: 'LEGACY-001',
+        generatedAtIso: '2026-12-20T10:00:00.000Z',
+        studentName: 'Carlos Legacy',
+        scenarioTitle: 'Paro FV',
+        overallScore: 72,
+        passed: true,
+      },
+    ],
+    recognition: [
+      {
+        id: 'rec-legacy-1',
+        createdAtIso: '2026-12-20T10:05:00.000Z',
+        unitNumber: 4,
+        studentName: 'Carlos Legacy',
+        coveragePercent: 80,
+      },
+    ],
+    forumPosts: [
+      {
+        id: 'fp-legacy-1',
+        unitNumber: 4,
+        authorName: 'Docente Legacy',
+        role: 'docente',
+        title: 'Hilo migrado',
+        body: 'Contenido previo',
+        createdAtIso: '2026-12-20T10:10:00.000Z',
+        replies: [],
+      },
+    ],
+  };
+
+  try {
+    const first = importLegacySnapshot(legacySnapshot, testDbPath);
+    assert.deepEqual(first, { sessions: 1, recognition: 1, forumPosts: 1 });
+
+    // Second import must be 100% idempotent (zero duplicates)
+    const second = importLegacySnapshot(legacySnapshot, testDbPath);
+    assert.deepEqual(second, { sessions: 0, recognition: 0, forumPosts: 0 });
+
+    assert.equal(listSessions(50, testDbPath).length, 1);
+    assert.equal(listRecognitionRecords(50, testDbPath).length, 1);
+    assert.ok(listForumPosts(50, testDbPath).some((p) => p.id === 'fp-legacy-1'));
+  } finally {
+    closeAppDb(testDbPath);
   }
 });
