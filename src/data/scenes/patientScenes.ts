@@ -1553,6 +1553,9 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         correcta: false,
         feedback:
           'Error crítico: movilizar a una paciente hipotensa con dolor precordial inestable puede precipitar fibrilación ventricular.',
+        actionVideoUrl: '/assets/videos/u05_accion_error.mp4',
+        actionVideoLabel: 'ALERTA · DETERIORO HEMODINÁMICO',
+        patientReply: 'No puedo más doctor... me aprieta muchísimo el pecho y siento que me voy a caer.',
         vitalsAfter: {
           heartRate: 156,
           bpText: '72/44 mmHg',
@@ -1566,6 +1569,9 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         correcta: false,
         feedback:
           'Contraindicado: retrasa la atención tiempo-dependiente y expone a broncoaspiración ante náuseas y riesgo de colapso.',
+        actionVideoUrl: '/assets/videos/u05_accion_error.mp4',
+        actionVideoLabel: 'ALERTA · DETERIORO HEMODINÁMICO',
+        patientReply: 'No puedo más doctor... me aprieta muchísimo el pecho y siento que me voy a caer.',
         vitalsAfter: {
           heartRate: 156,
           bpText: '72/44 mmHg',
@@ -1579,6 +1585,9 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
         correcta: false,
         feedback:
           'Error grave de SVB: el gasping equivale a paro y la verificación de pulso nunca debe exceder los 10 segundos.',
+        actionVideoUrl: '/assets/videos/u05_accion_error.mp4',
+        actionVideoLabel: 'ALERTA · DETERIORO HEMODINÁMICO',
+        patientReply: 'No puedo más doctor... me aprieta muchísimo el pecho y siento que me voy a caer.',
         vitalsAfter: {
           heartRate: 156,
           bpText: '72/44 mmHg',
@@ -1736,6 +1745,8 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
           'SAMPLE (L): ingesta hace 3 h con náuseas (síntoma neurovegetativo frecuente en SCA); mantener ayuno.',
         cameraPreset: 'face',
         category: 'secondary',
+        responseVideoUrl: '/assets/videos/u05_s2.mp4',
+        responseVideoHasAudio: true,
         doctorAudioUrlMale: '/assets/audio/u05_doc_m_s2.mp3',
         doctorAudioUrlFemale: '/assets/audio/u05_doc_f_s2.mp3',
       },
@@ -1751,6 +1762,8 @@ export const PATIENT_SCENES_BY_UNIT: Record<number, PatientSceneSpec> = {
           'Distractor administrativo: los trámites nunca anteceden a la activación de Código Azul y estabilización.',
         cameraPreset: 'face',
         category: 'distractor',
+        responseVideoUrl: '/assets/videos/u05_d3.mp4',
+        responseVideoHasAudio: true,
         doctorAudioUrlMale: '/assets/audio/u05_doc_m_d3.mp3',
         doctorAudioUrlFemale: '/assets/audio/u05_doc_f_d3.mp3',
       },

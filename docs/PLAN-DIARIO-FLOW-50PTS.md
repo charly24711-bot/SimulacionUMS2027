@@ -6,19 +6,19 @@
 
 ---
 
-## Resumen de Días (actualizado 27/12/2026)
+## Resumen de Días (actualizado 28/12/2026)
 
 | Día | Unidad | Qué se genera | Puntos | Estado |
 |---|---|---|---|---|
 | **Día 1** | **U05 · Elena** | 6 diálogos (`q1`, `d1`, `q2`, `d2`, `q4`, `q5`) | **48 pts** | ✅ **COMPLETO (27/12)** |
-| **Día 2 (Próximo)** | **U05 · Elena** | 2 diálogos (`s2`, `d3` · `8 s`) + `u05_accion_error` (`5 s`) → **CIERRA U05 100%** | **21 pts** | ⏳ **SIGUIENTE** *(sobran 29 pts → podés sumar 3 clips de U06 = 24 pts, total 45/50 pts)* |
-| **Día 3** | **U06 · Carlos** | `u06_idle` + 5 diálogos (`q1`, `d1`, `q2`, `s1`, `q3`) | **48 pts** | ⏳ Pendiente |
+| **Día 2** | **U05 · Elena** | 2 diálogos (`s2`, `d3` · `8 s`) + `u05_accion_error` (`5 s`) → **U05 100% COMPLETO** | **21 pts** | ✅ **COMPLETO (28/12)** *(quedan 29 pts hoy → 3 clips U06 = 24 pts)* |
+| **Día 3** | **U06 · Carlos** | `u06_idle` + 5 diálogos (`q1`, `d1`, `q2`, `s1`, `q3`) | **48 pts** | ⏳ **SIGUIENTE** |
 | **Día 4** | **U06 · Carlos** | 5 diálogos (`d2`, `q4`, `q5`, `s2`, `d3`) + `u06_accion_ok` (`5 s`) + `u06_accion_error` (`5 s`) | **50 pts** | ⏳ Pendiente |
 | **Día 5** | **U06 · Carlos** | 5 maniobras (`glasgow O/V/M`, `exam`, `study` · `5 s`) en [PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md](PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md) → **CIERRA U06 100%** | **25 pts** | ⏳ Pendiente *(sobran 25 pts → podés cerrar acciones de U01 + U02)* |
 
 ### Panorama global de videos pendientes (`U01`–`U11`)
 - **U04 (Diego):** ✅ **100% completo** (45/45 archivos).
-- **U05 (Elena):** **8/10 diálogos · 5/5 maniobras · `accion_ok` OK** → faltan solo **3 clips (21 pts)**.
+- **U05 (Elena):** ✅ **100% completo** (45/45 archivos — 10/10 diálogos · 5/5 maniobras · `accion_ok` + `accion_error`).
 - **U01–U03:** los 10/10 diálogos ya están completos; solo faltan clips cortos de `5 s` (U01: 2 acciones = 10 pts · U02: `exam`, `study` + 2 acciones = 20 pts · U03: 5 maniobras + 2 acciones = 35 pts) → guías listas en [PROMPTS-FLOW-MANIOBRAS-Y-ESTUDIOS.md](PROMPTS-FLOW-MANIOBRAS-Y-ESTUDIOS.md) y [PROMPTS-FLOW-ACCIONES-U1-U2-U3.md](PROMPTS-FLOW-ACCIONES-U1-U2-U3.md).
 - **U06 (Carlos):** póster + 22 voces OK → faltan 18 clips (`123 pts` = ~2.5 días) → guías listas en [PROMPTS-FLOW-UNIDAD-6-CARLOS.md](PROMPTS-FLOW-UNIDAD-6-CARLOS.md), [PROMPTS-FLOW-ACCIONES-U4-U5-U6.md](PROMPTS-FLOW-ACCIONES-U4-U5-U6.md) y [PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md](PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md).
 - **U07–U11:** pósters OK + voces Gemini en automatización diaria (**61/110** al 27/12) → **100% de las guías listas** (`PROMPTS-FLOW-UNIDAD-7..11.md`, [PROMPTS-FLOW-ACCIONES-U7-U11.md](PROMPTS-FLOW-ACCIONES-U7-U11.md) y [PROMPTS-FLOW-MANIOBRAS-U7-U11.md](PROMPTS-FLOW-MANIOBRAS-U7-U11.md) = `123 pts` por unidad).
@@ -94,6 +94,8 @@ Restrained urgency, eyes worried on the camera while holding her chest, saying:
 PARAMETERS:
 - Model: Omni 1.2 Flash | Resolution: 360p | Aspect Ratio: 16:9 | Duration: 5 seconds | Outputs: 1 (x1)
 - Start Frame: u05_paciente_elena_frame.jpg | SOLO IN SCENE (no doctor, no hands/shadows).
+- Continuity: Exact same 58-year-old Paraguayan woman in slate-blue top on exam couch, right hand on sternum, blurred AED cabinet behind her. Single continuous medium close-up, no cuts, no music, no subtitles.
+- Audio Cleanliness (MANDATORY): Clean dry studio voice only. ZERO background hum, ZERO electrical buzz, ZERO fluorescent/AC noise, ZERO medical monitor beeps, dead-silent room tone.
 - Voice & Accent: Authentic Paraguayan Spanish from Ciudad del Este, Paraguay (female, 58 years old, soft palatal "ll"/"y", never Argentine "sh").
 - Timing: Start speaking at 0.4s, finish by 4.3s; quiet breathing until 5.0s.
 
@@ -112,12 +114,13 @@ BATCH GENERATION PARAMETERS (APPLY TO EVERY VIDEO BELOW):
 - Model: Omni 1.2 Flash | Resolution: 360p | Aspect Ratio: 16:9 | Duration: 8 seconds each | Outputs: 1 (x1)
 - Start Frame: u06_paciente_carlos_frame.jpg | SOLO IN SCENE (no doctor, no hands/shadows).
 - Continuity: Exact same 31-year-old Paraguayan man, short dark hair, light beard stubble, faint forehead graze, charcoal-grey t-shirt, rigid beige-and-grey cervical collar, semi-reclined on white trauma stretcher. Keep head and neck 100% still inside the cervical collar in EVERY clip. Single continuous medium close-up, no cuts, no music, no subtitles.
+- Audio Cleanliness (MANDATORY): Clean dry studio voice only. ZERO background hum, ZERO electrical buzz, ZERO fluorescent/AC noise, ZERO medical monitor beeps, dead-silent room tone.
 - Voice & Accent (FOR SPEAKING VIDEOS): Authentic Paraguayan Spanish / Guaraní-Jopara cadence from Ciudad del Este, Paraguay (male, 31 years old, soft palatal "ll"/"y", breathless fatigued rhythm, never Argentine "sh").
 - Timing (FOR SPEAKING VIDEOS): Start at 0.5s, finish by 6.5s; fast shallow breathing 6.5s–8.0s.
 - INSTRUCTION: Generate ALL 6 items as SEPARATE individual 8-second videos in parallel.
 
 1) VIDEO IDLE (u06_idle):
-SILENT WAITING LOOP. He DOES NOT SPEAK at all (mouth closed or barely parted for breathing, zero speech, zero voice). Head completely still in the cervical collar, fast shallow breathing, slightly heavy eyelids blinking slowly toward the camera. Subtle trauma bay ambient sound only.
+SILENT WAITING LOOP. Completely mute/dead-silent audio (ZERO speech, ZERO voice, ZERO background hum, ZERO room buzz). Head completely still in the cervical collar, fast shallow breathing, slightly heavy eyelids blinking slowly toward the camera.
 
 2) VIDEO u06_q1:
 Head still in cervical collar, speaking breathlessly to the camera:
