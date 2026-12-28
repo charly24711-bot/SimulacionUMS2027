@@ -11,16 +11,16 @@
 | Día | Unidad | Qué se genera | Puntos | Estado |
 |---|---|---|---|---|
 | **Día 1** | **U05 · Elena** | 6 diálogos (`q1`, `d1`, `q2`, `d2`, `q4`, `q5`) | **48 pts** | ✅ **COMPLETO (27/12)** |
-| **Día 2** | **U05 · Elena** | 2 diálogos (`s2`, `d3` · `8 s`) + `u05_accion_error` (`5 s`) → **U05 100% COMPLETO** | **21 pts** | ✅ **COMPLETO (28/12)** *(quedan 29 pts hoy → 3 clips U06 = 24 pts)* |
-| **Día 3** | **U06 · Carlos** | `u06_idle` + 5 diálogos (`q1`, `d1`, `q2`, `s1`, `q3`) | **48 pts** | ⏳ **SIGUIENTE** |
-| **Día 4** | **U06 · Carlos** | 5 diálogos (`d2`, `q4`, `q5`, `s2`, `d3`) + `u06_accion_ok` (`5 s`) + `u06_accion_error` (`5 s`) | **50 pts** | ⏳ Pendiente |
-| **Día 5** | **U06 · Carlos** | 5 maniobras (`glasgow O/V/M`, `exam`, `study` · `5 s`) en [PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md](PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md) → **CIERRA U06 100%** | **25 pts** | ⏳ Pendiente *(sobran 25 pts → podés cerrar acciones de U01 + U02)* |
+| **Día 2** | **U05 + U06** | Cierre U05 (`s2`, `d3`, `accion_error` = 21 pts) + arranque U06 (`idle`, `q1`, `d1` = 24 pts) | **45 pts** | ✅ **COMPLETO (28/12)** |
+| **Día 3 (Próximo)** | **U06 · Carlos** | 6 diálogos (`q2`, `s1`, `q3`, `d2`, `q4`, `q5` · `8 s`) | **48 pts** | ⏳ **SIGUIENTE** |
+| **Día 4** | **U06 · Carlos** | 2 diálogos (`s2`, `d3` · `8 s` = 16 pts) + `u06_accion_ok` + `u06_accion_error` (`5 s` = 10 pts) + 4 maniobras (`5 s` = 20 pts) | **46 pts** | ⏳ Pendiente |
+| **Día 5** | **U06 + U01/U02** | 1 maniobra restante de U06 (`study` · `5 s` = 5 pts) → **CIERRA U06 100%** + acciones U01/U02 | **35 pts** | ⏳ Pendiente |
 
 ### Panorama global de videos pendientes (`U01`–`U11`)
 - **U04 (Diego):** ✅ **100% completo** (45/45 archivos).
 - **U05 (Elena):** ✅ **100% completo** (45/45 archivos — 10/10 diálogos · 5/5 maniobras · `accion_ok` + `accion_error`).
 - **U01–U03:** los 10/10 diálogos ya están completos; solo faltan clips cortos de `5 s` (U01: 2 acciones = 10 pts · U02: `exam`, `study` + 2 acciones = 20 pts · U03: 5 maniobras + 2 acciones = 35 pts) → guías listas en [PROMPTS-FLOW-MANIOBRAS-Y-ESTUDIOS.md](PROMPTS-FLOW-MANIOBRAS-Y-ESTUDIOS.md) y [PROMPTS-FLOW-ACCIONES-U1-U2-U3.md](PROMPTS-FLOW-ACCIONES-U1-U2-U3.md).
-- **U06 (Carlos):** póster + 22 voces OK → faltan 18 clips (`123 pts` = ~2.5 días) → guías listas en [PROMPTS-FLOW-UNIDAD-6-CARLOS.md](PROMPTS-FLOW-UNIDAD-6-CARLOS.md), [PROMPTS-FLOW-ACCIONES-U4-U5-U6.md](PROMPTS-FLOW-ACCIONES-U4-U5-U6.md) y [PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md](PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md).
+- **U06 (Carlos):** póster + 22 voces + **`u06_idle`, `u06_q1`, `u06_d1` OK** (26/26 archivos válidos en disco) → faltan 15 clips (`99 pts` = 2 días) → guías listas en [PROMPTS-FLOW-UNIDAD-6-CARLOS.md](PROMPTS-FLOW-UNIDAD-6-CARLOS.md), [PROMPTS-FLOW-ACCIONES-U4-U5-U6.md](PROMPTS-FLOW-ACCIONES-U4-U5-U6.md) y [PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md](PROMPTS-FLOW-MANIOBRAS-U4-U5-U6.md).
 - **U07–U11:** pósters OK + voces Gemini en automatización diaria (**61/110** al 27/12) → **100% de las guías listas** (`PROMPTS-FLOW-UNIDAD-7..11.md`, [PROMPTS-FLOW-ACCIONES-U7-U11.md](PROMPTS-FLOW-ACCIONES-U7-U11.md) y [PROMPTS-FLOW-MANIOBRAS-U7-U11.md](PROMPTS-FLOW-MANIOBRAS-U7-U11.md) = `123 pts` por unidad).
 
 ---
